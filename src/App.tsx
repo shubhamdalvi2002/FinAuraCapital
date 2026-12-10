@@ -3,6 +3,7 @@ import { Navbar } from './components/Navbar';
 import { MarketTicker } from './components/MarketTicker';
 import { Hero } from './components/Hero';
 import { Services } from './components/Services';
+import { Calculators } from './components/Calculators';
 import { About } from './components/About';
 import { Contact } from './components/Contact';
 import { Footer } from './components/Footer';
@@ -16,6 +17,10 @@ export type ActivePage = 'home' | 'services' | 'calculators' | 'about' | 'contac
 export default function App() {
   const [currentPage, setCurrentPage] = useState<ActivePage>('home');
 
+  const navigateTo = (page: ActivePage) => {
+    window.location.hash = `#${page}`;
+  };
+
   // Automatically revoke partner authentication if leaving the partner page/view
   useEffect(() => {
     if (currentPage !== 'partner') {
@@ -27,18 +32,13 @@ export default function App() {
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash || '';
-      
+
       if (hash === '#services' || hash === '#/services') {
         setCurrentPage('services');
         window.scrollTo({ top: 0, behavior: 'auto' });
       } else if (hash === '#calculators' || hash === '#/calculators') {
-        setCurrentPage('services');
-        setTimeout(() => {
-          const element = document.getElementById('calculators');
-          if (element) {
-            element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        }, 150);
+        setCurrentPage('calculators');
+        window.scrollTo({ top: 0, behavior: 'auto' });
       } else if (hash === '#about' || hash === '#/about') {
         setCurrentPage('about');
         window.scrollTo({ top: 0, behavior: 'auto' });
@@ -55,7 +55,6 @@ export default function App() {
     };
 
     window.addEventListener('hashchange', handleHashChange);
-    // Initial check on mount
     handleHashChange();
 
     return () => {
@@ -67,7 +66,7 @@ export default function App() {
     <div className="min-h-screen selection:bg-gold selection:text-bg-dark bg-[rgb(var(--background))] text-foreground">
       <Navbar currentPage={currentPage} />
       <MarketTicker />
-      
+
       <main className="pt-[36px] overflow-hidden">
         <AnimatePresence mode="wait">
           {currentPage === 'home' && (
@@ -78,7 +77,7 @@ export default function App() {
               exit={{ opacity: 0, y: -15 }}
               transition={{ duration: 0.3 }}
             >
-              <Hero />
+              <Hero onNavigate={navigateTo} />
               <div className="pt-8">
                 <About />
               </div>
@@ -94,7 +93,20 @@ export default function App() {
               transition={{ duration: 0.3 }}
               className="pt-16 pb-8"
             >
-              <Services />
+              <Services onNavigate={navigateTo} />
+            </motion.div>
+          )}
+
+          {currentPage === 'calculators' && (
+            <motion.div
+              key="calculators"
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -15 }}
+              transition={{ duration: 0.3 }}
+              className="pt-16 pb-8"
+            >
+              <Calculators />
             </motion.div>
           )}
 

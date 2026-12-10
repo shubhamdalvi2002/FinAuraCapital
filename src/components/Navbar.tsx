@@ -55,11 +55,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage }) => {
 
         <ul className="hidden md:flex items-center gap-6 lg:gap-8">
           {navLinks.map(link => {
-            const isActive = link.id === 'calculators'
-              ? window.location.hash.startsWith('#calculators')
-              : link.id === 'services'
-                ? currentPage === 'services' && !window.location.hash.startsWith('#calculators')
-                : currentPage === link.id;
+            const isActive = currentPage === link.id;
 
             return (
               <li key={link.name} className="relative py-1">
@@ -139,11 +135,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage }) => {
             }`}
           >
             {navLinks.map(link => {
-              const isActive = link.id === 'calculators'
-                ? window.location.hash.startsWith('#calculators')
-                : link.id === 'services'
-                  ? currentPage === 'services' && !window.location.hash.startsWith('#calculators')
-                  : currentPage === link.id;
+              const isActive = currentPage === link.id;
 
               return (
                 <a

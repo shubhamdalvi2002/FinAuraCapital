@@ -24,37 +24,12 @@
 
 ## 🏗️ System Architecture
 
-FinAura Capital is structured as a fullstack application, leveraging a single unified Express server during development (integrated with Vite middlewares) and production:
+FinAura Capital is a static-first React + TypeScript Single-Page Application (SPA) built with Vite and Tailwind CSS, designed for zero-backend deployment on Vercel.
 
-```mermaid
-graph TD
-    subgraph Client ["Client Browser (React 19 SPA)"]
-        UI["Interactive Dashboard (Bento Hub)"]
-        Calc["Services & Financial Calculators (SIP/SWP/Retirement)"]
-        WS_Client["WebSocket Ticker Client"]
-    end
-
-    subgraph Server ["Backend Gateway (Node.js / Express Server)"]
-        ExpressApp["Express API Router"]
-        WS_Server["WebSocket Server (ws)"]
-        DriveProxy["Google Drive Image Proxy (/api/founder-image)"]
-    end
-
-    subgraph External ["External Services & APIs"]
-        FMP["Financial Modeling Prep economic/ & quote/ APIs"]
-        News["Saurav.tech Business News API"]
-        GDrive["Google Drive Asset Host (Founder Credentials Image)"]
-    end
-
-    %% Client to Server interactions
-    UI -->|GET /api/founder-image| DriveProxy
-    WS_Client <-->|Bi-directional WebSockets| WS_Server
-
-    %% Server to External interactions
-    WS_Server -->|economic/inflation & interest-rate & quote/| FMP
-    WS_Server -->|top-headlines/category/business| News
-    DriveProxy -->|Binary Stream Buffering| GDrive
-```
+- **Client Routing (`src/App.tsx`)**: Hash-based SPA views for Home, Services, Calculators, About, Contact, and Partner Portal.
+- **Interactive Calculators (`src/components/Calculators.tsx`, `src/lib/calculatorMath.ts`)**: Pure TypeScript compounding engines for SIP, SWP, STP, Retirement, EMI, and Goal planning with Recharts visualizations.
+- **Rule-Based Assistant (`src/components/FinAuraAssistant.tsx`)**: Instant search and guided investment Q&A with direct advisor dial (`+91 72189 18236`) and online enquiry routing.
+- **Partner Portal (`src/components/PartnerPortal.tsx`)**: Session-gated distributor metrics, Recharts trend view, SIP reminders, and NJ Wealth / Google Sheets embeds.
 
 ---
 

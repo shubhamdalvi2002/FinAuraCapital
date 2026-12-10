@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { jsPDF } from 'jspdf';
-import { 
-  Lock, Key, Shield, FileSpreadsheet, Calendar, 
-  TrendingUp, Users, MessageSquare, CheckCircle, Clock, 
-  ExternalLink, LogOut, Check, Plus, Trash2, Edit, Save, 
-  RefreshCw, Award, ArrowUpRight, HelpCircle, Briefcase, ChevronRight,
-  Search, Download, Upload, Database, AlertCircle, FileText, CheckCheck,
-  Bell, BarChart3, Sliders, Code, Flame
+import {
+  Lock,
+  Shield,
+  FileSpreadsheet,
+  TrendingUp,
+  Users,
+  CheckCircle,
+  ExternalLink,
+  LogOut,
+  Award,
+  Bell,
 } from 'lucide-react';
-import { formatCurrency } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ResponsiveContainer,
@@ -18,41 +20,7 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
-  LineChart,
-  Line,
-  BarChart,
-  Bar,
-  PieChart,
-  Pie,
-  Cell,
-  ScatterChart,
-  Scatter,
-  ZAxis
 } from 'recharts';
-
-// Default Partner Credentials info
-const DEFAULT_EMAIL = 'finnauracapital@gmail.com';
-const DEFAULT_PASS = 'India@11'; // Owner security code, customizable from code as needed
-
-interface WorkspaceLink {
-  id: string;
-  title: string;
-  url: string;
-  category: 'sheet' | 'calendar' | 'other';
-  description: string;
-}
-
-interface Enquiry {
-  id: string;
-  name: string;
-  phone: string;
-  email: string;
-  service: string;
-  message: string;
-  date: string;
-  status: 'Pending' | 'In Discussion' | 'Onboarded' | 'Closed';
-}
 
 interface ClientAccount {
   srNo: number;
@@ -71,29 +39,6 @@ interface ClientAccount {
   lumpsum?: number;
   sipAmount?: number;
 }
-
-const clientAccountsData: ClientAccount[] = [];
-
-// Helper to generate CSV string from active clients list
-const convertToCSV = (accounts: ClientAccount[]): string => {
-  const headers = [
-    'srNo', 'activationMonth', 'investor', 'mobile', 'altMobile', 
-    'email', 'altEmail', 'dob', 'accountActivated', 'activationDate', 
-    'clientCode', 'hasInvestment', 'installmentRemainder', 'lumpsum', 'sipAmount'
-  ];
-  const rows = accounts.map(acc => {
-    return headers.map(header => {
-      let val = (acc as any)[header];
-      if (val === undefined || val === null) val = '';
-      const strVal = String(val);
-      if (strVal.includes(',') || strVal.includes('"') || strVal.includes('\n')) {
-        return `"${strVal.replace(/"/g, '""')}"`;
-      }
-      return strVal;
-    }).join(',');
-  });
-  return [headers.join(','), ...rows].join('\n');
-};
 
 // Helper to parse CSV string into active clients list
 const parseCSV = (csvText: string): ClientAccount[] => {
@@ -182,82 +127,6 @@ const computeTrendData = (accounts: ClientAccount[]) => {
   });
 };
 
-interface SipScheduleAlert {
-  isCurrentWeek: boolean;
-  dayOfMonth: number;
-  weekdayName: string;
-  isToday: boolean;
-  isTomorrow: boolean;
-  relativeLabel: string;
-  type: 'today' | 'tomorrow' | 'upcoming' | 'past_due';
-}
-
-const getSipScheduleAlert = (installmentRemainder: string | undefined): SipScheduleAlert | null => {
-  if (!installmentRemainder) return null;
-  const match = installmentRemainder.match(/^(\d+)(st|nd|rd|th)/i);
-  if (!match) return null;
-  const sipDay = parseInt(match[1], 10);
-  if (isNaN(sipDay)) return null;
-
-  const today = new Date();
-  
-  // Start Monday of the current week
-  const dayOfWeek = today.getDay(); // 0 is Sunday, 1 is Monday ...
-  const mondayDiff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-  const monday = new Date(today);
-  monday.setDate(today.getDate() + mondayDiff);
-
-  // Generate the 7 days of the current week (Monday through Sunday)
-  let matchingDate: Date | null = null;
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(monday);
-    d.setDate(monday.getDate() + i);
-    if (d.getDate() === sipDay) {
-      matchingDate = d;
-      break;
-    }
-  }
-
-  if (!matchingDate) return null;
-
-  const isToday = matchingDate.getDate() === today.getDate() && matchingDate.getMonth() === today.getMonth();
-  
-  const tomorrow = new Date(today);
-  tomorrow.setDate(today.getDate() + 1);
-  const isTomorrow = matchingDate.getDate() === tomorrow.getDate() && matchingDate.getMonth() === tomorrow.getMonth();
-
-  const isPastDue = matchingDate < new Date(today.getFullYear(), today.getMonth(), today.getDate());
-
-  const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  const weekdayName = weekdays[matchingDate.getDay()];
-
-  let relativeLabel = "";
-  let type: 'today' | 'tomorrow' | 'upcoming' | 'past_due' = 'upcoming';
-
-  if (isToday) {
-    relativeLabel = "Today";
-    type = 'today';
-  } else if (isTomorrow) {
-    relativeLabel = "Tomorrow";
-    type = 'tomorrow';
-  } else if (isPastDue) {
-    relativeLabel = `Overdue (${weekdayName})`;
-    type = 'past_due';
-  } else {
-    relativeLabel = weekdayName;
-    type = 'upcoming';
-  }
-
-  return {
-    isCurrentWeek: true,
-    dayOfMonth: sipDay,
-    weekdayName,
-    isToday,
-    isTomorrow,
-    relativeLabel,
-    type
-  };
-};
 
 const isSipDueWithin48Hours = (installmentRemainder: string | undefined): { due: boolean; daysRemaining: number; dateLabel: string } | null => {
   if (!installmentRemainder) return null;
@@ -280,7 +149,6 @@ const isSipDueWithin48Hours = (installmentRemainder: string | undefined): { due:
   }
 
   const diffTime = nextSipDate.getTime() - todayZero.getTime();
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
   // Within 48 hours is true if diffTime is between 0 and 48 hours (inclusive)
   const isDue = diffTime >= 0 && diffTime <= 48 * 60 * 60 * 1000;
@@ -343,76 +211,18 @@ const CustomChartTooltip: React.FC<any> = ({ active, payload, label }) => {
 
 export const PartnerPortal: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [loginError, setLoginError] = useState('');
   const [activeTab, setActiveTab] = useState<'overview' | 'clients'>('overview');
   const [activeCrmSheet, setActiveCrmSheet] = useState<'crm' | 'nj'>('crm');
-  const [clientSearch, setClientSearch] = useState('');
-  const [clientInvestmentFilter, setClientInvestmentFilter] = useState<'All' | 'Active' | 'Lumpsum' | 'SIP' | 'None'>('All');
   const [showSipDueModal, setShowSipDueModal] = useState(false);
   const [dueSipClients, setDueSipClients] = useState<ClientAccount[]>([]);
-  
-  // Workspace Custom Links
-  const [links, setLinks] = useState<WorkspaceLink[]>([]);
-  const [newLink, setNewLink] = useState({ title: '', url: '', category: 'sheet' as 'sheet' | 'calendar' | 'other', description: '' });
-  const [isAddingLink, setIsAddingLink] = useState(false);
-  const [linkSuccess, setLinkSuccess] = useState('');
-
-  // Enquiry Lists
-  const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
-  const [enquiryFilter, setEnquiryFilter] = useState<string>('All');
-
-  // Dynamic client state & CSV Editor controls
-  const [clientAccounts, setClientAccounts] = useState<ClientAccount[]>(clientAccountsData);
-  const [rawCSVText, setRawCSVText] = useState<string>('');
-  const [isCSVEditorOpen, setIsCSVEditorOpen] = useState<boolean>(false);
-  const [csvStatusMsg, setCsvStatusMsg] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
+  const [clientAccounts, setClientAccounts] = useState<ClientAccount[]>([]);
 
   // Dynamic calculations synced from Active Client Portfolios
   const totalLumpsum = clientAccounts.reduce((sum, acc) => sum + (acc.lumpsum || 0), 0);
   const totalSip = clientAccounts.reduce((sum, acc) => sum + (acc.sipAmount || 0), 0);
-  const calculatedAum = totalLumpsum + totalSip; 
-  const activeClientsCount = clientAccounts.length; 
-  const activeSipClientsCount = clientAccounts.filter(a => (a.sipAmount || 0) > 0).length;
-  
-  // Computed percentages
-  const lumpsumPercentage = calculatedAum > 0 ? ((totalLumpsum / calculatedAum) * 100).toFixed(2) : '0';
-  const sipPercentage = calculatedAum > 0 ? ((totalSip / calculatedAum) * 100).toFixed(2) : '0';
-
-  // Compute live trend data from state
+  const calculatedAum = totalLumpsum + totalSip;
+  const activeClientsCount = clientAccounts.length;
   const liveTrendData = computeTrendData(clientAccounts);
-
-  // Filtered clients list based on search term and investment status filter
-  const filteredClients = clientAccounts.filter(acc => {
-    const searchLower = clientSearch.toLowerCase();
-    const matchesSearch = (
-      acc.investor.toLowerCase().includes(searchLower) ||
-      acc.clientCode.includes(searchLower) ||
-      (acc.email && acc.email.toLowerCase().includes(searchLower)) ||
-      (acc.altEmail && acc.altEmail.toLowerCase().includes(searchLower)) ||
-      acc.mobile.includes(searchLower) ||
-      (acc.altMobile && acc.altMobile.includes(searchLower)) ||
-      acc.activationMonth.toLowerCase().includes(searchLower)
-    );
-
-    let matchesFilter = true;
-    if (clientInvestmentFilter === 'Active') {
-      matchesFilter = (acc.sipAmount ? acc.sipAmount > 0 : false) || 
-                      (acc.lumpsum ? acc.lumpsum > 0 : false) || 
-                      acc.hasInvestment === 'Yes' || acc.hasInvestment === 'YES';
-    } else if (clientInvestmentFilter === 'Lumpsum') {
-      matchesFilter = (acc.lumpsum ? acc.lumpsum > 0 : false);
-    } else if (clientInvestmentFilter === 'SIP') {
-      matchesFilter = (acc.sipAmount ? acc.sipAmount > 0 : false);
-    } else if (clientInvestmentFilter === 'None') {
-      matchesFilter = !(acc.sipAmount && acc.sipAmount > 0) && 
-                      !(acc.lumpsum && acc.lumpsum > 0) && 
-                      acc.hasInvestment !== 'Yes' && acc.hasInvestment !== 'YES';
-    }
-
-    return matchesSearch && matchesFilter;
-  });
 
   const fetchAndLoadPublicCSV = async () => {
     try {
@@ -422,404 +232,37 @@ export const PartnerPortal: React.FC = () => {
         if (text && text.trim().startsWith('srNo')) {
           const parsed = parseCSV(text);
           setClientAccounts(parsed);
-          setRawCSVText(text);
           localStorage.setItem('finaura_client_accounts', JSON.stringify(parsed));
           return;
         }
       }
     } catch (e) {
-      console.warn("Could not fetch active_clients.csv, falling back to static data", e);
+      console.warn('Could not fetch active_clients.csv', e);
     }
-    // Fallback to pre-compiled static accounts data
-    setClientAccounts(clientAccountsData);
-    setRawCSVText(convertToCSV(clientAccountsData));
+    setClientAccounts([]);
   };
 
-  const handleApplyCSVText = (textToApply: string) => {
-    try {
-      const parsed = parseCSV(textToApply);
-      setClientAccounts(parsed);
-      setRawCSVText(textToApply);
-      localStorage.setItem('finaura_client_accounts', JSON.stringify(parsed));
-      setCsvStatusMsg({ type: 'success', text: `Success: Synced & saved ${parsed.length} client portfolios successfully! Graph and statistics refreshed.` });
-      setTimeout(() => setCsvStatusMsg(null), 6000);
-    } catch (err: any) {
-      setCsvStatusMsg({ type: 'error', text: `Failed parsing CSV: ${err.message || err}` });
-    }
-  };
-
-  const handleResetCSV = () => {
-    localStorage.removeItem('finaura_client_accounts');
-    setClientAccounts(clientAccountsData);
-    setRawCSVText(convertToCSV(clientAccountsData));
-    setCsvStatusMsg({ type: 'info', text: 'Reset directory to default active ledger dataset.' });
-    setTimeout(() => setCsvStatusMsg(null), 4500);
-  };
-
-  const handleDownloadCSV = () => {
-    const blob = new Blob([rawCSVText], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', 'active_clients.csv');
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
-  const handleDownloadPDFReport = () => {
-    try {
-      const doc = new jsPDF({
-        orientation: 'landscape',
-        unit: 'mm',
-        format: 'a4'
-      });
-
-      // Color definitions
-      const primaryColor = [10, 13, 20]; // #0a0d14
-      const accentColor = [197, 168, 92]; // #c5a85c (Finaura Gold)
-
-      // Page background
-      doc.setFillColor(255, 255, 255);
-      doc.rect(0, 0, 297, 210, 'F');
-
-      // Decorative top thin bar
-      doc.setFillColor(accentColor[0], accentColor[1], accentColor[2]);
-      doc.rect(0, 0, 297, 4, 'F');
-
-      // Header Title
-      doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-      doc.setFont('Helvetica', 'bold');
-      doc.setFontSize(22);
-      doc.text('FINAURA CAPITAL GROUP', 15, 18);
-
-      doc.setFontSize(10);
-      doc.setFont('Helvetica', 'normal');
-      doc.setTextColor(accentColor[0], accentColor[1], accentColor[2]);
-      doc.text('WEALTH MANAGEMENT & ADVISORY LEDGER', 15, 23);
-
-      // Metadata Right-Side
-      doc.setTextColor(115, 115, 115); // Neutral 500
-      doc.setFontSize(9);
-      doc.setFont('Helvetica', 'normal');
-      
-      const todayStr = new Date().toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'long',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
-      doc.text(`Generated: ${todayStr}`, 282, 18, { align: 'right' });
-      doc.text(`Lead Partner Email: finnauracapital@gmail.com`, 282, 23, { align: 'right' });
-
-      // Divider line
-      doc.setDrawColor(226, 232, 240); // Slate 200
-      doc.setLineWidth(0.5);
-      doc.line(15, 27, 282, 27);
-
-      // Summary KPI block
-      doc.setFillColor(248, 250, 252); // Slate 50
-      doc.rect(15, 32, 267, 22, 'F');
-      doc.setDrawColor(226, 232, 240);
-      doc.rect(15, 32, 267, 22, 'S');
-
-      // KPI labels & values
-      doc.setTextColor(82, 82, 82);
-      doc.setFontSize(8);
-      doc.setFont('Helvetica', 'bold');
-      doc.text('GROUP DISTRIBUTOR', 25, 39);
-      doc.text('ACTIVATED ACCOUNTS', 90, 39);
-      doc.text('TOTAL LUMPSUM ASSETS', 155, 39);
-      doc.text('MONTHLY SIP BOOK VALUE', 220, 39);
-
-      doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-      doc.setFontSize(11);
-      doc.setFont('Helvetica', 'bold');
-      doc.text('SHUBHAM VILAS DALVI', 25, 46);
-      doc.text(`${activeClientsCount} Verified Portfolios`, 90, 46);
-      doc.text(`INR ${totalLumpsum.toLocaleString('en-IN')}`, 155, 46);
-      doc.text(`INR ${totalSip.toLocaleString('en-IN')} / mo`, 220, 46);
-
-      // Table Header
-      let startY = 64;
-      doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-      doc.rect(15, startY, 267, 8, 'F');
-
-      doc.setTextColor(255, 255, 255);
-      doc.setFontSize(8);
-      doc.setFont('Helvetica', 'bold');
-
-      doc.text('SR', 17, startY + 5.5);
-      doc.text('CLIENT CODE', 25, startY + 5.5);
-      doc.text('INVESTOR NAME', 47, startY + 5.5);
-      doc.text('CONTACT INFO', 107, startY + 5.5);
-      doc.text('DATE OF BIRTH', 165, startY + 5.5);
-      doc.text('ACTIVATION', 195, startY + 5.5);
-      doc.text('SIP / MONTH', 235, startY + 5.5, { align: 'right' });
-      doc.text('LUMPSUM VALUE', 277, startY + 5.5, { align: 'right' });
-
-      let currentY = startY + 8;
-      const rowHeight = 8;
-      const maxPageY = 190;
-
-      // Draw rows
-      clientAccounts.forEach((client, index) => {
-        // Check if we need to add a new page
-        if (currentY + rowHeight > maxPageY) {
-          doc.addPage();
-          
-          // Page background
-          doc.setFillColor(255, 255, 255);
-          doc.rect(0, 0, 297, 210, 'F');
-
-          // Brand bar again
-          doc.setFillColor(accentColor[0], accentColor[1], accentColor[2]);
-          doc.rect(0, 0, 297, 4, 'F');
-          
-          doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-          doc.setFont('Helvetica', 'bold');
-          doc.setFontSize(12);
-          doc.text('FINAURA CAPITAL GROUP - PORTFOLIO DIRECTORY (CONTD.)', 15, 12);
-          
-          doc.setDrawColor(226, 232, 240);
-          doc.line(15, 16, 282, 16);
-
-          // Draw Table Header on new page
-          startY = 20;
-          doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-          doc.rect(15, startY, 267, 8, 'F');
-
-          doc.setTextColor(255, 255, 255);
-          doc.setFontSize(8);
-          doc.setFont('Helvetica', 'bold');
-          
-          doc.text('SR', 17, startY + 5.5);
-          doc.text('CLIENT CODE', 25, startY + 5.5);
-          doc.text('INVESTOR NAME', 47, startY + 5.5);
-          doc.text('CONTACT INFO', 107, startY + 5.5);
-          doc.text('DATE OF BIRTH', 165, startY + 5.5);
-          doc.text('ACTIVATION', 195, startY + 5.5);
-          doc.text('SIP / MONTH', 235, startY + 5.5, { align: 'right' });
-          doc.text('LUMPSUM VALUE', 277, startY + 5.5, { align: 'right' });
-
-          currentY = startY + 8;
-        }
-
-        // Zebra striping background
-        if (index % 2 === 1) {
-          doc.setFillColor(248, 250, 252);
-          doc.rect(15, currentY, 267, rowHeight, 'F');
-        }
-
-        // Bottom border for the row
-        doc.setDrawColor(241, 245, 249);
-        doc.setLineWidth(0.3);
-        doc.line(15, currentY + rowHeight, 282, currentY + rowHeight);
-
-        // Add row text
-        doc.setTextColor(51, 51, 51);
-        doc.setFontSize(8);
-        doc.setFont('Helvetica', 'normal');
-
-        // SR
-        doc.text(String(client.srNo), 17, currentY + 5.5);
-
-        // Client Code
-        doc.setFont('Helvetica', 'bold');
-        doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-        doc.text(client.clientCode, 25, currentY + 5.5);
-
-        // Investor Name
-        doc.setFont('Helvetica', 'bold');
-        doc.text(client.investor, 47, currentY + 5.5);
-
-        // Contact Details
-        doc.setFont('Helvetica', 'normal');
-        doc.setTextColor(82, 82, 82);
-        const contactStr = client.email ? `${client.mobile} | ${client.email}` : client.mobile;
-        const truncatedContactStr = contactStr.length > 48 ? contactStr.substring(0, 45) + '...' : contactStr;
-        doc.text(truncatedContactStr, 107, currentY + 5.5);
-
-        // DOB
-        doc.text(client.dob, 165, currentY + 5.5);
-
-        // Activation info
-        doc.text(`${client.activationDate} (${client.activationMonth.split(' ')[0]})`, 195, currentY + 5.5);
-
-        // SIP
-        if (client.sipAmount && client.sipAmount > 0) {
-          doc.setFont('Helvetica', 'bold');
-          doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-          doc.text(`INR ${client.sipAmount.toLocaleString('en-IN')}`, 235, currentY + 5.5, { align: 'right' });
-        } else {
-          doc.setTextColor(163, 163, 163);
-          doc.text('—', 235, currentY + 5.5, { align: 'right' });
-        }
-
-        // Lumpsum
-        if (client.lumpsum && client.lumpsum > 0) {
-          doc.setFont('Helvetica', 'bold');
-          doc.setTextColor(16, 124, 65); // Green
-          doc.text(`INR ${client.lumpsum.toLocaleString('en-IN')}`, 277, currentY + 5.5, { align: 'right' });
-        } else if (client.hasInvestment === 'Yes' || client.hasInvestment === 'YES') {
-          doc.setFont('Helvetica', 'bold');
-          doc.setTextColor(16, 124, 65);
-          doc.text('Active Inv.', 277, currentY + 5.5, { align: 'right' });
-        } else {
-          doc.setTextColor(163, 163, 163);
-          doc.setFont('Helvetica', 'normal');
-          doc.text('—', 277, currentY + 5.5, { align: 'right' });
-        }
-
-        currentY += rowHeight;
-      });
-
-      // Add footer text on current page
-      doc.setTextColor(140, 140, 140);
-      doc.setFontSize(7.5);
-      doc.setFont('Helvetica', 'normal');
-      doc.text('Confidential business document intended solely for authorized Finaura Capital distributors and partner accounts.', 15, 203);
-      doc.text('Page 1 of 1', 282, 203, { align: 'right' });
-
-      doc.save(`Finaura_Active_Clients_Report_${new Date().toISOString().split('T')[0]}.pdf`);
-    } catch (error) {
-      console.error('Error generating PDF report:', error);
-      alert('Failed to generate PDF Report. Please check the console log for errors.');
-    }
-  };
-
-  // Load state and data on mount
   useEffect(() => {
-    // Check if authenticated in existing session
-    const authSession = sessionStorage.getItem('finaura_partner_auth');
-    if (authSession === 'true') {
+    if (sessionStorage.getItem('finaura_partner_auth') === 'true') {
       setIsAuthenticated(true);
     }
 
-    // Load client accounts from LocalStorage or fetch public CSV
     const storedClients = localStorage.getItem('finaura_client_accounts');
     if (storedClients) {
       try {
         const parsed = JSON.parse(storedClients);
         if (Array.isArray(parsed)) {
           setClientAccounts(parsed);
-          setRawCSVText(convertToCSV(parsed));
         } else {
           fetchAndLoadPublicCSV();
         }
-      } catch (e) {
+      } catch {
         fetchAndLoadPublicCSV();
       }
     } else {
       fetchAndLoadPublicCSV();
     }
-
-    // Load custom links from localStorage or set defaults
-    const storedLinks = localStorage.getItem('finaura_partner_links');
-    const defaultDeskLinks: WorkspaceLink[] = [
-      {
-        id: 'pdesk-v2',
-        title: 'NJ Partner Desk 2.0',
-        url: 'https://pdesk.njwealth.in/pdesk/login',
-        category: 'other',
-        description: 'The modernized distributor suite featuring trackings, onboarding tools, and real-time portfolio insights.'
-      },
-      {
-        id: 'pdesk-classic',
-        title: 'NJ Partner Desk Classic',
-        url: 'https://www.njindiaonline.in/pdesk/login.fin?cmdAction=login',
-        category: 'other',
-        description: 'The classic legacy dashboard supporting daily mutual fund operations, historical report extraction, and transaction feeds.'
-      }
-    ];
-
-    if (storedLinks) {
-      try {
-        const parsed: WorkspaceLink[] = JSON.parse(storedLinks);
-        // Ensure the NJ desks are always present
-        const hasV2 = parsed.some(l => l.id === 'pdesk-v2' || l.title === 'NJ Partner Desk 2.0');
-        const hasClassic = parsed.some(l => l.id === 'pdesk-classic' || l.title === 'NJ Partner Desk Classic');
-        
-        let newLinks = [...parsed];
-        if (!hasClassic) {
-          newLinks.unshift(defaultDeskLinks[1]);
-        }
-        if (!hasV2) {
-          newLinks.unshift(defaultDeskLinks[0]);
-        }
-        setLinks(newLinks);
-        localStorage.setItem('finaura_partner_links', JSON.stringify(newLinks));
-      } catch (err) {
-        setLinks(defaultDeskLinks);
-        localStorage.setItem('finaura_partner_links', JSON.stringify(defaultDeskLinks));
-      }
-    } else {
-      const defaultLinks: WorkspaceLink[] = [
-        ...defaultDeskLinks,
-        {
-          id: '1',
-          title: 'Client Investment Master Ledger',
-          url: 'https://docs.google.com/spreadsheets/d/1exampleClientLedgerId/edit',
-          category: 'sheet',
-          description: 'Primary Google Sheet containing portfolio balances, asset class allocations, and demographic details'
-        },
-        {
-          id: '2',
-          title: 'Daily Mutual Fund Outpost Pipeline',
-          url: 'https://docs.google.com/spreadsheets/d/1exampleSipPipelineId/edit',
-          category: 'sheet',
-          description: 'Tracks recurring SIP mandates, active SWP schedules, and target execution dates'
-        },
-        {
-          id: '3',
-          title: 'Client Wealth Consultations Calendar',
-          url: 'https://calendar.google.com',
-          category: 'calendar',
-          description: 'Direct link to Google Calendar containing booked initial planning sessions and reviews'
-        }
-      ];
-      setLinks(defaultLinks);
-      localStorage.setItem('finaura_partner_links', JSON.stringify(defaultLinks));
-    }
-
-    // Load inquiries
-    loadEnquiries();
   }, []);
-
-  const loadEnquiries = () => {
-    const rawEnquiries = localStorage.getItem('finaura_enquiries');
-    if (rawEnquiries) {
-      setEnquiries(JSON.parse(rawEnquiries));
-    } else {
-      // Mock 2 high-quality initial inquiries so dashboard looks realistic and polished
-      const mockEnquiries: Enquiry[] = [
-        {
-          id: 'mock-1',
-          name: 'Amit Patel',
-          phone: '+91 98765 43210',
-          email: 'amit.patel@gmail.com',
-          service: 'SWP – Systematic Withdrawal Plan',
-          message: 'Plan to retire in Sept 2026. Needs assessment of ₹1.5 Cr corpus sustainability with safe monthly systematic draw-down payouts.',
-          date: new Date(Date.now() - 86400000 * 2).toISOString(), // 2 days ago
-          status: 'In Discussion'
-        },
-        {
-          id: 'mock-2',
-          name: 'Priya Sen',
-          phone: '+91 91234 56789',
-          email: 'priya.sen@outlook.com',
-          service: 'SIP – Systematic Investment Plan',
-          message: 'Interested in starting a highly tax-efficient SIP of ₹25k/month split amongst Large/Mid Cap diversified equity funds. Request advising on long-term compound matrices.',
-          date: new Date(Date.now() - 86400000 * 4).toISOString(), // 4 days ago
-          status: 'Pending'
-        }
-      ];
-      setEnquiries(mockEnquiries);
-      localStorage.setItem('finaura_enquiries', JSON.stringify(mockEnquiries));
-    }
-  };
 
   // Calculate approaching SIP clients
   useEffect(() => {
@@ -844,84 +287,11 @@ export const PartnerPortal: React.FC = () => {
     }
   }, [isAuthenticated, dueSipClients]);
 
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (
-      (email.trim().toLowerCase() === DEFAULT_EMAIL || email.trim().toLowerCase() === 'finnauracapital' || email.trim().toLowerCase() === 'admin') &&
-      password === DEFAULT_PASS
-    ) {
-      setIsAuthenticated(true);
-      setLoginError('');
-      sessionStorage.setItem('finaura_partner_auth', 'true');
-    } else {
-      setLoginError('Invalid Partner credentials. Please verify and retry.');
-    }
-  };
-
   const handleLogout = () => {
     setIsAuthenticated(false);
     sessionStorage.removeItem('finaura_partner_auth');
     sessionStorage.removeItem('finaura_sip_due_alert_shown');
-    setEmail('');
-    setPassword('');
     window.location.hash = '#home';
-  };
-
-  const handleAddWorkspaceLink = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newLink.title || !newLink.url) {
-      alert('Please fill out Title and URL fields.');
-      return;
-    }
-
-    let urlFormatted = newLink.url;
-    if (!urlFormatted.startsWith('http://') && !urlFormatted.startsWith('https://')) {
-      urlFormatted = 'https://' + urlFormatted;
-    }
-
-    const updated: WorkspaceLink = {
-      id: Date.now().toString(),
-      title: newLink.title,
-      url: urlFormatted,
-      category: newLink.category,
-      description: newLink.description || 'Custom partner shortcut link.'
-    };
-
-    const newLinksList = [...links, updated];
-    setLinks(newLinksList);
-    localStorage.setItem('finaura_partner_links', JSON.stringify(newLinksList));
-    
-    // Reset form
-    setNewLink({ title: '', url: '', category: 'sheet', description: '' });
-    setIsAddingLink(false);
-    setLinkSuccess('Shortcut added successfully!');
-    setTimeout(() => setLinkSuccess(''), 3000);
-  };
-
-  const handleDeleteLink = (id: string) => {
-    if (confirm('Are you sure you want to remove this project/sheet link?')) {
-      const filtered = links.filter(l => l.id !== id);
-      setLinks(filtered);
-      localStorage.setItem('finaura_partner_links', JSON.stringify(filtered));
-    }
-  };
-
-  const handleStatusChange = (id: string, newStatus: Enquiry['status']) => {
-    const updated = enquiries.map(e => e.id === id ? { ...e, status: newStatus } : e);
-    setEnquiries(updated);
-    localStorage.setItem('finaura_enquiries', JSON.stringify(updated));
-  };
-
-  const handleDeleteEnquiry = (id: string) => {
-    if (confirm('Are you sure you want to delete this enquiry record?')) {
-      const filtered = enquiries.filter(e => e.id !== id);
-      setEnquiries(filtered);
-      localStorage.setItem('finaura_enquiries', JSON.stringify(filtered));
-    }
-  };
-
-  const handleRefreshData = () => {
-    loadEnquiries();
   };
 
   return (
@@ -1055,7 +425,7 @@ export const PartnerPortal: React.FC = () => {
                           href="https://www.njindiaonline.in/pdesk/login.fin?cmdAction=login"
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="bg-[#0b0e14] hover:bg-white/5 border border-gold/15 text-gold hover:text-gold-light px-5 py-3 rounded-xl text-XS font-bold uppercase tracking-wider flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+                          className="bg-[#0b0e14] hover:bg-white/5 border border-gold/15 text-gold hover:text-gold-light px-5 py-3 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
                         >
                           <ExternalLink size={14} />
                           NJ Wealth Partner Desk (Classic)
