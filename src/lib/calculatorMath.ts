@@ -1,24 +1,11 @@
 /**
  * FinAura Capital - Mathematical Calculation Engines
- * Registered Partner Education Portal
- * 
- * This file contains the precise mathematical formulations and TypeScript implementations 
- * of the core algorithms running all the financial calculators: SIP, SWP, STP, 
- * Retirement Planner, Loan EMI, and Goal Planner.
+ * Illustrative financial planning calculators (SIP, SWP, STP, Retirement, EMI, Goal).
+ * Figures shown are mathematical illustrations based on user inputs and do not represent guaranteed returns.
  */
 
-// -----------------------------------------------------------------------------
-// 1. SYSTEMATIC INVESTMENT PLAN (SIP) COMPOUND SYSTEM
-// -----------------------------------------------------------------------------
-/**
- * Formula (Annuity Due with Monthly Compounding):
- * FV = P * [ ((1 + r)^n - 1) / r ] * (1 + r)
- * Where:
- *   P = Monthly investment amount
- *   r = Monthly rate of interest (annual expected return / 12 / 100)
- *   n = Total number of monthly installments (years * 12)
- *   FV = Future Value of investment
- */
+export type SIPTiming = 'beginning' | 'end';
+
 export interface SIPResult {
   futureValue: number;
   totalInvested: number;
@@ -26,28 +13,42 @@ export interface SIPResult {
   chartData: Array<{ name: string; Invested: number; Value: number }>;
 }
 
-export function calculateSIP(amount: number, annualRate: number, years: number): SIPResult {
-  const r = annualRate / 100 / 12;
-  const n = years * 12;
-  
-  const futureValue = r === 0 
-    ? amount * n 
-    : amount * ((Math.pow(1 + r, n) - 1) / r) * (1 + r);
-    
-  const totalInvested = amount * n;
-  const estimatedReturns = Math.max(0, futureValue - totalInvested);
-  
+export function calculateSIP(
+  amount: number,
+  annualRate: number,
+  years: number,
+  timing: SIPTiming = 'beginning'
+): SIPResult {
+  const safeAmount = Number.isFinite(amount) && amount > 0 ? amount : 0;
+  const safeYears = Number.isFinite(years) && years > 0 ? Math.floor(years) : 0;
+  const safeRate = Number.isFinite(annualRate) ? annualRate : 0;
+
+  if (safeAmount === 0 || safeYears === 0) {
+    return { futureValue: 0, totalInvested: 0, estimatedReturns: 0, chartData: [] };
+  }
+
+  const r = safeRate / 100 / 12;
+  const n = safeYears * 12;
+
+  const sipFactor = (months: number): number => {
+    if (Math.abs(r) < 1e-10) return months;
+    const base = (Math.pow(1 + r, months) - 1) / r;
+    return timing === 'beginning' ? base * (1 + r) : base;
+  };
+
+  const futureValue = safeAmount * sipFactor(n);
+  const totalInvested = safeAmount * n;
+  const estimatedReturns = futureValue - totalInvested;
+
   const chartData: Array<{ name: string; Invested: number; Value: number }> = [];
-  const isShortHorizon = years <= 2;
-  const limit = isShortHorizon ? years * 12 : years;
-  
+  const isShortHorizon = safeYears <= 2;
+  const limit = isShortHorizon ? n : safeYears;
+
   for (let i = 1; i <= limit; i++) {
     const m = isShortHorizon ? i : i * 12;
-    const investedPct = amount * m;
-    const progressValue = r === 0 
-      ? investedPct 
-      : amount * ((Math.pow(1 + r, m) - 1) / r) * (1 + r);
-      
+    const investedPct = safeAmount * m;
+    const progressValue = safeAmount * sipFactor(m);
+
     chartData.push({
       name: isShortHorizon ? `Mo ${m}` : `Yr ${i}`,
       Invested: Math.round(investedPct),
@@ -63,18 +64,6 @@ export function calculateSIP(amount: number, annualRate: number, years: number):
   };
 }
 
-
-// -----------------------------------------------------------------------------
-// 2. SYSTEMATIC WITHDRAWAL PLAN (SWP) SUSTAINABILITY ENGINE
-// -----------------------------------------------------------------------------
-/**
- * Loop/Iterative Recurrent Formula for monthly decay:
- * Balance_(m+1) = Balance_m * (1 + r) - W
- * Where:
- *   Balance_0 = Initial corpus
- *   r = Monthly interest rate (annual return / 12 / 100)
- *   W = Fixed monthly systematic withdrawal payout
- */
 export interface SWPResult {
   remainingBalance: number;
   totalWithdrawn: number;
@@ -82,84 +71,117 @@ export interface SWPResult {
   yearsActive: number;
   remainingMonthsActive: number;
   isSustainableIndefinitely: boolean;
+  reachedMaxHorizon: boolean;
   chartData: Array<{ name: string; Balance: number; Withdrawn: number }>;
 }
 
-export function calculateSWP(corpus: number, withdrawal: number, annualRate: number): SWPResult {
-  const r = annualRate / 100 / 12;
-  let balance = corpus;
-  let months = 0;
-  const maxMonths = 600; // Cap at 50 years to avoid infinite loop on high returns
+export function calculateSWP(
+  corpus: number,
+  withdrawal: number,
+  annualRate: number
+): SWPResult {
+  const safeCorpus = Number.isFinite(corpus) && corpus > 0 ? corpus : 0;
+  const safeWithdrawal = Number.isFinite(withdrawal) && withdrawal > 0 ? withdrawal : 0;
+  const safeRate = Number.isFinite(annualRate) ? annualRate : 0;
 
-  while (balance > 0 && months < maxMonths) {
-    balance = balance * (1 + r) - withdrawal;
-    months++;
+  if (safeCorpus === 0) {
+    return {
+      remainingBalance: 0,
+      totalWithdrawn: 0,
+      monthsActive: 0,
+      yearsActive: 0,
+      remainingMonthsActive: 0,
+      isSustainableIndefinitely: false,
+      reachedMaxHorizon: false,
+      chartData: [],
+    };
   }
 
-  const exhausted = balance <= 0;
-  const totalWithdrawn = months * withdrawal;
-  const remainingBalance = exhausted ? 0 : Math.max(balance, 0);
+  const r = safeRate / 100 / 12;
+  const maxMonths = 600; // 50-year simulation cap
+
+  if (safeWithdrawal === 0) {
+    const finalBalance = safeCorpus * Math.pow(1 + r, maxMonths);
+    return {
+      remainingBalance: finalBalance,
+      totalWithdrawn: 0,
+      monthsActive: maxMonths,
+      yearsActive: 50,
+      remainingMonthsActive: 0,
+      isSustainableIndefinitely: r >= 0,
+      reachedMaxHorizon: true,
+      chartData: [
+        { name: 'Start', Balance: Math.round(safeCorpus), Withdrawn: 0 },
+        { name: 'Yr 50', Balance: Math.round(finalBalance), Withdrawn: 0 },
+      ],
+    };
+  }
+
+  let balance = safeCorpus;
+  let totalWithdrawn = 0;
+  let months = 0;
+
+  const monthlyHistory: Array<{ month: number; balance: number; withdrawn: number }> = [];
+
+  while (balance > 1e-6 && months < maxMonths) {
+    const grownBalance = Math.max(0, balance * (1 + r));
+    const actualWithdrawal = Math.min(grownBalance, safeWithdrawal);
+    balance = Math.max(0, grownBalance - actualWithdrawal);
+    totalWithdrawn += actualWithdrawal;
+    months++;
+    monthlyHistory.push({ month: months, balance, withdrawn: totalWithdrawn });
+  }
+
+  const exhausted = balance <= 1e-6;
+  const reachedMaxHorizon = !exhausted && months === maxMonths;
+  // Truly sustainable indefinitely only if initial monthly interest return >= monthly withdrawal
+  const monthlyYieldAtStart = safeCorpus * r;
+  const isSustainableIndefinitely =
+    !exhausted && monthlyYieldAtStart >= safeWithdrawal - 1e-6;
+
   const yearsActive = Math.floor(months / 12);
   const remainingMonthsActive = months % 12;
 
-  const chartData: Array<{ name: string; Balance: number; Withdrawn: number }> = [];
-  const limitYears = exhausted ? Math.max(1, yearsActive) : 30;
-  const step = limitYears <= 10 ? 1 : limitYears <= 20 ? 2 : 5;
+  const chartData: Array<{ name: string; Balance: number; Withdrawn: number }> = [
+    { name: 'Start', Balance: Math.round(safeCorpus), Withdrawn: 0 },
+  ];
 
-  chartData.push({
-    name: 'Start',
-    Balance: Math.round(corpus),
-    Withdrawn: 0,
-  });
+  const totalYearsSimulated = Math.max(1, Math.ceil(months / 12));
+  const step = totalYearsSimulated <= 10 ? 1 : totalYearsSimulated <= 20 ? 2 : 5;
 
-  for (let y = step; y <= limitYears; y += step) {
-    const limitMonths = y * 12;
-    let currentBal = corpus;
-    for (let m = 0; m < limitMonths; m++) {
-      currentBal = currentBal * (1 + r) - withdrawal;
-      if (currentBal <= 0) {
-        currentBal = 0;
-        break;
-      }
+  for (let y = step; y <= Math.floor(months / 12); y += step) {
+    const point = monthlyHistory[y * 12 - 1];
+    if (point) {
+      chartData.push({
+        name: `Yr ${y}`,
+        Balance: Math.round(point.balance),
+        Withdrawn: Math.round(point.withdrawn),
+      });
     }
-    chartData.push({
-      name: `Yr ${y}`,
-      Balance: Math.round(currentBal),
-      Withdrawn: Math.round(y * 12 * withdrawal),
-    });
   }
 
-  if (exhausted && yearsActive > 0 && (yearsActive % step !== 0)) {
+  const finalPoint = monthlyHistory[monthlyHistory.length - 1];
+  const finalLabel = remainingMonthsActive > 0 ? `Yr ${yearsActive}m${remainingMonthsActive}` : `Yr ${yearsActive}`;
+  if (finalPoint && (months % (step * 12) !== 0 || yearsActive === 0)) {
     chartData.push({
-      name: `Yr ${yearsActive}`,
-      Balance: 0,
-      Withdrawn: Math.round(totalWithdrawn),
+      name: finalLabel,
+      Balance: Math.round(finalPoint.balance),
+      Withdrawn: Math.round(finalPoint.withdrawn),
     });
   }
 
   return {
-    remainingBalance,
+    remainingBalance: balance,
     totalWithdrawn,
     monthsActive: months,
     yearsActive,
     remainingMonthsActive,
-    isSustainableIndefinitely: !exhausted,
+    isSustainableIndefinitely,
+    reachedMaxHorizon,
     chartData,
   };
 }
 
-
-// -----------------------------------------------------------------------------
-// 3. SYSTEMATIC TRANSFER PLAN (STP) SYNERGY ENGINE
-// -----------------------------------------------------------------------------
-/**
- * Formula: Systematic relocation from low-risk Source Portfolio (e.g. Debt/Liquid)
- * to high-growth Target Portfolio (e.g. Equity).
- * 
- * In each monthly step:
- *   Source Fund earns its growth rate, then transfer volume 'T' is subtracted.
- *   Target Fund receives transfer 'T', then compound-accrues its equity rate.
- */
 export interface STPResult {
   sourceFundRemaining: number;
   targetFundFinal: number;
@@ -170,76 +192,85 @@ export interface STPResult {
 }
 
 export function calculateSTP(
-  lumpSum: number, 
-  transferAmount: number, 
-  sourceAnnualRate: number, 
+  lumpSum: number,
+  transferAmount: number,
+  sourceAnnualRate: number,
   targetAnnualRate: number
 ): STPResult {
-  const sRate = sourceAnnualRate / 100 / 12;
-  const tRate = targetAnnualRate / 100 / 12;
-  
-  let srcBalance = lumpSum;
-  let tgtBalance = 0;
-  let months = 0;
-  const maxMonths = 600;
+  const safeLump = Number.isFinite(lumpSum) && lumpSum > 0 ? lumpSum : 0;
+  const safeTransfer = Number.isFinite(transferAmount) && transferAmount > 0 ? transferAmount : 0;
 
-  while (srcBalance > transferAmount && months < maxMonths) {
-    srcBalance = srcBalance * (1 + sRate) - transferAmount;
-    tgtBalance = (tgtBalance + transferAmount) * (1 + tRate);
-    months++;
+  if (safeLump === 0 || safeTransfer === 0) {
+    return {
+      sourceFundRemaining: safeLump,
+      targetFundFinal: 0,
+      monthsActive: 0,
+      yearsActive: 0,
+      remainingMonthsActive: 0,
+      chartData: [
+        {
+          name: 'Start',
+          'Source Fund': Math.round(safeLump),
+          'Target Fund': 0,
+          'Total Portfolio': Math.round(safeLump),
+        },
+      ],
+    };
   }
 
-  if (srcBalance > 0 && srcBalance <= transferAmount) {
-    tgtBalance = (tgtBalance + srcBalance) * (1 + tRate);
+  const sRate = sourceAnnualRate / 100 / 12;
+  const tRate = targetAnnualRate / 100 / 12;
+  const maxMonths = 600;
+
+  let srcBalance = safeLump;
+  let tgtBalance = 0;
+  let months = 0;
+  const monthlyHistory: Array<{ month: number; src: number; tgt: number }> = [];
+
+  while (srcBalance > 1e-6 && months < maxMonths) {
+    const srcGrown = Math.max(0, srcBalance * (1 + sRate));
+    const actualTransfer = Math.min(srcGrown, safeTransfer);
+    srcBalance = Math.max(0, srcGrown - actualTransfer);
+    tgtBalance = (tgtBalance + actualTransfer) * (1 + tRate);
     months++;
-    srcBalance = 0;
+    monthlyHistory.push({ month: months, src: srcBalance, tgt: tgtBalance });
   }
 
   const yearsActive = Math.floor(months / 12);
   const remainingMonthsActive = months % 12;
 
-  const chartData: Array<{ name: string; 'Source Fund': number; 'Target Fund': number; 'Total Portfolio': number }> = [];
-  const limitYears = Math.max(1, yearsActive);
-  const step = limitYears <= 10 ? 1 : limitYears <= 20 ? 2 : 5;
+  const chartData: Array<{ name: string; 'Source Fund': number; 'Target Fund': number; 'Total Portfolio': number }> = [
+    {
+      name: 'Start',
+      'Source Fund': Math.round(safeLump),
+      'Target Fund': 0,
+      'Total Portfolio': Math.round(safeLump),
+    },
+  ];
 
-  chartData.push({
-    name: 'Start',
-    'Source Fund': Math.round(lumpSum),
-    'Target Fund': 0,
-    'Total Portfolio': Math.round(lumpSum),
-  });
+  const totalYears = Math.max(1, Math.ceil(months / 12));
+  const step = totalYears <= 10 ? 1 : totalYears <= 20 ? 2 : 5;
 
-  for (let y = step; y <= limitYears; y += step) {
-    const limitMonths = y * 12;
-    let tempSrc = lumpSum;
-    let tempTgt = 0;
-    
-    for (let m = 0; m < limitMonths; m++) {
-      if (tempSrc > transferAmount) {
-        tempSrc = tempSrc * (1 + sRate) - transferAmount;
-        tempTgt = (tempTgt + transferAmount) * (1 + tRate);
-      } else if (tempSrc > 0) {
-        tempTgt = (tempTgt + tempSrc) * (1 + tRate);
-        tempSrc = 0;
-      } else {
-        tempTgt = tempTgt * (1 + tRate);
-      }
+  for (let y = step; y <= Math.floor(months / 12); y += step) {
+    const point = monthlyHistory[y * 12 - 1];
+    if (point) {
+      chartData.push({
+        name: `Yr ${y}`,
+        'Source Fund': Math.round(point.src),
+        'Target Fund': Math.round(point.tgt),
+        'Total Portfolio': Math.round(point.src + point.tgt),
+      });
     }
-    
-    chartData.push({
-      name: `Yr ${y}`,
-      'Source Fund': Math.round(tempSrc),
-      'Target Fund': Math.round(tempTgt),
-      'Total Portfolio': Math.round(tempSrc + tempTgt),
-    });
   }
 
-  if (yearsActive > 0 && (yearsActive % step !== 0)) {
+  const finalPoint = monthlyHistory[monthlyHistory.length - 1];
+  const finalLabel = remainingMonthsActive > 0 ? `Yr ${yearsActive}m${remainingMonthsActive}` : `Yr ${yearsActive}`;
+  if (finalPoint && (months % (step * 12) !== 0 || yearsActive === 0)) {
     chartData.push({
-      name: `Yr ${yearsActive}`,
-      'Source Fund': Math.round(srcBalance),
-      'Target Fund': Math.round(tgtBalance),
-      'Total Portfolio': Math.round(srcBalance + tgtBalance),
+      name: finalLabel,
+      'Source Fund': Math.round(finalPoint.src),
+      'Target Fund': Math.round(finalPoint.tgt),
+      'Total Portfolio': Math.round(finalPoint.src + finalPoint.tgt),
     });
   }
 
@@ -253,23 +284,8 @@ export function calculateSTP(
   };
 }
 
-
-// -----------------------------------------------------------------------------
-// 4. RETIREMENT PLANNER & NEST-EGG FORECASTER
-// -----------------------------------------------------------------------------
-/**
- * Multi-Step Inflating Nest-Egg Formula:
- * 1. Future Monthly Expenses at Retirement age:
- *    F_EXP = CurrentExpenses * (1 + Inf_rate)^YearsToRetire
- * 
- * 2. Needed Retirement Corpus at retirement (Annuity with infinite or 20-year timeline, compounding post-retire):
- *    Real Rate of Return r_real = [ (1 + PostRetireReturn) / (1 + inflation) ] - 1
- *    Corpus = AnnualExpAtRetire * [ (1 - (1 + r_real)^-20) / r_real ]
- * 
- * 3. Required SIP Monthly Savings to achieve 'Corpus':
- *    MonthlySavings = Corpus / [ (((1 + r)^n - 1) / r) * (1 + r) ]
- */
 export interface RetirementResult {
+  yearsToRetire: number;
   corpusRequired: number;
   monthlySavingsRequired: number;
   monthlyExpensesAtRetire: number;
@@ -283,41 +299,47 @@ export function calculateRetirement(
   retireAge: number,
   currentExpenses: number,
   inflationRate: number,
-  preRetireReturnRate: number
+  preRetireReturnRate: number,
+  postRetireReturnRate = 8,
+  retirementYears = 25
 ): RetirementResult {
-  const yearsToRetire = retireAge - currentAge;
-  const monthlyExpensesAtRetire = currentExpenses * Math.pow(1 + inflationRate / 100, yearsToRetire);
+  const yearsToRetire = Math.max(1, retireAge - currentAge);
+  const payoutYears = Math.max(1, retirementYears);
+  const safeExpenses = Math.max(0, currentExpenses);
+
+  const monthlyExpensesAtRetire =
+    safeExpenses * Math.pow(1 + inflationRate / 100, yearsToRetire);
   const annualExpensesAtRetire = monthlyExpensesAtRetire * 12;
 
-  // Assume a standard 8% return after retirement on safety portfolios
-  const postRetireReturn = 8;
-  const realRate = (1 + postRetireReturn / 100) / (1 + inflationRate / 100) - 1;
-  
-  const corpusRequired = Math.abs(realRate) < 0.0000001
-    ? annualExpensesAtRetire * 20
-    : annualExpensesAtRetire * ((1 - Math.pow(1 + realRate, -20)) / realRate);
+  const realRate = (1 + postRetireReturnRate / 100) / (1 + inflationRate / 100) - 1;
+
+  const corpusRequired =
+    Math.abs(realRate) < 1e-7
+      ? annualExpensesAtRetire * payoutYears
+      : annualExpensesAtRetire * ((1 - Math.pow(1 + realRate, -payoutYears)) / realRate);
 
   const r = preRetireReturnRate / 100 / 12;
   const n = yearsToRetire * 12;
-  
-  const monthlySavingsRequired = r === 0 
-    ? corpusRequired / n 
-    : corpusRequired / (((Math.pow(1 + r, n) - 1) / r) * (1 + r));
 
-  const investedCapital = monthlySavingsRequired * 12 * yearsToRetire;
-  const estimatedReturnGrowth = Math.max(0, corpusRequired - investedCapital);
+  const monthlySavingsRequired =
+    Math.abs(r) < 1e-10
+      ? corpusRequired / n
+      : corpusRequired / (((Math.pow(1 + r, n) - 1) / r) * (1 + r));
 
-  // Generate chart trajectory representation
+  const investedCapital = monthlySavingsRequired * n;
+  const estimatedReturnGrowth = corpusRequired - investedCapital;
+
   const chartData: Array<{ name: string; Invested: number; Value: number }> = [];
   const step = yearsToRetire <= 10 ? 1 : yearsToRetire <= 20 ? 2 : 5;
 
   for (let y = step; y < yearsToRetire; y += step) {
     const m = y * 12;
     const investedPct = monthlySavingsRequired * m;
-    const progressValue = r === 0 
-      ? investedPct 
-      : monthlySavingsRequired * ((Math.pow(1 + r, m) - 1) / r) * (1 + r);
-      
+    const progressValue =
+      Math.abs(r) < 1e-10
+        ? investedPct
+        : monthlySavingsRequired * ((Math.pow(1 + r, m) - 1) / r) * (1 + r);
+
     chartData.push({
       name: `Age ${currentAge + y}`,
       Invested: Math.round(investedPct),
@@ -332,6 +354,7 @@ export function calculateRetirement(
   });
 
   return {
+    yearsToRetire,
     corpusRequired,
     monthlySavingsRequired,
     monthlyExpensesAtRetire,
@@ -341,18 +364,6 @@ export function calculateRetirement(
   };
 }
 
-
-// -----------------------------------------------------------------------------
-// 5. EQUATED MONTHLY INSTALLMENT (EMI) OR AMORTIZATION MECHANIC
-// -----------------------------------------------------------------------------
-/**
- * Amortization Compound Rate Equation:
- * EMI = [ P * r * (1 + r)^n ] / [ (1 + r)^n - 1 ]
- * Where:
- *   P = Loan Principal Amount
- *   r = Monthly Interest Rate (annual rate / 12 / 100)
- *   n = Total loan term duration in months (years * 12)
- */
 export interface EMIResult {
   monthlyEMI: number;
   totalPayment: number;
@@ -361,52 +372,56 @@ export interface EMIResult {
   chartData: Array<{ name: string; 'Principal Paid': number; Balance: number }>;
 }
 
-export function calculateEMI(loanAmount: number, annualRate: number, tenureYears: number): EMIResult {
-  const r = annualRate / 12 / 100;
-  const n = tenureYears * 12;
+export function calculateEMI(
+  loanAmount: number,
+  annualRate: number,
+  tenureYears: number
+): EMIResult {
+  const safePrincipal = Math.max(0, loanAmount);
+  const safeYears = Math.max(1, tenureYears);
+  const n = safeYears * 12;
+  const r = Math.max(0, annualRate) / 12 / 100;
 
-  const monthlyEMI = r === 0 
-    ? loanAmount / n 
-    : (loanAmount * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+  const monthlyEMI =
+    Math.abs(r) < 1e-10
+      ? safePrincipal / n
+      : (safePrincipal * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
 
   const totalPayment = monthlyEMI * n;
-  const totalInterest = totalPayment - loanAmount;
+  const totalInterest = Math.max(0, totalPayment - safePrincipal);
   const interestPercentage = totalPayment > 0 ? (totalInterest / totalPayment) * 100 : 0;
 
-  const chartData: Array<{ name: string; 'Principal Paid': number; Balance: number }> = [];
-  const step = tenureYears <= 10 ? 1 : tenureYears <= 20 ? 2 : 5;
+  const chartData: Array<{ name: string; 'Principal Paid': number; Balance: number }> = [
+    {
+      name: 'Start',
+      'Principal Paid': 0,
+      Balance: Math.round(safePrincipal),
+    },
+  ];
+  const step = safeYears <= 10 ? 1 : safeYears <= 20 ? 2 : 5;
 
-  chartData.push({
-    name: 'Start',
-    'Principal Paid': 0,
-    Balance: Math.round(loanAmount),
-  });
-
-  for (let y = step; y <= tenureYears; y += step) {
+  for (let y = step; y <= safeYears; y += step) {
     const m = y * 12;
-    let remainingBalance = 0;
-    
-    if (r === 0) {
-      remainingBalance = loanAmount - (loanAmount * (m / n));
-    } else {
-      remainingBalance = loanAmount * (Math.pow(1 + r, n) - Math.pow(1 + r, m)) / (Math.pow(1 + r, n) - 1);
-    }
-    
-    remainingBalance = Math.max(0, remainingBalance);
-    const principalPaid = loanAmount - remainingBalance;
-    
+    const remainingBalance =
+      Math.abs(r) < 1e-10
+        ? safePrincipal * (1 - m / n)
+        : (safePrincipal * (Math.pow(1 + r, n) - Math.pow(1 + r, m))) / (Math.pow(1 + r, n) - 1);
+
+    const clampedBalance = Math.max(0, remainingBalance);
+    const principalPaid = safePrincipal - clampedBalance;
+
     chartData.push({
       name: `Yr ${y}`,
       'Principal Paid': Math.round(principalPaid),
-      Balance: Math.round(remainingBalance),
+      Balance: Math.round(clampedBalance),
     });
   }
 
-  if (tenureYears % step !== 0) {
+  if (safeYears % step !== 0) {
     chartData.push({
-      name: `Yr ${tenureYears}`,
-      'Principal Paid': Math.round(loanAmount),
-      Balance:0,
+      name: `Yr ${safeYears}`,
+      'Principal Paid': Math.round(safePrincipal),
+      Balance: 0,
     });
   }
 
@@ -419,48 +434,47 @@ export function calculateEMI(loanAmount: number, annualRate: number, tenureYears
   };
 }
 
-
-// -----------------------------------------------------------------------------
-// 6. GOAL-BASED SIP PLANNER
-// -----------------------------------------------------------------------------
-/**
- * Reverse Future Value Solver for targeted SIP:
- * P = FV / [ (((1 + r)^n - 1) / r) * (1 + r) ]
- * Where:
- *   FV = Targeted future Goal amount
- *   r = Monthly expectation compounding return rate (annual / 12 / 100)
- *   n = Term duration in months (years * 12)
- *   P = Essential budget-saving amount needed monthly
- */
 export interface GoalResult {
+  adjustedTargetAmount: number;
   monthlySavingsNeeded: number;
   totalSavingsInvested: number;
   estimatedGrowthReturns: number;
   chartData: Array<{ name: string; Invested: number; Value: number }>;
 }
 
-export function calculateGoal(targetAmount: number, years: number, expectedReturnRate: number): GoalResult {
-  const r = expectedReturnRate / 100 / 12;
-  const n = years * 12;
+export function calculateGoal(
+  targetAmount: number,
+  years: number,
+  expectedReturnRate: number,
+  inflationRate = 0
+): GoalResult {
+  const safeTarget = Math.max(0, targetAmount);
+  const safeYears = Math.max(1, years);
+  const adjustedTargetAmount = safeTarget * Math.pow(1 + inflationRate / 100, safeYears);
 
-  const monthlySavingsNeeded = r === 0 
-    ? targetAmount / n 
-    : targetAmount / (((Math.pow(1 + r, n) - 1) / r) * (1 + r));
+  const r = expectedReturnRate / 100 / 12;
+  const n = safeYears * 12;
+
+  const monthlySavingsNeeded =
+    Math.abs(r) < 1e-10
+      ? adjustedTargetAmount / n
+      : adjustedTargetAmount / (((Math.pow(1 + r, n) - 1) / r) * (1 + r));
 
   const totalSavingsInvested = monthlySavingsNeeded * n;
-  const estimatedGrowthReturns = Math.max(0, targetAmount - totalSavingsInvested);
+  const estimatedGrowthReturns = adjustedTargetAmount - totalSavingsInvested;
 
   const chartData: Array<{ name: string; Invested: number; Value: number }> = [];
-  const isShortHorizon = years <= 2;
-  const limit = isShortHorizon ? years * 12 : years;
+  const isShortHorizon = safeYears <= 2;
+  const limit = isShortHorizon ? n : safeYears;
 
   for (let i = 1; i <= limit; i++) {
     const m = isShortHorizon ? i : i * 12;
     const investedPct = monthlySavingsNeeded * m;
-    const progressValue = r === 0 
-      ? investedPct 
-      : monthlySavingsNeeded * ((Math.pow(1 + r, m) - 1) / r) * (1 + r);
-      
+    const progressValue =
+      Math.abs(r) < 1e-10
+        ? investedPct
+        : monthlySavingsNeeded * ((Math.pow(1 + r, m) - 1) / r) * (1 + r);
+
     chartData.push({
       name: isShortHorizon ? `Mo ${m}` : `Yr ${i}`,
       Invested: Math.round(investedPct),
@@ -469,6 +483,7 @@ export function calculateGoal(targetAmount: number, years: number, expectedRetur
   }
 
   return {
+    adjustedTargetAmount,
     monthlySavingsNeeded,
     totalSavingsInvested,
     estimatedGrowthReturns,

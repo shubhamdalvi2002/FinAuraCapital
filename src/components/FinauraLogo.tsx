@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { SITE_CONFIG } from '../config/site';
 
 interface FinauraLogoProps {
   variant?: 'full' | 'icon' | 'horizontal' | 'icon-white' | 'horizontal-white';
   className?: string;
   imgClassName?: string;
-  // If the user has uploaded their logo.png to the public folder, they can set this to true
+  // Defaults to true to display the official FinAura Capital circular seal logo
   useImage?: boolean;
   colorMode?: 'gold' | 'white';
 }
@@ -13,52 +14,62 @@ export const FinauraLogo: React.FC<FinauraLogoProps> = ({
   variant = 'horizontal',
   className = '',
   imgClassName = '',
-  useImage = false,
+  useImage = true,
   colorMode
 }) => {
+  const [imgFailed, setImgFailed] = useState(false);
   const isWhite = colorMode === 'white' || variant === 'icon-white' || variant === 'horizontal-white';
 
-  // If user requests to use the image they uploaded or if we want to support image fallback
-  if (useImage) {
-    if (variant === 'icon' || variant === 'icon-white') {
+  // Render the official uploaded company logo image for non-white brand placements
+  if (useImage && !isWhite && !imgFailed) {
+    if (variant === 'icon') {
       return (
-        <img 
-          src="/logo.png" 
-          alt="FinAura Capital" 
-          referrerPolicy="no-referrer"
-          className={`h-8 w-8 object-contain ${imgClassName}`}
-          onError={(e) => {
-            // Fallback back to SVG if image is missing
-            (e.target as HTMLImageElement).style.display = 'none';
-          }}
+        <img
+          src={SITE_CONFIG.logoImagePath}
+          alt="FinAura Capital"
+          onError={() => setImgFailed(true)}
+          className={`rounded-full object-cover scale-[1.02] bg-white border border-gold/30 ${className || 'h-8 w-8'} ${imgClassName}`}
         />
       );
     }
+
+    if (variant === 'full') {
+      return (
+        <div
+          className={`relative flex items-center justify-center select-none rounded-full overflow-hidden bg-white border border-gold/40 ${className || 'w-32 h-32 md:w-36 md:h-36'}`}
+        >
+          <img
+            src={SITE_CONFIG.logoImagePath}
+            alt="FinAura Capital — Invest | Grow | Prosper"
+            onError={() => setImgFailed(true)}
+            className={`w-full h-full object-cover scale-[1.02] ${imgClassName}`}
+          />
+        </div>
+      );
+    }
+
     return (
-      <div className={`flex items-center gap-3 ${className}`}>
-        <img 
-          src="/logo.png" 
-          alt="FinAura Capital Logo" 
-          referrerPolicy="no-referrer"
-          className={`h-11 w-11 object-contain rounded-full shadow-[0_0_15px_rgba(201,168,76,0.2)] border border-gold/20 ${imgClassName}`}
+      <div className={`flex items-center gap-2.5 select-none ${className}`}>
+        <img
+          src={SITE_CONFIG.logoImagePath}
+          alt="FinAura Capital Logo"
+          onError={() => setImgFailed(true)}
+          className={`h-10 w-10 object-cover scale-[1.02] rounded-full bg-white shadow-[0_0_15px_rgba(201,168,76,0.22)] border border-gold/35 shrink-0 ${imgClassName}`}
         />
-        {(variant === 'horizontal' || variant === 'horizontal-white') && (
-          <div className="flex flex-col select-none">
-            <span className={`font-serif text-xl font-extrabold tracking-wide leading-none ${isWhite ? 'text-white' : 'text-gold'}`}>
-              FINAURA
-            </span>
-            <span className={`text-[9px] uppercase tracking-[0.25em] font-medium leading-normal mt-0.5 ${isWhite ? 'text-slate-200' : 'text-muted-foreground'}`}>
-              CAPITAL
-            </span>
-          </div>
-        )}
+        <div className="flex flex-col">
+          <span className="font-serif text-xl font-extrabold tracking-tight text-gold leading-none uppercase">
+            FinAura
+          </span>
+          <span className="text-[9px] text-[#A2A4A8] uppercase tracking-[0.32em] font-extrabold leading-normal mt-0.5">
+            Capital
+          </span>
+        </div>
       </div>
     );
   }
 
-  // --- VERY HIGH FIDELITY PURE VECTOR SVG FALLBACK ---
-  // This SVG is an executive piece of design mimicking the user's uploaded gold coin seal.
-  // It features fine typography, golden or white gradient shading, inner compass star layout, 
+  // --- PURE VECTOR SVG (USED FOR WHITE ASSISTANT ICON & IMAGE FALLBACK) ---
+  // Features fine typography, golden or white gradient shading, inner compass star layout, 
   // stylized monogram 'F', dynamic upward trend curve with pointer, and a 4-bar column ledger chart.
 
   if (variant === 'icon' || variant === 'icon-white') {

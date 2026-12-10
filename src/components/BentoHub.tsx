@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { TrendingUp, Calculator, Shield, UserCheck, ArrowRight, Star, Sparkles, AlertCircle } from 'lucide-react';
+import { TrendingUp, Calculator, UserCheck, ArrowRight, Star, Sparkles } from 'lucide-react';
 
 export const BentoHub: React.FC = () => {
   const cards = [
@@ -31,20 +31,6 @@ export const BentoHub: React.FC = () => {
       gridClass: 'md:col-span-1 lg:col-span-1',
       accentColor: 'from-emerald-500/5 via-emerald-500/0 to-transparent',
       highlights: ['SIP & SWP Outlines', 'Retirement Goals']
-    },
-    {
-      id: 'insurance',
-      href: '#insurance',
-      category: 'Risk Management',
-      title: 'AeroFin Insurance Advisory',
-      desc: 'Protect family health, life, car, and business assets with unbiased comparisons across India\'s premier insurance providers.',
-      icon: <Shield className="text-gold w-6 h-6" />,
-      badge: 'AeroFin Cover',
-      badgeColor: 'bg-gold/10 text-gold border-gold/20',
-      actionText: 'Explore AeroFin Insurance',
-      gridClass: 'md:col-span-1 lg:col-span-1',
-      accentColor: 'from-gold/5 via-gold/0 to-transparent',
-      highlights: ['Health & Mediclaim', 'Term Life Cover', 'Car & Motor Policy']
     },
     {
       id: 'about',
@@ -80,7 +66,7 @@ export const BentoHub: React.FC = () => {
         </div>
 
         {/* Bento Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {cards.map((card, idx) => (
             <motion.div
               key={card.id}

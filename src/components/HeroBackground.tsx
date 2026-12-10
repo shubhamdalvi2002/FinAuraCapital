@@ -1,109 +1,91 @@
 import React, { useEffect, useRef } from 'react';
-import * as THREE from 'three';
 
 export const HeroBackground: React.FC = () => {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    if (!containerRef.current) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
 
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    const container = containerRef.current;
-    renderer.setSize(container.offsetWidth, container.offsetHeight);
-    container.appendChild(renderer.domElement);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(60, container.offsetWidth / container.offsetHeight, 0.1, 1000);
-    camera.position.z = 80;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let animationFrameId = 0;
 
-    // Stars
-    const N = 2000;
-    const pos = new Float32Array(N * 3);
-    for (let i = 0; i < N; i++) {
-      const th = Math.random() * Math.PI * 2;
-      const ph = Math.acos(2 * Math.random() - 1);
-      const r = 50 + Math.random() * 100;
-      pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
-      pos[i * 3 + 1] = r * Math.sin(ph) * Math.sin(th);
-      pos[i * 3 + 2] = r * Math.cos(ph);
-    }
-    const sg = new THREE.BufferGeometry();
-    sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xC9A84C, size: 0.55, transparent: true, opacity: 0.5 }));
-    scene.add(stars);
-
-    // Rings
-    const addRing = (r: number, tube: number, ox: number, oz: number, op: number) => {
-      const m = new THREE.Mesh(
-        new THREE.TorusGeometry(r, tube, 10, 120),
-        new THREE.MeshBasicMaterial({ color: 0xC9A84C, transparent: true, opacity: op })
-      );
-      m.rotation.x = ox;
-      m.rotation.z = oz;
-      return m;
+    const resize = () => {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, parent.offsetWidth * dpr);
+      canvas.height = Math.max(1, parent.offsetHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    const r1 = addRing(36, 0.28, Math.PI / 2.5, 0, 0.16);
-    const r2 = addRing(54, 0.18, Math.PI / 3, 0.4, 0.09);
-    const r3 = addRing(68, 0.12, 1.1, -0.3, 0.06);
-    scene.add(r1, r2, r3);
 
-    // Icosahedron wireframe
-    const ico = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(15, 1),
-      new THREE.MeshBasicMaterial({ color: 0xC9A84C, wireframe: true, transparent: true, opacity: 0.055 })
-    );
-    scene.add(ico);
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
 
-    // Center pulse sphere
-    const pulse = new THREE.Mesh(
-      new THREE.SphereGeometry(5, 24, 24),
-      new THREE.MeshBasicMaterial({ color: 0xC9A84C, transparent: true, opacity: 0.07 })
-    );
-    scene.add(pulse);
+    const particles = Array.from({ length: 72 }, (_, idx) => ({
+      angle: (idx / 72) * Math.PI * 2,
+      radius: 90 + ((idx * 37) % 280),
+      size: 1.2 + ((idx * 13) % 18) / 10,
+      speed: 0.0008 + ((idx * 7) % 10) * 0.00018,
+      alpha: 0.18 + ((idx * 11) % 35) / 100,
+    }));
 
-    let mx = 0, my = 0;
-    const onMouseMove = (e: MouseEvent) => {
-      mx = (e.clientX / window.innerWidth - 0.5) * 2;
-      my = (e.clientY / window.innerHeight - 0.5) * 2;
+    let tick = 0;
+
+    const renderFrame = () => {
+      const w = canvas.parentElement?.offsetWidth || 800;
+      const h = canvas.parentElement?.offsetHeight || 600;
+      const cx = w / 2;
+      const cy = h / 2;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Subtle concentric orbital rings
+      [150, 235, 320].forEach((r, idx) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(201, 168, 76, ${0.12 - idx * 0.03})`;
+        ctx.lineWidth = idx === 0 ? 1.2 : 0.8;
+        ctx.stroke();
+      });
+
+      // Ambient gold particles
+      for (const p of particles) {
+        const theta = p.angle + tick * p.speed * 60;
+        const x = cx + Math.cos(theta) * p.radius * (w < 640 ? 0.65 : 1);
+        const y = cy + Math.sin(theta) * p.radius * 0.65;
+        ctx.beginPath();
+        ctx.arc(x, y, p.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(201, 168, 76, ${p.alpha})`;
+        ctx.fill();
+      }
     };
-    window.addEventListener('mousemove', onMouseMove);
-
-    let t = 0;
-    let animationFrameId: number;
 
     const animate = () => {
+      tick += 0.016;
+      renderFrame();
       animationFrameId = requestAnimationFrame(animate);
-      t += 0.005;
-      scene.rotation.y = t * 0.15 + mx * 0.08;
-      scene.rotation.x = my * 0.05;
-      r1.rotation.z = t * 0.18;
-      r2.rotation.y = t * 0.11;
-      r3.rotation.x = Math.PI / 3 + t * 0.08;
-      ico.rotation.y = t * 0.28;
-      ico.rotation.x = t * 0.18;
-      pulse.scale.setScalar(1 + Math.sin(t * 2) * 0.06);
-      renderer.render(scene, camera);
     };
 
-    animate();
-
-    const handleResize = () => {
-      if (!containerRef.current) return;
-      camera.aspect = containerRef.current.offsetWidth / containerRef.current.offsetHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(containerRef.current.offsetWidth, containerRef.current.offsetHeight);
-    };
-    window.addEventListener('resize', handleResize);
+    if (prefersReducedMotion) {
+      renderFrame();
+    } else {
+      animate();
+    }
 
     return () => {
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('resize', handleResize);
-      cancelAnimationFrame(animationFrameId);
-      container.removeChild(renderer.domElement);
-      renderer.dispose();
+      window.removeEventListener('resize', resize);
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
     };
   }, []);
 
-  return <div ref={containerRef} className="absolute inset-0 z-0 pointer-events-none" />;
+  return (
+    <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full bg-gold/10 dark:bg-gold/8 blur-[120px]" />
+      <canvas ref={canvasRef} className="w-full h-full block opacity-85" />
+    </div>
+  );
 };

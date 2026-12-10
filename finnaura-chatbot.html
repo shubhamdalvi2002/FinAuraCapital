@@ -525,7 +525,7 @@
       Welcome to the FinAura Capital Financial Advisory portal. Click the blue assistant icon located at the bottom-right corner of the page to launch the interactive, rule-based financial chatbot.
     </p>
     <p style="font-size: 0.85rem; color: #64748b;">
-      The chatbot provides clean, client-friendly educational information about mutual funds, SIPs, systematic plans, stocks, and insurance policies, followed by a direct enquiry redirect.
+      The chatbot provides clean, client-friendly educational information about mutual funds, SIPs, systematic plans, ETFs, and stocks, followed by a direct enquiry redirect.
     </p>
   </main>
 
@@ -604,7 +604,7 @@
 
     <!-- Educational Financial Disclaimer -->
     <footer class="finaura-chat-disclaimer">
-      Information provided is for general educational purposes only and should not be considered investment, financial or insurance advice. Products are subject to applicable terms, conditions, risks and eligibility.
+      Information provided is for general educational purposes only and should not be considered investment or financial advice. Mutual Fund investments are subject to market risks.
     </footer>
   </div>
 
@@ -666,37 +666,14 @@
               content: "Stocks represent ownership in a company. When you purchase shares of a company, you become a shareholder. Stock investments can offer growth potential but also involve market risk."
             }
           }
-        },
-
-        // Insurance category details
-        insurance: {
-          title: "Insurance Options",
-          prompt: "What type of insurance are you interested in?",
-          items: {
-            health_insurance: {
-              label: "Health Insurance",
-              title: "Health Insurance",
-              content: "Health insurance provides financial protection against eligible medical and hospitalization expenses. Depending on the policy, it may cover hospitalization, treatments, surgeries and other eligible healthcare expenses."
-            },
-            term_insurance: {
-              label: "Term Insurance",
-              title: "Term Insurance",
-              content: "Term insurance provides life insurance coverage for a specified period. If the insured person passes away during the policy term, the policy provides a death benefit to the nominee, subject to the policy terms and conditions."
-            },
-            car_insurance: {
-              label: "Car Insurance",
-              title: "Car Insurance",
-              content: "Car insurance provides financial protection against covered risks related to your vehicle. Depending on the policy, coverage may include accidental damage, theft and third-party liabilities, subject to the policy terms and conditions."
-            }
-          }
         }
       };
 
       /* ========================================================================
          3. CHAT STATE MANAGEMENT
          ======================================================================== */
-      let currentView = "welcome"; // Possible values: 'welcome', 'investment_list', 'insurance_list', 'topic_detail', 'enquiry'
-      let activeCategory = null;   // 'investment' | 'insurance'
+      let currentView = "welcome"; // Possible values: 'welcome', 'investment_list', 'topic_detail', 'enquiry'
+      let activeCategory = null;   // 'investment'
       let activeTopicKey = null;   // e.g., 'mutual_funds', 'sip', etc.
 
       /* DOM Elements */
@@ -781,23 +758,23 @@
         const btnInvestment = document.createElement("button");
         btnInvestment.type = "button";
         btnInvestment.className = "finaura-btn-option";
-        btnInvestment.innerHTML = "<span>Investment</span><i class=\"fa-solid fa-chevron-right\"></i>";
+        btnInvestment.innerHTML = "<span>Investment Options</span><i class=\"fa-solid fa-chevron-right\"></i>";
         btnInvestment.onclick = function () {
-          appendMessage("user", "Investment");
+          appendMessage("user", "Investment Options");
           renderInvestmentList();
         };
         optionsContainer.appendChild(btnInvestment);
 
-        // Option 2: Insurance
-        const btnInsurance = document.createElement("button");
-        btnInsurance.type = "button";
-        btnInsurance.className = "finaura-btn-option";
-        btnInsurance.innerHTML = "<span>Insurance</span><i class=\"fa-solid fa-chevron-right\"></i>";
-        btnInsurance.onclick = function () {
-          appendMessage("user", "Insurance");
-          renderInsuranceList();
+        // Option 2: Direct Enquiry
+        const btnEnquiry = document.createElement("button");
+        btnEnquiry.type = "button";
+        btnEnquiry.className = "finaura-btn-option";
+        btnEnquiry.innerHTML = "<span>Enquiry Form</span><i class=\"fa-solid fa-file-signature\"></i>";
+        btnEnquiry.onclick = function () {
+          appendMessage("user", "Enquiry Form");
+          renderEnquiryView();
         };
-        optionsContainer.appendChild(btnInsurance);
+        optionsContainer.appendChild(btnEnquiry);
       }
 
       /**
@@ -840,47 +817,8 @@
       }
 
       /**
-       * Show Insurance Options List
-       */
-      function renderInsuranceList() {
-        currentView = "insurance_list";
-        activeCategory = "insurance";
-        activeTopicKey = null;
-
-        clearControls();
-        appendMessage("bot", chatbotData.insurance.prompt);
-        controlsHint.textContent = "Select an insurance topic:";
-
-        const items = chatbotData.insurance.items;
-        for (const [key, item] of Object.entries(items)) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "finaura-btn-option";
-          btn.innerHTML = `<span>${item.label}</span><i class="fa-solid fa-chevron-right"></i>`;
-          btn.onclick = function () {
-            appendMessage("user", item.label);
-            renderTopicDetail("insurance", key);
-          };
-          optionsContainer.appendChild(btn);
-        }
-
-        // Back button to Main Menu
-        const btnBack = document.createElement("button");
-        btnBack.type = "button";
-        btnBack.className = "finaura-btn-option";
-        btnBack.style.borderColor = "#cbd5e1";
-        btnBack.style.color = "#475569";
-        btnBack.innerHTML = "<span>Back to Main Menu</span><i class=\"fa-solid fa-arrow-left\"></i>";
-        btnBack.onclick = function () {
-          appendMessage("user", "Back");
-          renderWelcomeView();
-        };
-        optionsContainer.appendChild(btnBack);
-      }
-
-      /**
        * Show Topic Detail & Explanation
-       * @param {string} categoryKey - 'investment' | 'insurance'
+       * @param {string} categoryKey - 'investment'
        * @param {string} topicKey - Subtopic key
        */
       function renderTopicDetail(categoryKey, topicKey) {
@@ -915,18 +853,14 @@
         optionsContainer.appendChild(btnEnquiry);
 
         // Button 2: Back to Options List
-        const backLabel = categoryKey === "investment" ? "Back to Investment Options" : "Back to Insurance Options";
+        const backLabel = "Back to Investment Options";
         const btnBackList = document.createElement("button");
         btnBackList.type = "button";
         btnBackList.className = "finaura-btn-option";
         btnBackList.innerHTML = `<span>${backLabel}</span><i class="fa-solid fa-list-ul"></i>`;
         btnBackList.onclick = function () {
           appendMessage("user", backLabel);
-          if (categoryKey === "investment") {
-            renderInvestmentList();
-          } else {
-            renderInsuranceList();
-          }
+          renderInvestmentList();
         };
         optionsContainer.appendChild(btnBackList);
 
@@ -981,8 +915,6 @@
             renderTopicDetail(activeCategory, activeTopicKey);
           } else if (activeCategory === "investment") {
             renderInvestmentList();
-          } else if (activeCategory === "insurance") {
-            renderInsuranceList();
           } else {
             renderWelcomeView();
           }

@@ -6,9 +6,9 @@
   <img src="https://img.shields.io/badge/NISM-Certified%20Distributor-gold?style=for-the-badge&logo=credentials" alt="NISM Certified" />
 </p>
 
-> **Premium Wealth Management, Insurance & Mutual Funds Advisory Suite**
+> **Premium Wealth Management & Mutual Funds Advisory Suite**
 >
-> A high-fidelity, interactive financial advisory portal designed to empower retail investors with mathematical compounding calculators, real-time market data tickers, dynamic news feeds, and AeroFin Insurance coverage (Health, Term Life, Car & Motor, Commercial Risk). Led by NISM-Certified distributor Shubham Dalvi, the platform blends robust client tools with a direct WhatsApp-integrated advisory channel.
+> A high-fidelity, interactive financial advisory portal designed to empower retail investors with mathematical compounding calculators, real-time market data tickers, dynamic news feeds, and goal-based wealth distribution. Led by NISM-Certified distributor Shubham Dalvi, the platform blends robust client tools with a direct WhatsApp-integrated advisory channel.
 
 ---
 
@@ -31,7 +31,6 @@ graph TD
     subgraph Client ["Client Browser (React 19 SPA)"]
         UI["Interactive Dashboard (Bento Hub)"]
         Calc["Services & Financial Calculators (SIP/SWP/Retirement)"]
-        Ins["AeroFin Insurance Suite (Health / Term / Car / Commercial)"]
         WS_Client["WebSocket Ticker Client"]
     end
 
@@ -62,16 +61,9 @@ graph TD
 ## 🌟 Core Pillars & Functional Highlights
 
 ### 🧭 Navigation & Navbar
-- **Navigation Links**: Clean, responsive navigation ordering (`Home` ➔ `Services` ➔ `Calculators` ➔ `About` ➔ `Insurance` ➔ `Contact`).
+- **Navigation Links**: Clean, responsive navigation ordering (`Home` ➔ `Services` ➔ `Calculators` ➔ `About` ➔ `Contact`).
 - **Bento Grid Layout**: A sleek navigation grid routing users seamlessly between equity allocations, compounding calculators, defensive cushions, and advisory credentials.
 - **Contextual Advisory Banner**: Features rotating advisory guidelines authored by Shubham Dalvi, updating dynamically based on selected services and active filters.
-
-### 🛡️ AeroFin Insurance Suite
-- **Health & Mediclaim Insurance**: Access plans covering 10,000+ cashless hospitals, family floaters, and tax benefits under Section 80D.
-- **Term Life Insurance**: High sum-assured protection (₹1 Cr – ₹5 Cr) for family breadwinners with critical illness riders and tax savings under Section 80C.
-- **Car & Motor Insurance**: Comprehensive auto insurance with zero-depreciation coverage, instant digital renewal, and roadside assistance.
-- **Business & Commercial Risk**: Protect corporate assets, employee health (Group Mediclaim), shop premises, and transit risks.
-- **Dedicated Policy Views**: Seamless routing to specialized pages (`#insurance-health`, `#insurance-term`, `#insurance-car`) with instant quote requests.
 
 ### 📊 Interactive Compounding & Analytical Suite
 - **Systematic Investment Plan (SIP) Outpost**: High-fidelity compounding simulation projecting principal capital vs. accrued returns, highlighting the final wealth multiplier.
@@ -175,7 +167,7 @@ The client-side layout is driven by standard React state reactivity, ensuring in
 ### Key State Integration Features
 - **Dual-Control Sync**: Dragging sliders or entering numeric keys updates a common `useState` state hook. Input text buffers allow complete backspacing (`""` state) without throwing runtime parser errors, reverting to a temporary UI value of `0`.
 - **Chart Ingestion Structures**: Math returns include a chronological `chartData` array containing computed objects `{ name: string, Invested: number, Value: number }`. These are piped directly into Recharts `<AreaChart />` components, rendering compound interest curves.
-- **Routing & Hash State**: Hash-based URL routing (`#home`, `#services`, `#calculators`, `#about`, `#insurance`, `#insurance-health`, `#insurance-term`, `#insurance-car`, `#partner`, `#contact`) synchronizes page state across devices seamlessly.
+- **Routing & Hash State**: Hash-based URL routing (`#home`, `#services`, `#calculators`, `#about`, `#partner`, `#contact`) synchronizes page state across devices seamlessly.
 
 ---
 
@@ -424,17 +416,13 @@ Broadcasts business news updates. Fetched and pushed every 5 minutes.
     ├── index.css             # Tailwind global style directives and UI variables
     ├── components
     │   ├── About.tsx         # Founder credential cards, bio, and AMFI certifications
-    │   ├── AeroFinInsurance.tsx # Complete AeroFin Insurance suite hub
     │   ├── BentoHub.tsx      # Responsive Bento Grid navigation dashboard
     │   ├── Calculators.tsx   # Sliders, calculations, and tables for SIP/SWP/Goal
-    │   ├── CarInsurancePage.tsx # Dedicated Car & Motor Insurance page
     │   ├── Contact.tsx       # WhatsApp form layout and parsing logic
     │   ├── FinauraLogo.tsx   # Custom vector branding emblem
     │   ├── Footer.tsx        # Dynamic footer with disclaimers and navigation links
-    │   ├── HealthInsurancePage.tsx # Dedicated Health & Mediclaim Insurance page
     │   ├── Hero.tsx          # Marketing splash header and value proposition
     │   ├── HeroBackground.tsx# Visual background canvas / decorative components
-    │   ├── HomeInsuranceSection.tsx # Insurance quick summary component
     │   ├── MarketTicker.tsx  # WebSocket live market price ticker bar
     │   ├── Navbar.tsx        # Responsive client navbar header
     │   ├── NewsFeed.tsx      # WebSocket business news feed container
@@ -442,7 +430,6 @@ Broadcasts business news updates. Fetched and pushed every 5 minutes.
     │   ├── PartnerPortal.tsx # Partner portal and login portal integration
     │   ├── PowerBIDashboard.tsx # Analytics dashboard view
     │   ├── Services.tsx      # Services component managing state between Calculators and Bento
-    │   ├── TermInsurancePage.tsx # Dedicated Term Life Insurance page
     │   └── WhatsAppButton.tsx# Persistent floating button for quick WhatsApp access
     ├── hooks                 # Custom React utility hooks
     └── lib                   # Constants, helper functions, and shared configs

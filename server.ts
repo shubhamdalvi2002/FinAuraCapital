@@ -312,7 +312,7 @@ app.get("/api/health", (req, res) => {
 });
 
 app.get("/api/founder-image", async (req, res) => {
-  const fileId = "165KN0eFOsXd86rEWxmXaQhj-FEFmLlQd";
+  const fileId = "1-XvHyViKCLQtYWAyVpIBwyLIrMdhXg5I";
   
   // Try multiple Google Drive endpoints in sequence
   const targetUrls = [

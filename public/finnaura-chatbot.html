@@ -648,7 +648,7 @@
       </div>
 
       <footer class="finaura-chat-disclaimer">
-        Information provided by FinAura Capital Assistant is for general educational purposes only and should not be considered personalized investment, financial or insurance advice. Mutual Fund investments are subject to market risks. Insurance is subject to terms and conditions.
+        Information provided by FinAura Capital Assistant is for general educational purposes only and should not be considered personalized investment or financial advice. Mutual Fund investments are subject to market risks.
       </footer>
     </div>
   </div>
@@ -995,114 +995,6 @@
               }
             }
           }
-        },
-        insurance: {
-          title: "Insurance Options",
-          prompt: "What type of insurance are you interested in?",
-          submenus: {
-            health_insurance: {
-              label: "Health Insurance",
-              prompt: "What would you like to know about Health Insurance?",
-              topics: {
-                what_is_health: { 
-                  label: "What is Health Insurance?", 
-                  title: "HEALTH INSURANCE", 
-                  keywords: ["health insurance", "mediclaim", "medical cover", "hospitalization"],
-                  answer: "Health insurance provides financial protection against eligible medical and hospitalization expenses, subject to the policy's terms, conditions, exclusions and applicable limits." 
-                },
-                sum_insured: { 
-                  label: "What is Sum Insured?", 
-                  title: "SUM INSURED", 
-                  keywords: ["sum insured", "coverage limit", "policy amount"],
-                  answer: "The sum insured is the maximum amount of coverage available under a health insurance policy, subject to its terms, conditions, exclusions and applicable limits." 
-                },
-                waiting_period: { 
-                  label: "What is a Waiting Period?", 
-                  title: "WAITING PERIOD", 
-                  keywords: ["waiting period", "ped", "pre-existing disease"],
-                  answer: "A waiting period is a specified period during which certain illnesses, treatments or conditions may not be covered. The applicable waiting period depends on the policy." 
-                },
-                cashless_claim: { 
-                  label: "What is a Cashless Claim?", 
-                  title: "CASHLESS CLAIM", 
-                  keywords: ["cashless", "cashless claim", "network hospital", "tpa"],
-                  answer: "A cashless claim facility may allow eligible treatment expenses to be settled directly between the insurer and a network hospital, subject to policy terms, authorization and applicable conditions." 
-                },
-                room_rent_limit: { 
-                  label: "What is a Room Rent Limit?", 
-                  title: "ROOM RENT LIMIT", 
-                  keywords: ["room rent", "room rent capping", "proportionate deduction"],
-                  answer: "A room-rent limit restricts the amount payable toward hospital room charges under certain policies. Such limits may affect claim calculations depending on the policy terms." 
-                }
-              }
-            },
-            term_insurance: {
-              label: "Term Insurance",
-              prompt: "What would you like to know about Term Insurance?",
-              topics: {
-                what_is_term: { 
-                  label: "What is Term Insurance?", 
-                  title: "TERM INSURANCE", 
-                  keywords: ["term insurance", "life insurance", "term plan", "death benefit"],
-                  answer: "Term insurance provides life insurance coverage for a specified period. If the insured person dies during the policy term, the nominee may receive the applicable death benefit, subject to policy terms and conditions." 
-                },
-                why_buy_term: { 
-                  label: "Why Buy Term Insurance?", 
-                  title: "WHY BUY TERM INSURANCE?", 
-                  keywords: ["why term insurance", "pure life cover", "family security"],
-                  answer: "Term insurance is generally used to provide financial protection to dependents in the event of the insured person's death." 
-                },
-                what_affects_premium: { 
-                  label: "What Affects Premium?", 
-                  title: "WHAT AFFECTS PREMIUM?", 
-                  keywords: ["term premium", "premium calculation", "age smoking rider"],
-                  answer: "Premiums can depend on factors such as age, coverage amount, policy term, health information, lifestyle, occupation and underwriting requirements." 
-                },
-                how_much_coverage: { 
-                  label: "How Much Coverage Do I Need?", 
-                  title: "COVERAGE ASSESSMENT", 
-                  keywords: ["term coverage amount", "how much term cover", "human life value"],
-                  answer: "The appropriate coverage depends on factors such as income, liabilities, dependents, financial goals and existing assets. A proper assessment is recommended before selecting coverage." 
-                }
-              }
-            },
-            car_insurance: {
-              label: "Car Insurance",
-              prompt: "What would you like to know about Car Insurance?",
-              topics: {
-                what_is_car: { 
-                  label: "What is Car Insurance?", 
-                  title: "CAR INSURANCE", 
-                  keywords: ["car insurance", "motor insurance", "auto insurance", "vehicle insurance"],
-                  answer: "Car insurance provides financial protection against covered risks related to a vehicle, subject to policy terms, exclusions and applicable conditions." 
-                },
-                third_party: { 
-                  label: "Third-Party Insurance", 
-                  title: "THIRD-PARTY INSURANCE", 
-                  keywords: ["third party", "tp insurance", "mandatory car insurance"],
-                  answer: "Third-party motor insurance provides coverage for specified legal liabilities arising from injury to or death of a third party and damage to third-party property, subject to applicable law and policy terms." 
-                },
-                comprehensive: { 
-                  label: "Comprehensive Insurance", 
-                  title: "COMPREHENSIVE INSURANCE", 
-                  keywords: ["comprehensive insurance", "own damage", "od cover"],
-                  answer: "Comprehensive motor insurance generally combines third-party liability coverage with coverage for specified own-damage risks, subject to policy terms, exclusions and applicable conditions." 
-                },
-                idv: { 
-                  label: "What is IDV?", 
-                  title: "IDV (INSURED DECLARED VALUE)", 
-                  keywords: ["idv", "insured declared value", "vehicle valuation"],
-                  answer: "IDV, or Insured Declared Value, is the declared value of the insured vehicle used for certain claim calculations, particularly in cases such as total loss or theft, according to applicable policy terms." 
-                },
-                ncb: { 
-                  label: "What is a No Claim Bonus?", 
-                  title: "NO CLAIM BONUS (NCB)", 
-                  keywords: ["ncb", "no claim bonus", "claim free discount"],
-                  answer: "No Claim Bonus is a benefit that may be offered for claim-free periods, subject to the insurer's applicable terms and conditions." 
-                }
-              }
-            }
-          }
         }
       };
 
@@ -1195,7 +1087,7 @@
         let bestMatch = null;
         let highestScore = 0;
 
-        for (const catKey of ['investment', 'insurance']) {
+        for (const catKey of ['investment']) {
           const submenus = chatbotData[catKey].submenus;
           for (const subKey in submenus) {
             const topics = submenus[subKey].topics;
@@ -1229,6 +1121,8 @@
         return highestScore >= 2 ? bestMatch : null;
       }
 
+      const INSURANCE_QUERY_REGEX = /\b(insurance|insure|mediclaim|health\s*plan|term\s*plan|term\s*life|life\s*cover|car\s*cover|motor\s*cover|vehicle\s*cover|aerofin)\b/i;
+
       searchForm.addEventListener("submit", function (e) {
         e.preventDefault();
         const query = searchInput.value.trim();
@@ -1236,6 +1130,24 @@
 
         appendMessage("user", query);
         searchInput.value = "";
+
+        if (INSURANCE_QUERY_REGEX.test(query)) {
+          sendBotMessageWithTransition(
+            "FinAura Capital focuses exclusively on mutual funds, SIPs, goal-based investments, and financial education, and does not provide insurance services.",
+            "SERVICE UNAVAILABLE",
+            function () {
+              clearOptions();
+              controlsHint.textContent = "Recommended options:";
+              const btnInvestment = document.createElement("button");
+              btnInvestment.type = "button";
+              btnInvestment.className = "finaura-btn-option";
+              btnInvestment.innerHTML = "<span>Explore Investment Options</span><i class=\"fa-solid fa-chevron-right\"></i>";
+              btnInvestment.onclick = function () { appendMessage("user", "Investment"); renderInvestmentMenu(); };
+              optionsList.appendChild(btnInvestment);
+            }
+          );
+          return;
+        }
 
         const match = searchTopicByQuery(query);
 
@@ -1295,13 +1207,6 @@
         btnInvestment.onclick = function () { appendMessage("user", "Investment"); renderInvestmentMenu(); };
         optionsList.appendChild(btnInvestment);
 
-        const btnInsurance = document.createElement("button");
-        btnInsurance.type = "button";
-        btnInsurance.className = "finaura-btn-option";
-        btnInsurance.innerHTML = "<span>Insurance</span><i class=\"fa-solid fa-chevron-right\"></i>";
-        btnInsurance.onclick = function () { appendMessage("user", "Insurance"); renderInsuranceMenu(); };
-        optionsList.appendChild(btnInsurance);
-
         const btnContact = document.createElement("button");
         btnContact.type = "button";
         btnContact.className = "finaura-btn-nav";
@@ -1324,31 +1229,6 @@
             btn.className = "finaura-btn-option";
             btn.innerHTML = `<span>${sub.label}</span><i class="fa-solid fa-chevron-right"></i>`;
             btn.onclick = function () { appendMessage("user", sub.label); renderSubmenu('investment', key); };
-            optionsList.appendChild(btn);
-          }
-          const btnBack = document.createElement("button");
-          btnBack.type = "button";
-          btnBack.className = "finaura-btn-nav";
-          btnBack.style.width = "100%";
-          btnBack.style.marginTop = "4px";
-          btnBack.innerHTML = "<i class=\"fa-solid fa-arrow-left\"></i> Back to Main Menu";
-          btnBack.onclick = function () { appendMessage("user", "Back to Main Menu"); handleBack(); };
-          optionsList.appendChild(btnBack);
-        });
-      }
-
-      function renderInsuranceMenu(addToHistory = true) {
-        if (addToHistory) navHistory.push({ view: 'insurance_menu' });
-        clearOptions();
-        controlsHint.textContent = "Select an insurance category:";
-        sendBotMessageWithTransition(chatbotData.insurance.prompt, null, function () {
-          const submenus = chatbotData.insurance.submenus;
-          for (const [key, sub] of Object.entries(submenus)) {
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "finaura-btn-option";
-            btn.innerHTML = `<span>${sub.label}</span><i class="fa-solid fa-chevron-right"></i>`;
-            btn.onclick = function () { appendMessage("user", sub.label); renderSubmenu('insurance', key); };
             optionsList.appendChild(btn);
           }
           const btnBack = document.createElement("button");
@@ -1537,7 +1417,6 @@
         const previousState = navHistory[navHistory.length - 1];
         if (!previousState || previousState.view === 'welcome') resetToWelcome();
         else if (previousState.view === 'investment_menu') renderInvestmentMenu(false);
-        else if (previousState.view === 'insurance_menu') renderInsuranceMenu(false);
         else if (previousState.view === 'submenu') renderSubmenu(previousState.categoryKey, previousState.subKey, false);
         else if (previousState.view === 'topic_answer') renderTopicAnswer(previousState.categoryKey, previousState.subKey, previousState.topicKey, false);
         else resetToWelcome();

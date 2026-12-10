@@ -131,10 +131,8 @@ export const Contact: React.FC = () => {
               <option>SIP – Systematic Investment Plan</option>
               <option>SWP – Systematic Withdrawal Plan</option>
               <option>STP – Systematic Transfer Plan</option>
-              <option>Insurance – Life & Term Cover</option>
-              <option>Insurance – Health & Mediclaim</option>
-              <option>Insurance – Motor & General Risk</option>
-              <option>General Advisory</option>
+              <option>Retirement &amp; Goal Planning</option>
+              <option>General Financial Planning</option>
             </select>
           </div>
 

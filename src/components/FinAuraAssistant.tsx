@@ -14,7 +14,6 @@ import {
   Copy, 
   Check, 
   TrendingUp, 
-  ShieldCheck, 
   MessageSquare,
   Sparkles,
   ArrowUpRight,
@@ -125,45 +124,6 @@ const chatbotData: Record<string, CategoryData> = {
         ]
       }
     }
-  },
-  insurance: {
-    title: "Insurance Options",
-    prompt: "What type of insurance are you interested in?",
-    items: {
-      health_insurance: {
-        label: "Health Insurance",
-        title: "Health Insurance",
-        tag: "Medical Safety",
-        content: "Health insurance provides financial protection against eligible medical and hospitalization expenses. Depending on the policy, it may cover hospitalization, treatments, surgeries and other eligible healthcare expenses.",
-        highlights: [
-          "Cashless hospitalization network",
-          "Pre & post hospitalization coverage",
-          "Tax savings under Section 80D"
-        ]
-      },
-      term_insurance: {
-        label: "Term Insurance",
-        title: "Term Insurance",
-        tag: "Family Protection",
-        content: "Term insurance provides life insurance coverage for a specified period. If the insured person passes away during the policy term, the policy provides a death benefit to the nominee, subject to the policy terms and conditions.",
-        highlights: [
-          "High life cover at affordable premiums",
-          "Financial security for dependents",
-          "Optional critical illness riders"
-        ]
-      },
-      car_insurance: {
-        label: "Car Insurance",
-        title: "Car Insurance",
-        tag: "Vehicle Protection",
-        content: "Car insurance provides financial protection against covered risks related to your vehicle. Depending on the policy, coverage may include accidental damage, theft and third-party liabilities, subject to the policy terms and conditions.",
-        highlights: [
-          "Comprehensive & Zero-Depreciation options",
-          "Third-party liability compliance",
-          "24/7 roadside assistance support"
-        ]
-      }
-    }
   }
 };
 
@@ -177,17 +137,19 @@ interface Message {
   actionType?: 'advisor_prompt' | 'call_connected';
 }
 
-type ChatView = 'welcome' | 'investment_list' | 'insurance_list' | 'topic_detail' | 'enquiry' | 'calling';
+type ChatView = 'welcome' | 'investment_list' | 'topic_detail' | 'enquiry' | 'calling';
+
+const INSURANCE_QUERY_REGEX = /\b(insurance|insure|mediclaim|health\s*plan|term\s*plan|term\s*life|life\s*cover|car\s*cover|motor\s*cover|vehicle\s*cover|policy|aerofin)\b/i;
 
 export const FinAuraAssistant: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [currentView, setCurrentView] = useState<ChatView>('welcome');
-  const [activeCategory, setActiveCategory] = useState<'investment' | 'insurance' | null>(null);
+  const [activeCategory, setActiveCategory] = useState<'investment' | null>(null);
   const [activeTopicKey, setActiveTopicKey] = useState<string | null>(null);
   const [isTyping, setIsTyping] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [smartMatch, setSmartMatch] = useState<{ category: 'investment' | 'insurance'; key: string } | null>(null);
+  const [smartMatch, setSmartMatch] = useState<{ category: 'investment'; key: string } | null>(null);
   const [isSmartMatching, setIsSmartMatching] = useState(false);
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -281,19 +243,19 @@ export const FinAuraAssistant: React.FC = () => {
     }, 220);
   };
 
-  const selectCategory = (category: 'investment' | 'insurance') => {
+  const selectCategory = (category: 'investment') => {
     setSearchQuery('');
-    addMessageWithTyping('user', category === 'investment' ? 'Investment Options' : 'Insurance Solutions');
+    addMessageWithTyping('user', 'Investment Options');
     setActiveCategory(category);
     setActiveTopicKey(null);
 
     const promptText = chatbotData[category].prompt;
     addMessageWithTyping('bot', promptText, undefined, undefined, undefined, () => {
-      setCurrentView(category === 'investment' ? 'investment_list' : 'insurance_list');
+      setCurrentView('investment_list');
     });
   };
 
-  const selectTopic = (category: 'investment' | 'insurance', topicKey: string) => {
+  const selectTopic = (category: 'investment', topicKey: string) => {
     setSearchQuery('');
     const topic = chatbotData[category].items[topicKey];
     addMessageWithTyping('user', topic.label);
@@ -334,7 +296,7 @@ export const FinAuraAssistant: React.FC = () => {
       'Direct Dialing',
       [
         `Advisor Phone: ${ADVISOR_PHONE}`,
-        'Personalized guidance for investments & insurance',
+        'Personalized guidance for Mutual Funds, SIPs & goals',
         'Direct consultation with senior advisory desk'
       ],
       () => {
@@ -365,13 +327,14 @@ export const FinAuraAssistant: React.FC = () => {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  // Search filter across all topics
+  // Search filter across investment topics
   const allTopics = [
     ...Object.entries(chatbotData.investment.items).map(([key, item]) => ({ ...item, key, category: 'investment' as const })),
-    ...Object.entries(chatbotData.insurance.items).map(([key, item]) => ({ ...item, key, category: 'insurance' as const })),
   ];
 
-  const filteredTopics = searchQuery.trim() === '' 
+  const isInsuranceQuery = INSURANCE_QUERY_REGEX.test(searchQuery.trim());
+
+  const filteredTopics = searchQuery.trim() === '' || isInsuranceQuery
     ? [] 
     : allTopics.filter(t => 
         t.label.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -391,7 +354,7 @@ export const FinAuraAssistant: React.FC = () => {
     const trimmed = searchQuery.trim();
     setSmartMatch(null);
 
-    if (trimmed.length < 4 || filteredTopics.length > 0) {
+    if (trimmed.length < 4 || filteredTopics.length > 0 || isInsuranceQuery) {
       setIsSmartMatching(false);
       return;
     }
@@ -408,7 +371,7 @@ export const FinAuraAssistant: React.FC = () => {
         const data = await response.json();
         if (data.matched && typeof data.topicId === 'string') {
           const [category, key] = data.topicId.split(':');
-          if ((category === 'investment' || category === 'insurance') && chatbotData[category]?.items[key]) {
+          if (category === 'investment' && chatbotData[category]?.items[key]) {
             setSmartMatch({ category, key });
           }
         }
@@ -512,7 +475,7 @@ export const FinAuraAssistant: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search topics (e.g., SIP, Mutual Funds, Health)..."
+                placeholder="Search topics (e.g., SIP, Mutual Funds, ETFs)..."
                 className="w-full bg-transparent text-xs text-slate-800 placeholder-slate-400 focus:outline-none"
               />
               {searchQuery && (
@@ -636,9 +599,26 @@ export const FinAuraAssistant: React.FC = () => {
                   <div className="text-center py-8 text-slate-400 text-xs">
                     Searching for the closest topic…
                   </div>
+                ) : isInsuranceQuery ? (
+                  <div className="bg-white border border-slate-200 rounded-xl p-4 text-center space-y-2.5">
+                    <p className="text-xs font-semibold text-slate-800">
+                      Insurance Services Unavailable
+                    </p>
+                    <p className="text-[11px] text-slate-600 leading-relaxed">
+                      FinAura Capital focuses exclusively on mutual funds, SIPs, goal-based investments, and financial education, and does not provide insurance services or recommendations.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => selectCategory('investment')}
+                      className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                    >
+                      <TrendingUp className="w-3.5 h-3.5" />
+                      <span>Explore Investment Options</span>
+                    </button>
+                  </div>
                 ) : (
                   <div className="text-center py-8 text-slate-500 text-xs">
-                    No matching financial topics found for "{searchQuery}".
+                    No matching investment topics found for "{searchQuery}".
                   </div>
                 )}
               </div>
@@ -783,9 +763,8 @@ export const FinAuraAssistant: React.FC = () => {
               <div className="p-3 bg-white border-t border-slate-200/90 flex flex-col gap-2 shadow-[0_-4px_12px_rgba(0,0,0,0.03)]">
                 <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider flex items-center justify-between">
                   <span>
-                    {currentView === 'welcome' && 'Select Category'}
+                    {currentView === 'welcome' && 'Select Option'}
                     {currentView === 'investment_list' && 'Investment Categories'}
-                    {currentView === 'insurance_list' && 'Insurance Solutions'}
                     {currentView === 'topic_detail' && 'Advisor Call / Enquiry'}
                     {currentView === 'enquiry' && 'Submit Enquiry'}
                     {currentView === 'calling' && 'Direct Advisor Call'}
@@ -809,7 +788,7 @@ export const FinAuraAssistant: React.FC = () => {
                         </div>
                         <div>
                           <div className="font-bold text-[13px] text-blue-950">Investment</div>
-                          <div className="text-[10px] text-slate-500 mt-0.5">Mutual Funds, SIP, Stocks</div>
+                          <div className="text-[10px] text-slate-500 mt-0.5">Mutual Funds, SIP, ETFs</div>
                         </div>
                       </motion.button>
 
@@ -817,15 +796,15 @@ export const FinAuraAssistant: React.FC = () => {
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         type="button"
-                        onClick={() => selectCategory('insurance')}
-                        className="bg-gradient-to-b from-white to-indigo-50/50 hover:to-indigo-50 border border-indigo-200/90 text-indigo-950 font-semibold p-3 rounded-xl text-xs flex flex-col items-start gap-2 transition-all shadow-xs cursor-pointer text-left"
+                        onClick={handleCallAdvisor}
+                        className="bg-gradient-to-b from-white to-emerald-50/50 hover:to-emerald-50 border border-emerald-200/90 text-emerald-950 font-semibold p-3 rounded-xl text-xs flex flex-col items-start gap-2 transition-all shadow-xs cursor-pointer text-left"
                       >
-                        <div className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-xs">
-                          <ShieldCheck className="w-4 h-4" />
+                        <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-xs">
+                          <PhoneCall className="w-4 h-4" />
                         </div>
                         <div>
-                          <div className="font-bold text-[13px] text-indigo-950">Insurance</div>
-                          <div className="text-[10px] text-slate-500 mt-0.5">Health, Term, Car</div>
+                          <div className="font-bold text-[13px] text-emerald-950">Advisor Desk</div>
+                          <div className="text-[10px] text-slate-500 mt-0.5">Call or Enquiry</div>
                         </div>
                       </motion.button>
                     </div>
@@ -852,39 +831,6 @@ export const FinAuraAssistant: React.FC = () => {
                             )}
                           </div>
                           <ChevronRight className="w-3.5 h-3.5 text-blue-600" />
-                        </motion.button>
-                      ))}
-                      <button
-                        type="button"
-                        onClick={handleReset}
-                        className="w-full bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 font-medium px-3 py-1.5 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer mt-1"
-                      >
-                        <ArrowLeft className="w-3.5 h-3.5" /> Back to Main Menu
-                      </button>
-                    </>
-                  )}
-
-                  {/* VIEW 3: INSURANCE TOPICS */}
-                  {currentView === 'insurance_list' && (
-                    <>
-                      {Object.entries(chatbotData.insurance.items).map(([key, item]) => (
-                        <motion.button
-                          whileHover={{ x: 2 }}
-                          whileTap={{ scale: 0.98 }}
-                          key={key}
-                          type="button"
-                          onClick={() => selectTopic('insurance', key)}
-                          className="w-full bg-white hover:bg-indigo-50/70 border border-slate-200 hover:border-indigo-300 text-indigo-950 font-medium px-3 py-2 rounded-lg text-xs flex items-center justify-between transition-all text-left cursor-pointer"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-slate-800">{item.label}</span>
-                            {item.tag && (
-                              <span className="text-[9px] text-indigo-600 bg-indigo-50 px-1.5 py-0.2 rounded font-medium">
-                                {item.tag}
-                              </span>
-                            )}
-                          </div>
-                          <ChevronRight className="w-3.5 h-3.5 text-indigo-600" />
                         </motion.button>
                       ))}
                       <button
@@ -938,18 +884,13 @@ export const FinAuraAssistant: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => {
-                            if (activeCategory === 'investment') {
-                              addMessageWithTyping('user', 'Back to Investment Options');
-                              setCurrentView('investment_list');
-                            } else {
-                              addMessageWithTyping('user', 'Back to Insurance Options');
-                              setCurrentView('insurance_list');
-                            }
+                            addMessageWithTyping('user', 'Back to Investment Options');
+                            setCurrentView('investment_list');
                           }}
                           className="bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-medium py-1.5 px-2 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
                           <ListFilter className="w-3.5 h-3.5 text-blue-600" />
-                          <span>All {activeCategory === 'investment' ? 'Investments' : 'Insurance'}</span>
+                          <span>All Investments</span>
                         </button>
                         <button
                           type="button"
@@ -994,10 +935,8 @@ export const FinAuraAssistant: React.FC = () => {
                           onClick={() => {
                             if (activeCategory && activeTopicKey) {
                               setCurrentView('topic_detail');
-                            } else if (activeCategory === 'investment') {
-                              setCurrentView('investment_list');
                             } else {
-                              setCurrentView('insurance_list');
+                              setCurrentView('investment_list');
                             }
                           }}
                           className="flex-1 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-medium py-1.5 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"

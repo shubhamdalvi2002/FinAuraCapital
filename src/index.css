@@ -1,20 +1,23 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Playfair Display", serif;
+  --font-serif: "Playfair Display", Georgia, serif;
 
   --color-gold: #C9A84C;
   --color-gold-light: #E8C97A;
-  --color-gold-dim: #8a6f30;
+  --color-gold-dim: #8A6F30;
   --color-bg-dark: var(--bg-dark);
   --color-bg-dark-2: var(--bg-dark-2);
   --color-bg-dark-3: var(--bg-dark-3);
-  
+  --color-surface-card: var(--surface-card);
+  --color-surface-elevated: var(--surface-elevated);
+
   --color-background: rgb(var(--background));
   --color-foreground: rgb(var(--foreground));
   --color-muted-foreground: rgb(var(--muted));
-  
+
   --radius-xl: 12px;
   --radius-2xl: 18px;
 }
@@ -23,163 +26,35 @@
   :root {
     --background: 245 242 235;
     --foreground: 26 26 24;
-    --muted: 107 104 96;
+    --muted: 90 87 80;
     --border: 138 111 48 / 0.22;
     --bg-dark: #FAF8F5;
-    --bg-dark-2: #F0EDE5;
-    --bg-dark-3: #E5E2D9;
+    --bg-dark-2: #EFECE3;
+    --bg-dark-3: #FFFFFF;
+    --surface-card: rgba(255, 255, 255, 0.92);
+    --surface-elevated: #F4F1E8;
   }
 
   .dark {
     --background: 10 10 12;
     --foreground: 240 237 230;
-    --muted: 136 136 128;
+    --muted: 162 162 154;
     --border: 201 168 76 / 0.18;
     --bg-dark: #0A0A0C;
     --bg-dark-2: #111116;
     --bg-dark-3: #17171E;
+    --surface-card: rgba(23, 23, 30, 0.85);
+    --surface-elevated: #14141A;
   }
 
-  /* Support high-contrast light theme */
-  html:not(.dark) {
-    /* Override white text classes with high-contrast text block colors */
-    .text-white {
-      color: #1a1a18 !important;
-    }
-    .text-white\/95, .text-white\/90, .text-white\/85, .text-white\/80 {
-      color: rgba(26, 26, 24, 0.9) !important;
-    }
-    .text-white\/75, .text-white\/70, .text-white\/60, .text-stone-300 {
-      color: rgba(26, 26, 24, 0.7) !important;
-    }
-    .text-white\/50, .text-white\/40, .text-slate-400, .text-stone-400 {
-      color: rgba(26, 26, 24, 0.55) !important;
-    }
-    .text-stone-500 {
-      color: rgba(26, 26, 24, 0.45) !important;
-    }
-
-    /* Input elements should have dark text and readable placeholders */
-    input, textarea {
-      color: #1a1a18 !important;
-    }
-    input::placeholder, textarea::placeholder {
-      color: rgba(26, 26, 24, 0.4) !important;
-    }
-
-    /* Modal / details cards styling updates */
-    .bg-bg-dark-3\/80 {
-      background-color: rgba(229, 226, 217, 0.8) !important;
-    }
-    
-    .bg-bg-dark-2\/40 {
-      background-color: rgba(240, 237, 229, 0.4) !important;
-    }
-
-    .bg-bg-dark-2\/50 {
-      background-color: rgba(240, 237, 229, 0.5) !important;
-    }
-
-    .bg-white\/5 {
-      background-color: rgba(26, 26, 24, 0.05) !important;
-    }
-
-    .border-white\/10 {
-      border-color: rgba(26, 26, 24, 0.1) !important;
-    }
-
-    .border-white\/5 {
-      border-color: rgba(26, 26, 24, 0.05) !important;
-    }
-
-    .border-gold\/10 {
-      border-color: rgba(138, 111, 48, 0.15) !important;
-    }
-
-    .border-gold\/20 {
-      border-color: rgba(138, 111, 48, 0.25) !important;
-    }
-
-    .border-gold\/45 {
-      border-color: rgba(138, 111, 48, 0.45) !important;
-    }
-
-    .border-gold\/15 {
-      border-color: rgba(138, 111, 48, 0.2) !important;
-    }
-
-    .bg-gold\/5 {
-      background-color: rgba(201, 168, 76, 0.08) !important;
-    }
-
-    .bg-gold\/10 {
-      background-color: rgba(201, 168, 76, 0.14) !important;
-    }
-
-    .border-gold\/25 {
-      border-color: rgba(138, 111, 48, 0.3) !important;
-    }
-
-    .border-gold\/5 {
-      border-color: rgba(138, 111, 48, 0.08) !important;
-    }
-
-    /* Ensure specific icon and button text states remain high contrast */
-    .text-stone-200 {
-      color: rgba(26, 26, 24, 0.8) !important;
-    }
-
-    /* Links and custom outlines */
-    .border-foreground\/15 {
-      border-color: rgba(26, 26, 24, 0.15) !important;
-    }
-
-    /* Hex backgrounds overrides for light mode */
-    .bg-\[\#0a0d14\] {
-      background-color: #FAF8F5 !important;
-    }
-    .bg-\[\#07090e\] {
-      background-color: #EDEAE2 !important;
-    }
-    .bg-\[\#0e121c\] {
-      background-color: #FAF8F5 !important;
-    }
-    .bg-\[\#0c1019\] {
-      background-color: #E5E2D9 !important;
-    }
-    .bg-\[\#090b0d\]\/70 {
-      background-color: rgba(250, 248, 245, 0.7) !important;
-    }
-    .bg-\[\#090b0d\]\/40 {
-      background-color: rgba(250, 248, 245, 0.4) !important;
-    }
-    .bg-\[\#000000\]\/10 {
-      background-color: rgba(26, 26, 24, 0.05) !important;
-    }
-    .bg-\[\#0f1115\] {
-      background-color: #FAF8F5 !important;
-    }
+  html {
+    scroll-behavior: smooth;
   }
 
   body {
     @apply bg-bg-dark text-foreground font-sans antialiased overflow-x-hidden;
-    transition: background-color 0.3s ease, color 0.3s ease;
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
-}
-
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap');
-
-/* Custom Utilities */
-.glass {
-  @apply backdrop-blur-lg bg-white/10 border border-white/20;
-}
-
-.dark .glass {
-  @apply bg-black/40 border-white/10;
-}
-
-.text-balance {
-  text-wrap: balance;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -200,38 +75,44 @@
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(201, 168, 76, 0.2);
+  background: rgba(201, 168, 76, 0.25);
   border-radius: 10px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(201, 168, 76, 0.4);
+  background: rgba(201, 168, 76, 0.45);
 }
 
 @keyframes tickerScroll {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
 }
 
 .animate-ticker {
   animation: tickerScroll 110s linear infinite;
 }
 
-.pause-animation {
-  animation-play-state: paused;
-}
-
 .animate-ticker:hover {
   animation-play-state: paused;
 }
 
-/* Hide number input arrows */
+@media (prefers-reduced-motion: reduce) {
+  .animate-ticker {
+    animation: none;
+  }
+}
+
+/* Hide number input spin buttons */
 input::-webkit-outer-spin-button,
 input::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
 
-input[type=number] {
+input[type='number'] {
   -moz-appearance: textfield;
 }
