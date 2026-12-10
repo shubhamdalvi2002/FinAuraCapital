@@ -243,9 +243,13 @@ export const PartnerPortal: React.FC = () => {
   };
 
   useEffect(() => {
-    if (sessionStorage.getItem('finaura_partner_auth') === 'true') {
-      setIsAuthenticated(true);
-    }
+    const syncAuth = () => {
+      if (sessionStorage.getItem('finaura_partner_auth') === 'true') {
+        setIsAuthenticated(true);
+      }
+    };
+    syncAuth();
+    window.addEventListener('partner-auth-success', syncAuth);
 
     const storedClients = localStorage.getItem('finaura_client_accounts');
     if (storedClients) {
@@ -262,6 +266,10 @@ export const PartnerPortal: React.FC = () => {
     } else {
       fetchAndLoadPublicCSV();
     }
+
+    return () => {
+      window.removeEventListener('partner-auth-success', syncAuth);
+    };
   }, []);
 
   // Calculate approaching SIP clients

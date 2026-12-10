@@ -14,8 +14,17 @@ import { motion, AnimatePresence } from 'motion/react';
 
 export type ActivePage = 'home' | 'services' | 'calculators' | 'about' | 'contact' | 'partner';
 
+const getPageFromHash = (hash: string): ActivePage => {
+  if (hash === '#services' || hash === '#/services') return 'services';
+  if (hash === '#calculators' || hash === '#/calculators') return 'calculators';
+  if (hash === '#about' || hash === '#/about') return 'about';
+  if (hash === '#contact' || hash === '#/contact') return 'contact';
+  if (hash === '#partner' || hash === '#/partner' || hash === '#admin' || hash === '#/admin') return 'partner';
+  return 'home';
+};
+
 export default function App() {
-  const [currentPage, setCurrentPage] = useState<ActivePage>('home');
+  const [currentPage, setCurrentPage] = useState<ActivePage>(() => getPageFromHash(window.location.hash || ''));
 
   const navigateTo = (page: ActivePage) => {
     window.location.hash = `#${page}`;
@@ -31,27 +40,8 @@ export default function App() {
   // Handle hash or navigation events
   useEffect(() => {
     const handleHashChange = () => {
-      const hash = window.location.hash || '';
-
-      if (hash === '#services' || hash === '#/services') {
-        setCurrentPage('services');
-        window.scrollTo({ top: 0, behavior: 'auto' });
-      } else if (hash === '#calculators' || hash === '#/calculators') {
-        setCurrentPage('calculators');
-        window.scrollTo({ top: 0, behavior: 'auto' });
-      } else if (hash === '#about' || hash === '#/about') {
-        setCurrentPage('about');
-        window.scrollTo({ top: 0, behavior: 'auto' });
-      } else if (hash === '#contact' || hash === '#/contact') {
-        setCurrentPage('contact');
-        window.scrollTo({ top: 0, behavior: 'auto' });
-      } else if (hash === '#partner' || hash === '#/partner' || hash === '#admin' || hash === '#/admin') {
-        setCurrentPage('partner');
-        window.scrollTo({ top: 0, behavior: 'auto' });
-      } else {
-        setCurrentPage('home');
-        window.scrollTo({ top: 0, behavior: 'auto' });
-      }
+      setCurrentPage(getPageFromHash(window.location.hash || ''));
+      window.scrollTo({ top: 0, behavior: 'auto' });
     };
 
     window.addEventListener('hashchange', handleHashChange);
