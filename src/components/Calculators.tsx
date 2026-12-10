@@ -1,20 +1,47 @@
-import React, { useId, useState } from 'react';
-import { PieChart, Pie, Cell, ResponsiveContainer, AreaChart, Area, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip } from 'recharts';
+import React, { useEffect, useId, useState } from 'react';
+import {
+  PieChart,
+  Pie,
+  Cell,
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  LineChart,
+  Line,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip as RechartsTooltip,
+} from 'recharts';
 import { formatCurrency, formatCurrencyShort } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { Share2, Check, Info } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
 import {
+  CalcType,
   calculateSIP,
   calculateSWP,
   calculateSTP,
   calculateRetirement,
   calculateEMI,
   calculateGoal,
+  calculateEPF,
+  calculateIncomeTax,
   SIPTiming,
 } from '../lib/calculatorMath';
 
-type CalcType = 'sip' | 'swp' | 'stp' | 'retirement' | 'emi' | 'goal';
+const CALC_TABS: Array<{ id: CalcType; label: string }> = [
+  { id: 'sip', label: 'SIP' },
+  { id: 'swp', label: 'SWP' },
+  { id: 'stp', label: 'STP' },
+  { id: 'retirement', label: 'Retirement' },
+  { id: 'emi', label: 'Loan EMI' },
+  { id: 'goal', label: 'Goal' },
+  { id: 'epf', label: 'EPF / PF' },
+  { id: 'tax', label: 'Income Tax' },
+];
 
 const RETURN_PRESETS = [
   { label: 'Conservative (6%)', rate: 6 },
@@ -22,8 +49,18 @@ const RETURN_PRESETS = [
   { label: 'Growth (12%)', rate: 12 },
 ];
 
-export const Calculators: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<CalcType>('sip');
+interface CalculatorsProps {
+  initialTab?: CalcType;
+}
+
+export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
+  const [activeTab, setActiveTab] = useState<CalcType>(initialTab ?? 'sip');
+
+  useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
 
   return (
     <section id="calculators" className="py-20 px-6 relative overflow-hidden">
@@ -45,20 +82,20 @@ export const Calculators: React.FC = () => {
           aria-label="Financial calculator types"
           className="flex overflow-x-auto no-scrollbar max-w-full border border-gold/25 rounded-2xl md:rounded-full bg-surface-card p-1 gap-1 shadow-xs"
         >
-          {(['sip', 'swp', 'stp', 'retirement', 'emi', 'goal'] as const).map((tab) => (
+          {CALC_TABS.map((tab) => (
             <button
-              key={tab}
+              key={tab.id}
               type="button"
               role="tab"
-              aria-selected={activeTab === tab}
-              onClick={() => setActiveTab(tab)}
-              className={`px-4 md:px-7 py-2.5 rounded-xl md:rounded-full text-[0.7rem] md:text-xs font-bold transition-colors uppercase tracking-widest flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === tab
+              aria-selected={activeTab === tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-4 md:px-6 py-2.5 rounded-xl md:rounded-full text-[0.7rem] md:text-xs font-bold transition-colors uppercase tracking-widest flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === tab.id
                   ? 'bg-gold text-stone-950 shadow-sm'
                   : 'text-muted-foreground hover:bg-gold/10 hover:text-gold-dim dark:hover:text-gold'
               }`}
             >
-              {tab === 'emi' ? 'Loan EMI' : tab}
+              {tab.label}
             </button>
           ))}
         </div>
@@ -72,6 +109,8 @@ export const Calculators: React.FC = () => {
           {activeTab === 'retirement' && <RetirementCalculator key="retirement" />}
           {activeTab === 'emi' && <EMICalculator key="emi" />}
           {activeTab === 'goal' && <GoalCalculator key="goal" />}
+          {activeTab === 'epf' && <EPFCalculator key="epf" />}
+          {activeTab === 'tax' && <TaxCalculator key="tax" />}
         </AnimatePresence>
 
         <div className="mt-6 p-4 rounded-2xl bg-surface-elevated border border-gold/15 flex items-start gap-3 text-xs text-muted-foreground leading-relaxed">
@@ -809,6 +848,245 @@ const GoalCalculator = () => {
         title="Goal Milestone Curve"
         description="Illustrative trajectory toward your inflation-adjusted milestone."
       />
+    </motion.div>
+  );
+};
+
+const EPFCalculator = () => {
+  const [basicSalary, setBasicSalary] = useState(45000);
+  const [years, setYears] = useState(20);
+  const [rate, setRate] = useState(8.25);
+  const [employeePct, setEmployeePct] = useState(12);
+  const [employerEpfPct, setEmployerEpfPct] = useState(3.67);
+  const [salaryGrowth, setSalaryGrowth] = useState(5);
+  const [existingBalance, setExistingBalance] = useState(150000);
+
+  const { finalCorpus, totalContributions, totalInterestEarned, chartData } = calculateEPF(
+    basicSalary,
+    years,
+    rate,
+    employeePct,
+    employerEpfPct,
+    salaryGrowth,
+    existingBalance
+  );
+
+  const data = [
+    { name: 'Contributions', value: totalContributions, color: '#8A6F30' },
+    { name: 'Interest', value: Math.max(0, totalInterestEarned), color: '#C9A84C' },
+  ];
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -12 }}
+      transition={{ duration: 0.25 }}
+      className="bg-surface-card border border-gold/15 rounded-[32px] overflow-hidden shadow-xl"
+    >
+      <div className="grid grid-cols-1 lg:grid-cols-12">
+        <div className="lg:col-span-7 p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-gold/15">
+          <div className="flex flex-wrap justify-between items-start gap-4 mb-8">
+            <div>
+              <h3 className="font-serif text-2xl md:text-3xl font-bold text-stone-900 dark:text-white mb-1">
+                EPF / PF Corpus Calculator
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Project Employees&apos; Provident Fund accumulation with annual increment &amp; EPFO interest compounding.
+              </p>
+            </div>
+            <ShareButton
+              title="EPF Corpus Illustration"
+              summary={`Monthly Basic + DA: ${formatCurrency(basicSalary)}\nService Horizon: ${years} yrs\nEPF Rate: ${rate}% p.a.\nProjected Corpus: ${formatCurrency(finalCorpus)}`}
+            />
+          </div>
+
+          <div className="space-y-6">
+            <div className="grid sm:grid-cols-2 gap-6">
+              <Slider label="Monthly Basic + DA" value={basicSalary} onChange={setBasicSalary} min={10000} max={300000} step={2500} format={formatCurrency} />
+              <Slider label="Existing EPF Balance" value={existingBalance} onChange={setExistingBalance} min={0} max={5000000} step={25000} format={formatCurrency} />
+            </div>
+            <div className="grid sm:grid-cols-2 gap-6">
+              <Slider label="Years to Retirement" value={years} onChange={setYears} min={1} max={40} step={1} format={(v) => `${v} yrs`} />
+              <Slider label="EPF Interest Rate (p.a.)" value={rate} onChange={setRate} min={6} max={10} step={0.05} format={(v) => `${v}%`} />
+            </div>
+            <div className="grid sm:grid-cols-3 gap-5">
+              <Slider label="Employee Share" value={employeePct} onChange={setEmployeePct} min={10} max={25} step={0.5} format={(v) => `${v}%`} />
+              <Slider label="Employer EPF Share" value={employerEpfPct} onChange={setEmployerEpfPct} min={0} max={12} step={0.01} format={(v) => `${v}%`} />
+              <Slider label="Annual Salary Growth" value={salaryGrowth} onChange={setSalaryGrowth} min={0} max={15} step={0.5} format={(v) => `${v}%`} />
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-5 p-6 md:p-10 bg-gold/5 flex flex-col items-center justify-between gap-8">
+          <div className="w-full space-y-4">
+            <ResultBox label="Projected EPF Corpus" value={formatCurrency(finalCorpus)} highlight />
+            <div className="grid grid-cols-2 gap-4">
+              <ResultBox label="Total Contributions" value={formatCurrency(totalContributions)} />
+              <ResultBox label="Interest Earned" value={formatCurrency(totalInterestEarned)} />
+            </div>
+          </div>
+
+          <DonutSummary data={data} centerValue={formatCurrencyShort(finalCorpus)} centerLabel="EPF Corpus" />
+        </div>
+      </div>
+
+      <GrowthChart
+        data={chartData}
+        keys={['Contributions', 'Total Corpus']}
+        colors={['#8A6F30', '#C9A84C']}
+        title="EPF Compounding Schedule"
+        description="Illustrative accumulation across employee, employer EPF share, and annual EPFO interest credits."
+      />
+    </motion.div>
+  );
+};
+
+const TaxCalculator = () => {
+  const [grossIncome, setGrossIncome] = useState(1400000);
+  const [section80C, setSection80C] = useState(150000);
+  const [section80D, setSection80D] = useState(25000);
+  const [otherDeductions, setOtherDeductions] = useState(150000);
+  const [isSalaried, setIsSalaried] = useState(true);
+
+  const result = calculateIncomeTax(
+    grossIncome,
+    section80C,
+    section80D,
+    otherDeductions,
+    isSalaried
+  );
+
+  const recommendationLabel =
+    result.recommendedRegime === 'new'
+      ? `New Regime saves ${formatCurrency(result.taxSavings)}`
+      : result.recommendedRegime === 'old'
+        ? `Old Regime saves ${formatCurrency(result.taxSavings)}`
+        : 'Both regimes yield equal tax';
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -12 }}
+      transition={{ duration: 0.25 }}
+      className="bg-surface-card border border-gold/15 rounded-[32px] overflow-hidden shadow-xl"
+    >
+      <div className="grid grid-cols-1 lg:grid-cols-12">
+        <div className="lg:col-span-7 p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-gold/15">
+          <div className="flex flex-wrap justify-between items-start gap-4 mb-6">
+            <div>
+              <h3 className="font-serif text-2xl md:text-3xl font-bold text-stone-900 dark:text-white mb-1">
+                Income Tax Regime Estimator
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Compare New vs. Old Tax Regime (FY 2025-26 slabs, resident &lt; 60 yrs, incl. 4% cess).
+              </p>
+            </div>
+            <ShareButton
+              title="Income Tax Comparison"
+              summary={`Gross Income: ${formatCurrency(grossIncome)}\nNew Regime Tax: ${formatCurrency(result.newRegime.totalTax)}\nOld Regime Tax: ${formatCurrency(result.oldRegime.totalTax)}\n${recommendationLabel}`}
+            />
+          </div>
+
+          <div className="mb-6 flex items-center justify-between p-3.5 rounded-2xl bg-surface-elevated border border-gold/15">
+            <div>
+              <div className="text-xs font-bold text-stone-900 dark:text-white">Taxpayer Category</div>
+              <div className="text-[11px] text-muted-foreground">
+                Applies ₹75,000 (New) / ₹50,000 (Old) salaried standard deduction
+              </div>
+            </div>
+            <div className="flex gap-1.5 bg-gold/10 p-1 rounded-xl border border-gold/20">
+              {[
+                { label: 'Salaried', value: true },
+                { label: 'Self-Employed', value: false },
+              ].map((opt) => (
+                <button
+                  key={opt.label}
+                  type="button"
+                  onClick={() => setIsSalaried(opt.value)}
+                  className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider cursor-pointer transition-colors ${
+                    isSalaried === opt.value
+                      ? 'bg-gold text-stone-950'
+                      : 'text-muted-foreground hover:text-gold-dim dark:hover:text-gold'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-6">
+            <Slider label="Gross Annual Income" value={grossIncome} onChange={setGrossIncome} min={300000} max={5000000} step={25000} format={formatCurrency} />
+            <div className="grid sm:grid-cols-2 gap-6">
+              <Slider label="Section 80C (ELSS / PF / PPF)" value={section80C} onChange={setSection80C} min={0} max={150000} step={5000} format={formatCurrency} />
+              <Slider label="Section 80D (Health Cover)" value={section80D} onChange={setSection80D} min={0} max={100000} step={5000} format={formatCurrency} />
+            </div>
+            <Slider
+              label="Other Old-Regime Deductions (HRA / NPS 80CCD / 24b)"
+              value={otherDeductions}
+              onChange={setOtherDeductions}
+              min={0}
+              max={600000}
+              step={10000}
+              format={formatCurrency}
+            />
+          </div>
+        </div>
+
+        <div className="lg:col-span-5 p-6 md:p-10 bg-gold/5 flex flex-col justify-between gap-6">
+          <div className="w-full space-y-4">
+            <ResultBox label="Optimal Regime Summary" value={recommendationLabel} highlight />
+            <div className="grid grid-cols-2 gap-4">
+              <ResultBox label="New Regime Tax" value={formatCurrency(result.newRegime.totalTax)} />
+              <ResultBox label="Old Regime Tax" value={formatCurrency(result.oldRegime.totalTax)} />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <ResultBox label="New Taxable Income" value={formatCurrency(result.newRegime.taxableIncome)} />
+              <ResultBox label="Old Taxable Income" value={formatCurrency(result.oldRegime.taxableIncome)} />
+            </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-surface-card border border-gold/15 text-xs text-muted-foreground space-y-1.5">
+            <div className="flex justify-between">
+              <span>New Regime Effective Rate:</span>
+              <strong className="font-mono text-stone-900 dark:text-white">
+                {result.newRegime.effectiveRate.toFixed(1)}%
+              </strong>
+            </div>
+            <div className="flex justify-between">
+              <span>Old Regime Effective Rate:</span>
+              <strong className="font-mono text-stone-900 dark:text-white">
+                {result.oldRegime.effectiveRate.toFixed(1)}%
+              </strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="border-t border-gold/15 p-6 md:p-10 bg-surface-elevated/60">
+        <div className="mb-6">
+          <h4 className="font-serif text-xl font-bold text-stone-900 dark:text-white mb-1">
+            Old vs. New Regime Comparison
+          </h4>
+          <p className="text-xs text-muted-foreground">
+            Side-by-side comparison of taxable income, estimated tax liability (incl. 4% cess), and net take-home.
+          </p>
+        </div>
+        <div className="h-72 w-full select-none">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={result.chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(138, 111, 48, 0.14)" vertical={false} />
+              <XAxis dataKey="name" stroke="#88857c" fontSize={11} tickLine={false} axisLine={false} dy={8} />
+              <YAxis stroke="#88857c" fontSize={10} tickLine={false} axisLine={false} tickFormatter={(v) => formatCurrencyShort(v)} />
+              <RechartsTooltip content={<CustomTooltip />} />
+              <Bar dataKey="New Regime" fill="#C9A84C" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="Old Regime" fill="#8A6F30" radius={[6, 6, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
     </motion.div>
   );
 };
