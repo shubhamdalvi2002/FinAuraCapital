@@ -1,130 +1,36 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  RotateCcw, 
-  X, 
-  ChevronRight, 
-  FileSignature, 
-  ArrowLeft, 
-  Home, 
-  ExternalLink, 
-  Headset, 
-  ListFilter, 
-  Search, 
-  Copy, 
-  Check, 
-  TrendingUp, 
+import {
+  RotateCcw,
+  X,
+  ChevronRight,
+  FileSignature,
+  ArrowLeft,
+  Home,
+  ExternalLink,
+  Headset,
+  ListFilter,
+  Search,
+  Copy,
+  Check,
   MessageSquare,
   Sparkles,
   ArrowUpRight,
-  PhoneCall
+  PhoneCall,
 } from 'lucide-react';
 import { FinauraLogo } from './FinauraLogo';
+import { SITE_CONFIG } from '../config/site';
+import {
+  SERVICE_VERTICALS,
+  ServiceVerticalSlug,
+  getVerticalBySlug,
+} from '../data/servicesData';
+import { VerticalIcon } from './VerticalIcon';
+import { ActivePage, NavigateOptions } from '../App';
 
-const GOOGLE_FORM_URL = "https://forms.gle/mnC4LFNZMtRZ1MPd9";
-const WHATSAPP_URL = "https://wa.me/919423669236?text=Hi%20FinAura%20Capital!%20I%20would%20like%20to%20enquire%20about%20your%20financial%20services.";
-const ADVISOR_PHONE = "+91 7218918236";
-const ADVISOR_TEL_URL = "tel:+917218918236";
-
-interface TopicItem {
-  label: string;
-  title: string;
-  content: string;
-  tag?: string;
-  highlights?: string[];
+interface FinAuraAssistantProps {
+  onNavigate?: (page: ActivePage, options?: NavigateOptions) => void;
 }
-
-interface CategoryData {
-  title: string;
-  prompt: string;
-  items: Record<string, TopicItem>;
-}
-
-const chatbotData: Record<string, CategoryData> = {
-  investment: {
-    title: "Investment Options",
-    prompt: "What would you like to know about?",
-    items: {
-      mutual_funds: {
-        label: "Mutual Funds",
-        title: "Mutual Funds",
-        tag: "Wealth Creation",
-        content: "A mutual fund pools money from multiple investors and invests it in a diversified portfolio of securities such as equities, bonds or other assets. Mutual funds are managed by professional fund managers and are available across different risk and investment objectives.",
-        highlights: [
-          "Diversified across top companies",
-          "Managed by professional fund managers",
-          "Flexible options (Equity, Debt, Hybrid)"
-        ]
-      },
-      sip: {
-        label: "SIP (Systematic Investment)",
-        title: "Systematic Investment Plan (SIP)",
-        tag: "Disciplined Growth",
-        content: "SIP allows you to invest a fixed amount regularly, usually monthly, into a mutual fund. It helps develop disciplined investing and allows you to invest gradually instead of investing a large amount at once.",
-        highlights: [
-          "Start with as little as ₹500/month",
-          "Power of rupee cost averaging",
-          "Compound growth over the long run"
-        ]
-      },
-      lumpsum: {
-        label: "Lumpsum Investment",
-        title: "Lumpsum Investment",
-        tag: "One-Time Allocation",
-        content: "Lumpsum investment means investing a larger amount in a mutual fund or other investment in a single transaction instead of making regular installments.",
-        highlights: [
-          "Ideal for deploying surplus cash or bonuses",
-          "Immediate market participation",
-          "Custom asset allocation strategies"
-        ]
-      },
-      swp: {
-        label: "SWP (Systematic Withdrawal)",
-        title: "Systematic Withdrawal Plan (SWP)",
-        tag: "Regular Income",
-        content: "SWP allows an investor to withdraw a fixed amount from a mutual fund investment at regular intervals. It can be useful for creating a regular cash flow from an investment portfolio.",
-        highlights: [
-          "Predictable monthly cash flow",
-          "Tax-efficient income stream",
-          "Remaining balance continues to grow"
-        ]
-      },
-      stp: {
-        label: "STP (Systematic Transfer)",
-        title: "Systematic Transfer Plan (STP)",
-        tag: "Smart Rebalancing",
-        content: "STP allows an investor to transfer a fixed amount from one mutual fund scheme to another at regular intervals. It is commonly used to gradually move money between different types of mutual fund investments.",
-        highlights: [
-          "Liquid fund to equity fund transition",
-          "Protects against sudden market peaks",
-          "Automated portfolio rebalancing"
-        ]
-      },
-      etf: {
-        label: "ETFs (Exchange Traded Funds)",
-        title: "Exchange Traded Funds (ETFs)",
-        tag: "Low Cost Indexing",
-        content: "An ETF is an investment fund that is traded on a stock exchange like a stock. ETFs can provide exposure to a group of securities, an index, sector or other assets through a single investment.",
-        highlights: [
-          "Traded live in real-time on exchanges",
-          "Low expense ratios",
-          "Tracks indices like Nifty 50 and Gold"
-        ]
-      },
-      stocks: {
-        label: "Stocks (Equity Shares)",
-        title: "Stocks",
-        tag: "Direct Equity",
-        content: "Stocks represent ownership in a company. When you purchase shares of a company, you become a shareholder. Stock investments can offer growth potential but also involve market risk.",
-        highlights: [
-          "Direct equity ownership in businesses",
-          "Potential for capital appreciation & dividends",
-          "Involves market volatility & research"
-        ]
-      }
-    }
-  }
-};
 
 interface Message {
   id: string;
@@ -133,22 +39,21 @@ interface Message {
   title?: string;
   tag?: string;
   highlights?: string[];
+  verticalSlug?: ServiceVerticalSlug;
   actionType?: 'advisor_prompt' | 'call_connected';
 }
 
-type ChatView = 'welcome' | 'investment_list' | 'topic_detail' | 'enquiry' | 'calling';
+type ChatView = 'welcome' | 'vertical_topics' | 'topic_detail' | 'enquiry' | 'calling';
 
-const INSURANCE_QUERY_REGEX = /\b(insurance|insure|mediclaim|health\s*plan|term\s*plan|term\s*life|life\s*cover|car\s*cover|motor\s*cover|vehicle\s*cover|policy|aerofin)\b/i;
-
-export const FinAuraAssistant: React.FC = () => {
+export const FinAuraAssistant: React.FC<FinAuraAssistantProps> = ({ onNavigate }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [currentView, setCurrentView] = useState<ChatView>('welcome');
-  const [activeCategory, setActiveCategory] = useState<'investment' | null>(null);
+  const [activeVerticalSlug, setActiveVerticalSlug] = useState<ServiceVerticalSlug | null>(null);
   const [activeTopicKey, setActiveTopicKey] = useState<string | null>(null);
   const [isTyping, setIsTyping] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -156,8 +61,8 @@ export const FinAuraAssistant: React.FC = () => {
     {
       id: 'welcome-msg',
       sender: 'bot',
-      text: "Hello, I’m the FinAura Capital Assistant.\nHow can I help you today?"
-    }
+      text: "Hello, I'm the FinAura Capital Assistant.\nExplore Investments, Insurance, Banking, Loans, Tax & GST, or PF/EPFO — how can I help today?",
+    },
   ]);
 
   const scrollToBottom = () => {
@@ -182,7 +87,7 @@ export const FinAuraAssistant: React.FC = () => {
 
   const handleReset = () => {
     setCurrentView('welcome');
-    setActiveCategory(null);
+    setActiveVerticalSlug(null);
     setActiveTopicKey(null);
     setSearchQuery('');
     setIsTyping(false);
@@ -190,22 +95,23 @@ export const FinAuraAssistant: React.FC = () => {
       {
         id: `msg-${Date.now()}`,
         sender: 'bot',
-        text: "Hello, I’m the FinAura Capital Assistant.\nHow can I help you today?"
-      }
+        text: "Hello, I'm the FinAura Capital Assistant.\nExplore Investments, Insurance, Banking, Loans, Tax & GST, or PF/EPFO — how can I help today?",
+      },
     ]);
   };
 
   const addMessageWithTyping = (
-    sender: 'bot' | 'user', 
-    text: string, 
-    title?: string, 
+    sender: 'bot' | 'user',
+    text: string,
+    title?: string,
     tag?: string,
     highlights?: string[],
     callback?: () => void,
-    actionType?: 'advisor_prompt' | 'call_connected'
+    actionType?: 'advisor_prompt' | 'call_connected',
+    verticalSlug?: ServiceVerticalSlug
   ) => {
     if (sender === 'user') {
-      setMessages(prev => [
+      setMessages((prev) => [
         ...prev,
         {
           id: `msg-${Date.now()}-${Math.random()}`,
@@ -214,8 +120,9 @@ export const FinAuraAssistant: React.FC = () => {
           title,
           tag,
           highlights,
-          actionType
-        }
+          actionType,
+          verticalSlug,
+        },
       ]);
       if (callback) callback();
       return;
@@ -224,7 +131,7 @@ export const FinAuraAssistant: React.FC = () => {
     setIsTyping(true);
     setTimeout(() => {
       setIsTyping(false);
-      setMessages(prev => [
+      setMessages((prev) => [
         ...prev,
         {
           id: `msg-${Date.now()}-${Math.random()}`,
@@ -233,68 +140,83 @@ export const FinAuraAssistant: React.FC = () => {
           title,
           tag,
           highlights,
-          actionType
-        }
+          actionType,
+          verticalSlug,
+        },
       ]);
       if (callback) callback();
     }, 220);
   };
 
-  const selectCategory = (category: 'investment') => {
+  const selectVertical = (slug: ServiceVerticalSlug) => {
+    const vertical = getVerticalBySlug(slug);
+    if (!vertical) return;
+
     setSearchQuery('');
-    addMessageWithTyping('user', 'Investment Options');
-    setActiveCategory(category);
+    addMessageWithTyping('user', vertical.name);
+    setActiveVerticalSlug(slug);
     setActiveTopicKey(null);
 
-    const promptText = chatbotData[category].prompt;
-    addMessageWithTyping('bot', promptText, undefined, undefined, undefined, () => {
-      setCurrentView('investment_list');
+    addMessageWithTyping('bot', vertical.assistantPrompt, undefined, undefined, undefined, () => {
+      setCurrentView('vertical_topics');
     });
   };
 
-  const selectTopic = (category: 'investment', topicKey: string) => {
+  const selectTopic = (slug: ServiceVerticalSlug, topicKey: string) => {
+    const vertical = getVerticalBySlug(slug);
+    const topic = vertical?.assistantTopics.find((t) => t.key === topicKey);
+    if (!vertical || !topic) return;
+
     setSearchQuery('');
-    const topic = chatbotData[category].items[topicKey];
     addMessageWithTyping('user', topic.label);
-    setActiveCategory(category);
+    setActiveVerticalSlug(slug);
     setActiveTopicKey(topicKey);
 
-    addMessageWithTyping('bot', topic.content, topic.title, topic.tag, topic.highlights, () => {
-      setTimeout(() => {
-        addMessageWithTyping(
-          'bot', 
-          'Would you like to make an enquiry or speak with a financial advisor?',
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          'advisor_prompt'
-        );
-      }, 100);
-      setCurrentView('topic_detail');
-    });
+    addMessageWithTyping(
+      'bot',
+      topic.content,
+      topic.title,
+      topic.tag,
+      topic.highlights,
+      () => {
+        setTimeout(() => {
+          addMessageWithTyping(
+            'bot',
+            'Would you like to speak with our advisory desk or send an enquiry?',
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            'advisor_prompt',
+            slug
+          );
+        }, 100);
+        setCurrentView('topic_detail');
+      },
+      undefined,
+      slug
+    );
   };
 
   const handleCallAdvisor = () => {
     setSearchQuery('');
-    addMessageWithTyping('user', 'Yes, speak with a financial advisor');
+    addMessageWithTyping('user', 'Speak with Financial Advisor');
 
-    // Direct dial call immediately on +91 7218918236
     try {
-      window.location.href = ADVISOR_TEL_URL;
+      window.location.href = SITE_CONFIG.phoneHref;
     } catch (e) {
-      console.warn("Direct dial trigger:", e);
+      console.warn('Direct dial trigger:', e);
     }
 
     addMessageWithTyping(
       'bot',
-      `Connecting you directly with our financial advisor at ${ADVISOR_PHONE}.\n\nIf the phone dialer didn’t launch automatically on your device, tap the button below to dial directly.`,
-      'Direct Financial Advisor Call',
+      `Connecting you directly with our advisory desk at ${SITE_CONFIG.phoneDisplay}.\n\nIf your dialer didn't launch automatically, tap the button below to dial directly.`,
+      'Direct Advisory Desk Call',
       'Direct Dialing',
       [
-        `Advisor Phone: ${ADVISOR_PHONE}`,
-        'Personalized guidance for Mutual Funds, SIPs & goals',
-        'Direct consultation with senior advisory desk'
+        `Advisor Phone: ${SITE_CONFIG.phoneDisplay}`,
+        'Guidance across all 6 financial service verticals',
+        `Led by ${SITE_CONFIG.founderName} (${SITE_CONFIG.amfiArn})`,
       ],
       () => {
         setCurrentView('calling');
@@ -307,8 +229,8 @@ export const FinAuraAssistant: React.FC = () => {
     setSearchQuery('');
     addMessageWithTyping('user', 'Send Enquiry Form');
     addMessageWithTyping(
-      'bot', 
-      'Please continue to our enquiry form or WhatsApp desk. Our team will review your request and connect with you for personalized advisory.',
+      'bot',
+      'Please continue to our online enquiry form or WhatsApp desk. Our team will review your requirements and connect with you.',
       undefined,
       undefined,
       undefined,
@@ -318,31 +240,48 @@ export const FinAuraAssistant: React.FC = () => {
     );
   };
 
+  const handleOpenVerticalPage = (slug: ServiceVerticalSlug) => {
+    if (onNavigate) {
+      onNavigate('services', { serviceSlug: slug });
+    } else {
+      window.location.hash = `#services/${slug}`;
+    }
+    setIsOpen(false);
+  };
+
   const handleCopyContent = (text: string, id: string) => {
     navigator.clipboard.writeText(text);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  // Search filter across investment topics
-  const allTopics = [
-    ...Object.entries(chatbotData.investment.items).map(([key, item]) => ({ ...item, key, category: 'investment' as const })),
-  ];
+  const activeVertical = activeVerticalSlug ? getVerticalBySlug(activeVerticalSlug) : undefined;
 
-  const isInsuranceQuery = INSURANCE_QUERY_REGEX.test(searchQuery.trim());
+  // Flatten all topics across all 6 verticals for instant search
+  const allTopics = SERVICE_VERTICALS.flatMap((vertical) =>
+    vertical.assistantTopics.map((topic) => ({
+      ...topic,
+      verticalSlug: vertical.slug,
+      verticalName: vertical.name,
+    }))
+  );
 
-  const filteredTopics = searchQuery.trim() === '' || isInsuranceQuery
-    ? [] 
-    : allTopics.filter(t => 
-        t.label.toLowerCase().includes(searchQuery.toLowerCase()) || 
-        t.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        t.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (t.tag && t.tag.toLowerCase().includes(searchQuery.toLowerCase()))
-      );
+  const q = searchQuery.trim().toLowerCase();
+  const filteredTopics =
+    q === ''
+      ? []
+      : allTopics.filter(
+          (t) =>
+            t.label.toLowerCase().includes(q) ||
+            t.title.toLowerCase().includes(q) ||
+            t.content.toLowerCase().includes(q) ||
+            t.tag.toLowerCase().includes(q) ||
+            t.verticalName.toLowerCase().includes(q)
+        );
 
   return (
     <>
-      {/* Floating Chat Trigger Button with Pure White Headset Icon */}
+      {/* Floating Chat Trigger Button */}
       <motion.button
         type="button"
         id="finaura-assistant-trigger"
@@ -355,13 +294,8 @@ export const FinAuraAssistant: React.FC = () => {
         aria-label="FinAura Capital Financial Assistant"
         title="FinAura Capital Financial Assistant"
       >
-        {/* Subtle white pulse ring */}
         <span className="absolute -inset-1 rounded-full bg-blue-500/20 animate-ping pointer-events-none" />
-        
-        {/* White Assistance Icon */}
         <Headset className="w-6 h-6 text-white drop-shadow-sm transition-transform duration-300 group-hover:scale-110" />
-        
-        {/* Tooltip */}
         <span className="absolute right-16 top-1/2 -translate-y-1/2 bg-slate-900/95 backdrop-blur-md text-white text-xs font-semibold px-3 py-1.5 rounded-md whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-all duration-200 shadow-xl border border-white/10">
           FinAura Assistant
         </span>
@@ -376,12 +310,11 @@ export const FinAuraAssistant: React.FC = () => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 30, scale: 0.95 }}
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed bottom-24 right-4 sm:right-8 z-[999] w-[400px] max-w-[calc(100vw-24px)] h-[600px] max-h-[calc(100vh-110px)] bg-white rounded-2xl shadow-2xl shadow-slate-950/25 border border-slate-200/80 flex flex-col overflow-hidden font-sans text-slate-900"
+            className="fixed bottom-24 right-4 sm:right-8 z-[999] w-[410px] max-w-[calc(100vw-24px)] h-[610px] max-h-[calc(100vh-110px)] bg-white rounded-2xl shadow-2xl shadow-slate-950/25 border border-slate-200/80 flex flex-col overflow-hidden font-sans text-slate-900"
           >
-            {/* Header: Company Logo Left of Name & White Icons */}
+            {/* Header */}
             <div className="bg-gradient-to-r from-blue-950 via-blue-900 to-indigo-950 text-white px-4 py-3.5 flex items-center justify-between select-none border-b border-white/10 relative">
               <div className="flex items-center gap-3">
-                {/* Company Logo in pure white left of the name */}
                 <div className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center border border-white/20 shadow-inner flex-shrink-0">
                   <FinauraLogo variant="icon-white" className="w-6 h-6 text-white" />
                 </div>
@@ -393,12 +326,11 @@ export const FinAuraAssistant: React.FC = () => {
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" title="Active" />
                   </div>
                   <p className="text-[11px] text-blue-200/90 font-medium mt-0.5">
-                    Financial Advisory & Product Intelligence
+                    6-Vertical Financial Platform Guide
                   </p>
                 </div>
               </div>
 
-              {/* Top Action Buttons */}
               <div className="flex items-center gap-1">
                 <button
                   type="button"
@@ -429,7 +361,7 @@ export const FinAuraAssistant: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search topics (e.g., SIP, Mutual Funds, ETFs)..."
+                placeholder="Search SIP, Health, FD, Loans, GST, EPFO..."
                 className="w-full bg-transparent text-xs text-slate-800 placeholder-slate-400 focus:outline-none"
               />
               {searchQuery && (
@@ -443,15 +375,14 @@ export const FinAuraAssistant: React.FC = () => {
               )}
             </div>
 
-            {/* Live Search Results Overlay if Searching */}
+            {/* Live Search Results Overlay */}
             {searchQuery.trim() !== '' ? (
               <div className="flex-1 p-3 overflow-y-auto bg-slate-50 flex flex-col gap-2">
-                {/* Instant Advisor Call Match if user searched "yes", "call", "advisor", etc. */}
-                {(searchQuery.toLowerCase().includes('yes') || 
-                  searchQuery.toLowerCase().includes('call') || 
-                  searchQuery.toLowerCase().includes('advisor') || 
-                  searchQuery.toLowerCase().includes('7218') || 
-                  searchQuery.toLowerCase().includes('speak')) && (
+                {(q.includes('yes') ||
+                  q.includes('call') ||
+                  q.includes('advisor') ||
+                  q.includes('7218') ||
+                  q.includes('speak')) && (
                   <button
                     type="button"
                     onClick={handleCallAdvisor}
@@ -460,23 +391,22 @@ export const FinAuraAssistant: React.FC = () => {
                     <div>
                       <div className="flex items-center gap-1.5 mb-0.5">
                         <PhoneCall className="w-3.5 h-3.5 text-emerald-600" />
-                        <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wide">Direct Call</span>
+                        <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wide">
+                          Direct Call
+                        </span>
                       </div>
                       <div className="font-semibold text-xs text-emerald-950">
-                        Yes — Call Financial Advisor
+                        Call Financial Advisor
                       </div>
                       <p className="text-[11px] text-emerald-700/90 font-mono mt-0.5">
-                        {ADVISOR_PHONE}
+                        {SITE_CONFIG.phoneDisplay}
                       </p>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-emerald-500 group-hover:text-emerald-700 group-hover:translate-x-0.5 transition-all flex-shrink-0" />
+                    <ChevronRight className="w-4 h-4 text-emerald-500 group-hover:translate-x-0.5 transition-all flex-shrink-0" />
                   </button>
                 )}
 
-                {/* Instant Enquiry Form Match if user searched "enquiry", "form", "no" */}
-                {(searchQuery.toLowerCase().includes('enquiry') || 
-                  searchQuery.toLowerCase().includes('form') || 
-                  searchQuery.toLowerCase() === 'no') && (
+                {(q.includes('enquiry') || q.includes('form')) && (
                   <button
                     type="button"
                     onClick={handleEnquiryClick}
@@ -485,16 +415,18 @@ export const FinAuraAssistant: React.FC = () => {
                     <div>
                       <div className="flex items-center gap-1.5 mb-0.5">
                         <FileSignature className="w-3.5 h-3.5 text-blue-600" />
-                        <span className="text-[10px] font-bold text-blue-700 uppercase tracking-wide">Enquiry Desk</span>
+                        <span className="text-[10px] font-bold text-blue-700 uppercase tracking-wide">
+                          Enquiry Desk
+                        </span>
                       </div>
                       <div className="font-semibold text-xs text-blue-950">
                         Send Online Enquiry Form
                       </div>
                       <p className="text-[11px] text-slate-500 mt-0.5">
-                        Google Form & WhatsApp Consultation
+                        Google Form &amp; WhatsApp Consultation
                       </p>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-blue-500 group-hover:text-blue-700 group-hover:translate-x-0.5 transition-all flex-shrink-0" />
+                    <ChevronRight className="w-4 h-4 text-blue-500 group-hover:translate-x-0.5 transition-all flex-shrink-0" />
                   </button>
                 )}
 
@@ -504,21 +436,22 @@ export const FinAuraAssistant: React.FC = () => {
                 {filteredTopics.length > 0 ? (
                   filteredTopics.map((topic) => (
                     <button
-                      key={`${topic.category}-${topic.key}`}
+                      key={`${topic.verticalSlug}-${topic.key}`}
                       type="button"
-                      onClick={() => selectTopic(topic.category, topic.key)}
+                      onClick={() => selectTopic(topic.verticalSlug, topic.key)}
                       className="w-full bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 p-2.5 rounded-xl text-left transition-all group flex items-center justify-between shadow-sm cursor-pointer"
                     >
                       <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="font-semibold text-xs text-blue-950 group-hover:text-blue-700">
                             {topic.label}
                           </span>
-                          {topic.tag && (
-                            <span className="text-[9px] bg-blue-100/80 text-blue-800 px-1.5 py-0.5 rounded font-medium">
-                              {topic.tag}
-                            </span>
-                          )}
+                          <span className="text-[9px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-medium">
+                            {topic.verticalName}
+                          </span>
+                          <span className="text-[9px] bg-blue-100/80 text-blue-800 px-1.5 py-0.5 rounded font-medium">
+                            {topic.tag}
+                          </span>
                         </div>
                         <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
                           {topic.content}
@@ -527,31 +460,22 @@ export const FinAuraAssistant: React.FC = () => {
                       <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all flex-shrink-0" />
                     </button>
                   ))
-                ) : isInsuranceQuery ? (
-                  <div className="bg-white border border-slate-200 rounded-xl p-4 text-center space-y-2.5">
-                    <p className="text-xs font-semibold text-slate-800">
-                      Insurance Services Unavailable
-                    </p>
-                    <p className="text-[11px] text-slate-600 leading-relaxed">
-                      FinAura Capital focuses exclusively on mutual funds, SIPs, goal-based investments, and financial education, and does not provide insurance services or recommendations.
-                    </p>
+                ) : (
+                  <div className="text-center py-8 px-4 text-slate-500 text-xs space-y-3">
+                    <p>No exact topic match for &ldquo;{searchQuery}&rdquo;.</p>
                     <button
                       type="button"
-                      onClick={() => selectCategory('investment')}
-                      className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                      onClick={handleCallAdvisor}
+                      className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
                     >
-                      <TrendingUp className="w-3.5 h-3.5" />
-                      <span>Explore Investment Options</span>
+                      <PhoneCall className="w-3.5 h-3.5" />
+                      <span>Ask Advisor Directly</span>
                     </button>
-                  </div>
-                ) : (
-                  <div className="text-center py-8 text-slate-500 text-xs">
-                    No matching investment topics found for "{searchQuery}".
                   </div>
                 )}
               </div>
             ) : (
-              /* Normal Conversation Stream */
+              /* Conversation Stream */
               <div className="flex-1 p-3.5 overflow-y-auto bg-slate-50/50 flex flex-col gap-3">
                 {messages.map((msg) => (
                   <motion.div
@@ -568,7 +492,6 @@ export const FinAuraAssistant: React.FC = () => {
                           : 'bg-white border border-slate-200 text-slate-800 rounded-tl-xs'
                       }`}
                     >
-                      {/* Topic Title & Badge Header */}
                       {msg.title && (
                         <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-100">
                           <div className="flex items-center gap-1.5 font-bold text-blue-950 text-xs">
@@ -583,12 +506,10 @@ export const FinAuraAssistant: React.FC = () => {
                         </div>
                       )}
 
-                      {/* Message Content */}
                       <div className="whitespace-pre-line text-[12.5px] leading-normal">
                         {msg.text}
                       </div>
 
-                      {/* Bullet Highlights */}
                       {msg.highlights && msg.highlights.length > 0 && (
                         <div className="mt-2.5 pt-2 border-t border-slate-100/80 flex flex-col gap-1">
                           <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
@@ -603,20 +524,19 @@ export const FinAuraAssistant: React.FC = () => {
                         </div>
                       )}
 
-                      {/* Inline Interactive Actions for Advisor Question */}
-                      {msg.sender === 'bot' && (msg.actionType === 'advisor_prompt' || msg.text.includes('Would you like to make an enquiry or speak with a financial advisor?')) && (
+                      {msg.sender === 'bot' && msg.actionType === 'advisor_prompt' && (
                         <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-col gap-1.5">
                           <button
                             type="button"
                             onClick={handleCallAdvisor}
-                            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-2 px-3 rounded-lg flex items-center justify-between transition-all shadow-xs cursor-pointer group"
+                            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-2 px-3 rounded-lg flex items-center justify-between transition-all shadow-xs cursor-pointer"
                           >
                             <div className="flex items-center gap-1.5">
                               <PhoneCall className="w-3.5 h-3.5" />
-                              <span>Yes — Speak with Advisor</span>
+                              <span>Speak with Advisor</span>
                             </div>
                             <span className="text-[10px] bg-emerald-700/90 px-1.5 py-0.5 rounded font-mono">
-                              {ADVISOR_PHONE}
+                              {SITE_CONFIG.phoneDisplay}
                             </span>
                           </button>
                           <button
@@ -627,23 +547,31 @@ export const FinAuraAssistant: React.FC = () => {
                             <FileSignature className="w-3.5 h-3.5 text-slate-500" />
                             <span>Send Enquiry Form</span>
                           </button>
+                          {msg.verticalSlug && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenVerticalPage(msg.verticalSlug!)}
+                              className="w-full bg-blue-50 hover:bg-blue-100 text-blue-800 font-medium text-xs py-1.5 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                            >
+                              <span>Open Full Service Vertical</span>
+                              <ArrowUpRight className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       )}
 
-                      {/* Direct Dial Confirmation Button */}
                       {msg.sender === 'bot' && msg.actionType === 'call_connected' && (
                         <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-col gap-1.5">
                           <a
-                            href={ADVISOR_TEL_URL}
+                            href={SITE_CONFIG.phoneHref}
                             className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-2 transition-all shadow-xs text-center cursor-pointer"
                           >
                             <PhoneCall className="w-3.5 h-3.5 animate-pulse" />
-                            <span>Tap to Dial {ADVISOR_PHONE}</span>
+                            <span>Tap to Dial {SITE_CONFIG.phoneDisplay}</span>
                           </a>
                         </div>
                       )}
 
-                      {/* Copy Action Button for Bot Cards */}
                       {msg.sender === 'bot' && msg.title && (
                         <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-end">
                           <button
@@ -669,7 +597,6 @@ export const FinAuraAssistant: React.FC = () => {
                   </motion.div>
                 ))}
 
-                {/* Simulated Typing Indicator */}
                 {isTyping && (
                   <motion.div
                     initial={{ opacity: 0, y: 6 }}
@@ -686,116 +613,107 @@ export const FinAuraAssistant: React.FC = () => {
               </div>
             )}
 
-            {/* Interactive Controls & Navigation */}
+            {/* Bottom Interactive Menu */}
             {searchQuery.trim() === '' && (
               <div className="p-3 bg-white border-t border-slate-200/90 flex flex-col gap-2 shadow-[0_-4px_12px_rgba(0,0,0,0.03)]">
                 <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider flex items-center justify-between">
                   <span>
-                    {currentView === 'welcome' && 'Select Option'}
-                    {currentView === 'investment_list' && 'Investment Categories'}
+                    {currentView === 'welcome' && 'Select Service Vertical'}
+                    {currentView === 'vertical_topics' && `${activeVertical?.name || 'Service'} Topics`}
                     {currentView === 'topic_detail' && 'Advisor Call / Enquiry'}
                     {currentView === 'enquiry' && 'Submit Enquiry'}
                     {currentView === 'calling' && 'Direct Advisor Call'}
                   </span>
-                  <span className="text-[9px] text-slate-400 font-normal">Rule-based • Fast response</span>
+                  <span className="text-[9px] text-slate-400 font-normal">Rule-based • 6 Verticals</span>
                 </div>
 
-                <div className="flex flex-col gap-1.5 max-h-[170px] overflow-y-auto pr-1">
-                  {/* VIEW 1: WELCOME SCREEN */}
+                <div className="flex flex-col gap-1.5 max-h-[195px] overflow-y-auto pr-1">
                   {currentView === 'welcome' && (
-                    <div className="grid grid-cols-2 gap-2">
-                      <motion.button
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                        type="button"
-                        onClick={() => selectCategory('investment')}
-                        className="bg-gradient-to-b from-white to-blue-50/50 hover:to-blue-50 border border-blue-200/90 text-blue-950 font-semibold p-3 rounded-xl text-xs flex flex-col items-start gap-2 transition-all shadow-xs cursor-pointer text-left"
-                      >
-                        <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center shadow-xs">
-                          <TrendingUp className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <div className="font-bold text-[13px] text-blue-950">Investment</div>
-                          <div className="text-[10px] text-slate-500 mt-0.5">Mutual Funds, SIP, ETFs</div>
-                        </div>
-                      </motion.button>
-
-                      <motion.button
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
+                    <div className="space-y-1.5">
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {SERVICE_VERTICALS.map((v) => (
+                          <button
+                            key={v.slug}
+                            type="button"
+                            onClick={() => selectVertical(v.slug)}
+                            className="bg-gradient-to-b from-white to-slate-50 hover:to-blue-50 border border-slate-200 hover:border-blue-300 text-slate-900 p-2.5 rounded-xl text-left transition-all cursor-pointer flex items-center gap-2"
+                          >
+                            <div className="w-7 h-7 rounded-lg bg-blue-950 text-white flex items-center justify-center shrink-0">
+                              <VerticalIcon slug={v.slug} className="w-3.5 h-3.5" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="font-bold text-[11.5px] text-blue-950 truncate">
+                                {v.shortName}
+                              </div>
+                              <div className="text-[9.5px] text-slate-500 truncate">
+                                {v.assistantTopics.length} topics
+                              </div>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                      <button
                         type="button"
                         onClick={handleCallAdvisor}
-                        className="bg-gradient-to-b from-white to-emerald-50/50 hover:to-emerald-50 border border-emerald-200/90 text-emerald-950 font-semibold p-3 rounded-xl text-xs flex flex-col items-start gap-2 transition-all shadow-xs cursor-pointer text-left"
+                        className="w-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-950 font-semibold px-3 py-2 rounded-xl text-xs flex items-center justify-between transition-all cursor-pointer"
                       >
-                        <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-xs">
-                          <PhoneCall className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <div className="font-bold text-[13px] text-emerald-950">Advisor Desk</div>
-                          <div className="text-[10px] text-slate-500 mt-0.5">Call or Enquiry</div>
-                        </div>
-                      </motion.button>
+                        <span className="flex items-center gap-2">
+                          <PhoneCall className="w-3.5 h-3.5 text-emerald-700" />
+                          <span>Call Advisor Desk Directly</span>
+                        </span>
+                        <span className="text-[10px] font-mono text-emerald-800">
+                          {SITE_CONFIG.phoneDisplay}
+                        </span>
+                      </button>
                     </div>
                   )}
 
-                  {/* VIEW 2: INVESTMENT TOPICS */}
-                  {currentView === 'investment_list' && (
+                  {currentView === 'vertical_topics' && activeVertical && (
                     <>
-                      {Object.entries(chatbotData.investment.items).map(([key, item]) => (
-                        <motion.button
-                          whileHover={{ x: 2 }}
-                          whileTap={{ scale: 0.98 }}
-                          key={key}
+                      {activeVertical.assistantTopics.map((item) => (
+                        <button
+                          key={item.key}
                           type="button"
-                          onClick={() => selectTopic('investment', key)}
+                          onClick={() => selectTopic(activeVertical.slug, item.key)}
                           className="w-full bg-white hover:bg-blue-50/70 border border-slate-200 hover:border-blue-300 text-blue-950 font-medium px-3 py-2 rounded-lg text-xs flex items-center justify-between transition-all text-left cursor-pointer"
                         >
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-slate-800">{item.label}</span>
-                            {item.tag && (
-                              <span className="text-[9px] text-blue-600 bg-blue-50 px-1.5 py-0.2 rounded font-medium">
-                                {item.tag}
-                              </span>
-                            )}
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="font-semibold text-slate-800 truncate">{item.label}</span>
+                            <span className="text-[9px] text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded font-medium shrink-0">
+                              {item.tag}
+                            </span>
                           </div>
-                          <ChevronRight className="w-3.5 h-3.5 text-blue-600" />
-                        </motion.button>
+                          <ChevronRight className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                        </button>
                       ))}
                       <button
                         type="button"
                         onClick={handleReset}
                         className="w-full bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 font-medium px-3 py-1.5 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer mt-1"
                       >
-                        <ArrowLeft className="w-3.5 h-3.5" /> Back to Main Menu
+                        <ArrowLeft className="w-3.5 h-3.5" /> All 6 Verticals
                       </button>
                     </>
                   )}
 
-                  {/* VIEW 4: TOPIC DETAILS & ACTIONS */}
                   {currentView === 'topic_detail' && (
                     <>
                       <div className="flex flex-col gap-1.5">
-                        <motion.button
-                          whileHover={{ scale: 1.01 }}
-                          whileTap={{ scale: 0.98 }}
+                        <button
                           type="button"
                           onClick={handleCallAdvisor}
-                          className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-semibold px-3.5 py-2.5 rounded-lg text-xs flex items-center justify-between transition-all shadow-xs cursor-pointer group"
+                          className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-semibold px-3.5 py-2.5 rounded-lg text-xs flex items-center justify-between transition-all shadow-xs cursor-pointer"
                         >
                           <div className="flex items-center gap-2">
-                            <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center">
-                              <PhoneCall className="w-3.5 h-3.5 text-white" />
-                            </div>
-                            <span className="font-bold">Yes — Call Financial Advisor</span>
+                            <PhoneCall className="w-3.5 h-3.5 text-white" />
+                            <span className="font-bold">Call Financial Advisor</span>
                           </div>
                           <span className="text-[11px] bg-white/20 px-2 py-0.5 rounded text-white font-mono">
-                            {ADVISOR_PHONE}
+                            {SITE_CONFIG.phoneDisplay}
                           </span>
-                        </motion.button>
+                        </button>
 
-                        <motion.button
-                          whileHover={{ scale: 1.01 }}
-                          whileTap={{ scale: 0.98 }}
+                        <button
                           type="button"
                           onClick={handleEnquiryClick}
                           className="w-full bg-white hover:bg-blue-50/70 border border-blue-200 hover:border-blue-300 text-blue-950 font-semibold px-3.5 py-2 rounded-lg text-xs flex items-center justify-between transition-all shadow-xs cursor-pointer"
@@ -805,20 +723,23 @@ export const FinAuraAssistant: React.FC = () => {
                             <span>Send Enquiry Form</span>
                           </div>
                           <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
-                        </motion.button>
+                        </button>
                       </div>
 
                       <div className="grid grid-cols-2 gap-1.5 pt-0.5">
                         <button
                           type="button"
                           onClick={() => {
-                            addMessageWithTyping('user', 'Back to Investment Options');
-                            setCurrentView('investment_list');
+                            if (activeVertical) {
+                              setCurrentView('vertical_topics');
+                            } else {
+                              handleReset();
+                            }
                           }}
                           className="bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-medium py-1.5 px-2 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
                           <ListFilter className="w-3.5 h-3.5 text-blue-600" />
-                          <span>All Investments</span>
+                          <span>{activeVertical?.shortName || 'Topics'}</span>
                         </button>
                         <button
                           type="button"
@@ -832,12 +753,11 @@ export const FinAuraAssistant: React.FC = () => {
                     </>
                   )}
 
-                  {/* VIEW 5: ENQUIRY CONFIRMATION */}
                   {currentView === 'enquiry' && (
                     <>
                       <div className="flex flex-col gap-2">
                         <a
-                          href={GOOGLE_FORM_URL}
+                          href={SITE_CONFIG.googleFormUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3.5 py-2.5 rounded-lg text-xs flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer text-center"
@@ -847,7 +767,7 @@ export const FinAuraAssistant: React.FC = () => {
                         </a>
 
                         <a
-                          href={WHATSAPP_URL}
+                          href={SITE_CONFIG.whatsappHref}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3.5 py-2 rounded-lg text-xs flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer text-center"
@@ -861,10 +781,12 @@ export const FinAuraAssistant: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => {
-                            if (activeCategory && activeTopicKey) {
+                            if (activeVerticalSlug && activeTopicKey) {
                               setCurrentView('topic_detail');
+                            } else if (activeVerticalSlug) {
+                              setCurrentView('vertical_topics');
                             } else {
-                              setCurrentView('investment_list');
+                              handleReset();
                             }
                           }}
                           className="flex-1 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-medium py-1.5 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
@@ -882,16 +804,15 @@ export const FinAuraAssistant: React.FC = () => {
                     </>
                   )}
 
-                  {/* VIEW 6: CALLING CONFIRMATION */}
                   {currentView === 'calling' && (
                     <>
                       <div className="flex flex-col gap-2">
                         <a
-                          href={ADVISOR_TEL_URL}
+                          href={SITE_CONFIG.phoneHref}
                           className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3.5 py-2.5 rounded-lg text-xs flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer text-center"
                         >
                           <PhoneCall className="w-4 h-4 animate-pulse" />
-                          <span>Dial {ADVISOR_PHONE}</span>
+                          <span>Dial {SITE_CONFIG.phoneDisplay}</span>
                         </a>
 
                         <button
@@ -908,7 +829,7 @@ export const FinAuraAssistant: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => {
-                            if (activeCategory && activeTopicKey) {
+                            if (activeVerticalSlug && activeTopicKey) {
                               setCurrentView('topic_detail');
                             } else {
                               handleReset();
@@ -934,7 +855,7 @@ export const FinAuraAssistant: React.FC = () => {
 
             {/* Educational Disclaimer Footer */}
             <div className="px-3 py-1.5 bg-slate-100 border-t border-slate-200 text-[9.5px] text-slate-500 text-center leading-tight select-none">
-              Educational purposes only. Not financial advice. Subject to market risks & terms.
+              Educational purposes only. Mutual funds are subject to market risks. Terms apply across verticals.
             </div>
           </motion.div>
         )}

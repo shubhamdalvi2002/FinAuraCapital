@@ -1,8 +1,10 @@
 /**
  * FinAura Capital - Mathematical Calculation Engines
- * Illustrative financial planning calculators (SIP, SWP, STP, Retirement, EMI, Goal).
+ * Illustrative financial planning calculators (SIP, SWP, STP, Retirement, EMI, Goal, EPF, Tax).
  * Figures shown are mathematical illustrations based on user inputs and do not represent guaranteed returns.
  */
+
+export type CalcType = 'sip' | 'swp' | 'stp' | 'retirement' | 'emi' | 'goal' | 'epf' | 'tax';
 
 export type SIPTiming = 'beginning' | 'end';
 
@@ -488,5 +490,266 @@ export function calculateGoal(
     totalSavingsInvested,
     estimatedGrowthReturns,
     chartData,
+  };
+}
+
+export interface EPFResult {
+  finalCorpus: number;
+  totalEmployeeContribution: number;
+  totalEmployerContribution: number;
+  existingBalance: number;
+  totalContributions: number;
+  totalInterestEarned: number;
+  chartData: Array<{ name: string; Contributions: number; 'Total Corpus': number }>;
+}
+
+/**
+ * Calculates illustrative Employees' Provident Fund (EPF) accumulation.
+ * EPFO accrues interest on monthly running balances and credits it annually.
+ */
+export function calculateEPF(
+  monthlyBasicPlusDA: number,
+  yearsToRetire: number,
+  annualInterestRate = 8.25,
+  employeePercent = 12,
+  employerEpfPercent = 3.67,
+  annualSalaryGrowth = 5,
+  existingBalance = 0
+): EPFResult {
+  const safeBasic = Number.isFinite(monthlyBasicPlusDA) && monthlyBasicPlusDA > 0 ? monthlyBasicPlusDA : 0;
+  const safeYears = Number.isFinite(yearsToRetire) && yearsToRetire > 0 ? Math.floor(yearsToRetire) : 0;
+  const safeRate = Number.isFinite(annualInterestRate) && annualInterestRate >= 0 ? annualInterestRate : 0;
+  const safeEmpPct = Number.isFinite(employeePercent) && employeePercent >= 0 ? employeePercent : 0;
+  const safeEmprPct = Number.isFinite(employerEpfPercent) && employerEpfPercent >= 0 ? employerEpfPercent : 0;
+  const safeGrowth = Number.isFinite(annualSalaryGrowth) && annualSalaryGrowth >= 0 ? annualSalaryGrowth : 0;
+  const safeExisting = Number.isFinite(existingBalance) && existingBalance > 0 ? existingBalance : 0;
+
+  if (safeYears === 0 || (safeBasic === 0 && safeExisting === 0)) {
+    return {
+      finalCorpus: safeExisting,
+      totalEmployeeContribution: 0,
+      totalEmployerContribution: 0,
+      existingBalance: safeExisting,
+      totalContributions: safeExisting,
+      totalInterestEarned: 0,
+      chartData: safeExisting > 0 ? [{ name: 'Start', Contributions: Math.round(safeExisting), 'Total Corpus': Math.round(safeExisting) }] : [],
+    };
+  }
+
+  let balance = safeExisting;
+  let totalEmployeeContribution = 0;
+  let totalEmployerContribution = 0;
+  let currentBasic = safeBasic;
+
+  const yearlySnapshots: Array<{ year: number; contributions: number; corpus: number }> = [];
+  const monthlyRate = safeRate / 100 / 12;
+
+  for (let y = 1; y <= safeYears; y++) {
+    const monthlyEmp = currentBasic * (safeEmpPct / 100);
+    const monthlyEmpr = currentBasic * (safeEmprPct / 100);
+    const monthlyTotal = monthlyEmp + monthlyEmpr;
+
+    let annualInterest = 0;
+    for (let m = 1; m <= 12; m++) {
+      balance += monthlyTotal;
+      annualInterest += balance * monthlyRate;
+    }
+
+    balance += annualInterest;
+    totalEmployeeContribution += monthlyEmp * 12;
+    totalEmployerContribution += monthlyEmpr * 12;
+
+    const cumulativeContrib = safeExisting + totalEmployeeContribution + totalEmployerContribution;
+    yearlySnapshots.push({
+      year: y,
+      contributions: cumulativeContrib,
+      corpus: balance,
+    });
+
+    currentBasic *= 1 + safeGrowth / 100;
+  }
+
+  const totalContributions = safeExisting + totalEmployeeContribution + totalEmployerContribution;
+  const totalInterestEarned = Math.max(0, balance - totalContributions);
+
+  const step = safeYears <= 10 ? 1 : safeYears <= 20 ? 2 : 5;
+  const chartData: Array<{ name: string; Contributions: number; 'Total Corpus': number }> = [
+    {
+      name: 'Start',
+      Contributions: Math.round(safeExisting),
+      'Total Corpus': Math.round(safeExisting),
+    },
+  ];
+
+  for (const snap of yearlySnapshots) {
+    if (snap.year % step === 0 || snap.year === safeYears) {
+      chartData.push({
+        name: `Yr ${snap.year}`,
+        Contributions: Math.round(snap.contributions),
+        'Total Corpus': Math.round(snap.corpus),
+      });
+    }
+  }
+
+  return {
+    finalCorpus: balance,
+    totalEmployeeContribution,
+    totalEmployerContribution,
+    existingBalance: safeExisting,
+    totalContributions,
+    totalInterestEarned,
+    chartData,
+  };
+}
+
+export interface RegimeTaxBreakdown {
+  standardDeduction: number;
+  chapter6ADeductions: number;
+  taxableIncome: number;
+  slabTax: number;
+  rebate87A: number;
+  cess: number;
+  totalTax: number;
+  effectiveRate: number;
+  netTakeHome: number;
+}
+
+export interface IncomeTaxResult {
+  grossIncome: number;
+  newRegime: RegimeTaxBreakdown;
+  oldRegime: RegimeTaxBreakdown;
+  recommendedRegime: 'new' | 'old' | 'equal';
+  taxSavings: number;
+  chartData: Array<{ name: string; 'New Regime': number; 'Old Regime': number }>;
+}
+
+function computeProgressiveSlabs(
+  taxableIncome: number,
+  slabs: Array<{ limit: number; rate: number }>
+): number {
+  let tax = 0;
+  let prevLimit = 0;
+  for (const slab of slabs) {
+    if (taxableIncome <= prevLimit) break;
+    const taxableInBand = Math.min(taxableIncome, slab.limit) - prevLimit;
+    tax += taxableInBand * slab.rate;
+    prevLimit = slab.limit;
+  }
+  return tax;
+}
+
+/**
+ * Illustrative Indian Income Tax comparison (Old vs. New Regime, FY 2025-26 / AY 2026-27)
+ * for resident individuals below 60 years of age (excludes surcharge above ₹50 Lakh).
+ */
+export function calculateIncomeTax(
+  grossAnnualIncome: number,
+  section80C = 0,
+  section80D = 0,
+  otherDeductions = 0,
+  isSalaried = true
+): IncomeTaxResult {
+  const safeGross = Number.isFinite(grossAnnualIncome) && grossAnnualIncome > 0 ? grossAnnualIncome : 0;
+  const safe80C = Math.min(150000, Math.max(0, Number.isFinite(section80C) ? section80C : 0));
+  const safe80D = Math.max(0, Number.isFinite(section80D) ? section80D : 0);
+  const safeOther = Math.max(0, Number.isFinite(otherDeductions) ? otherDeductions : 0);
+
+  // New Regime (FY 2025-26): ₹75,000 standard deduction for salaried, 87A rebate up to ₹12L taxable
+  const newStdDed = isSalaried ? Math.min(safeGross, 75000) : 0;
+  const newTaxable = Math.max(0, safeGross - newStdDed);
+  const newSlabTax = computeProgressiveSlabs(newTaxable, [
+    { limit: 400000, rate: 0 },
+    { limit: 800000, rate: 0.05 },
+    { limit: 1200000, rate: 0.1 },
+    { limit: 1600000, rate: 0.15 },
+    { limit: 2000000, rate: 0.2 },
+    { limit: 2400000, rate: 0.25 },
+    { limit: Infinity, rate: 0.3 },
+  ]);
+
+  let newTaxAfterRebate = newSlabTax;
+  let newRebate = 0;
+  if (newTaxable <= 1200000) {
+    newRebate = Math.min(newSlabTax, 60000);
+    newTaxAfterRebate = Math.max(0, newSlabTax - newRebate);
+  } else {
+    // Marginal relief so tax before cess never exceeds income above ₹12,00,000
+    const excessOver12L = newTaxable - 1200000;
+    if (newSlabTax > excessOver12L) {
+      newRebate = newSlabTax - excessOver12L;
+      newTaxAfterRebate = excessOver12L;
+    }
+  }
+  const newCess = newTaxAfterRebate * 0.04;
+  const newTotalTax = newTaxAfterRebate + newCess;
+
+  // Old Regime: ₹50,000 standard deduction + 80C + 80D + HRA/NPS/24(b), 87A up to ₹5L taxable
+  const oldStdDed = isSalaried ? Math.min(safeGross, 50000) : 0;
+  const oldChapter6A = safe80C + safe80D + safeOther;
+  const oldTaxable = Math.max(0, safeGross - oldStdDed - oldChapter6A);
+  const oldSlabTax = computeProgressiveSlabs(oldTaxable, [
+    { limit: 250000, rate: 0 },
+    { limit: 500000, rate: 0.05 },
+    { limit: 1000000, rate: 0.2 },
+    { limit: Infinity, rate: 0.3 },
+  ]);
+
+  const oldRebate = oldTaxable <= 500000 ? Math.min(oldSlabTax, 12500) : 0;
+  const oldTaxAfterRebate = Math.max(0, oldSlabTax - oldRebate);
+  const oldCess = oldTaxAfterRebate * 0.04;
+  const oldTotalTax = oldTaxAfterRebate + oldCess;
+
+  const recommendedRegime: 'new' | 'old' | 'equal' =
+    Math.abs(newTotalTax - oldTotalTax) < 1
+      ? 'equal'
+      : newTotalTax < oldTotalTax
+        ? 'new'
+        : 'old';
+
+  const taxSavings = Math.abs(newTotalTax - oldTotalTax);
+
+  return {
+    grossIncome: safeGross,
+    newRegime: {
+      standardDeduction: newStdDed,
+      chapter6ADeductions: 0,
+      taxableIncome: newTaxable,
+      slabTax: newSlabTax,
+      rebate87A: newRebate,
+      cess: newCess,
+      totalTax: newTotalTax,
+      effectiveRate: safeGross > 0 ? (newTotalTax / safeGross) * 100 : 0,
+      netTakeHome: Math.max(0, safeGross - newTotalTax),
+    },
+    oldRegime: {
+      standardDeduction: oldStdDed,
+      chapter6ADeductions: oldChapter6A,
+      taxableIncome: oldTaxable,
+      slabTax: oldSlabTax,
+      rebate87A: oldRebate,
+      cess: oldCess,
+      totalTax: oldTotalTax,
+      effectiveRate: safeGross > 0 ? (oldTotalTax / safeGross) * 100 : 0,
+      netTakeHome: Math.max(0, safeGross - oldTotalTax),
+    },
+    recommendedRegime,
+    taxSavings,
+    chartData: [
+      {
+        name: 'Taxable Income',
+        'New Regime': Math.round(newTaxable),
+        'Old Regime': Math.round(oldTaxable),
+      },
+      {
+        name: 'Total Tax',
+        'New Regime': Math.round(newTotalTax),
+        'Old Regime': Math.round(oldTotalTax),
+      },
+      {
+        name: 'Net Take-Home',
+        'New Regime': Math.round(Math.max(0, safeGross - newTotalTax)),
+        'Old Regime': Math.round(Math.max(0, safeGross - oldTotalTax)),
+      },
+    ],
   };
 }

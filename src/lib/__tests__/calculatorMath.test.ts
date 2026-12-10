@@ -6,6 +6,8 @@ import {
   calculateRetirement,
   calculateEMI,
   calculateGoal,
+  calculateEPF,
+  calculateIncomeTax,
 } from '../calculatorMath';
 import { formatCurrency, formatCurrencyShort } from '../utils';
 
@@ -146,5 +148,40 @@ describe('calculateGoal', () => {
     expect(nominal.adjustedTargetAmount).toBe(1000000);
     expect(inflationAdj.adjustedTargetAmount).toBeCloseTo(1000000 * Math.pow(1.06, 10), 1);
     expect(inflationAdj.monthlySavingsNeeded).toBeGreaterThan(nominal.monthlySavingsNeeded);
+  });
+});
+
+describe('calculateEPF', () => {
+  it('compounds employee, employer, and existing EPF balance over time', () => {
+    const res = calculateEPF(50000, 20, 8.25, 12, 3.67, 5, 100000);
+    expect(res.totalEmployeeContribution).toBeGreaterThan(0);
+    expect(res.totalEmployerContribution).toBeGreaterThan(0);
+    expect(res.totalInterestEarned).toBeGreaterThan(0);
+    expect(res.finalCorpus).toBeGreaterThan(res.totalContributions);
+    expect(res.chartData[res.chartData.length - 1]['Total Corpus']).toBe(Math.round(res.finalCorpus));
+  });
+
+  it('handles zero tenure safely', () => {
+    const res = calculateEPF(40000, 0, 8.25, 12, 3.67, 5, 50000);
+    expect(res.finalCorpus).toBe(50000);
+    expect(res.totalInterestEarned).toBe(0);
+  });
+});
+
+describe('calculateIncomeTax', () => {
+  it('applies New Regime ₹12L rebate + ₹75k salaried standard deduction for zero tax up to ₹12.75L', () => {
+    const res = calculateIncomeTax(1275000, 0, 0, 0, true);
+    expect(res.newRegime.taxableIncome).toBe(1200000);
+    expect(res.newRegime.totalTax).toBe(0);
+    expect(res.oldRegime.totalTax).toBeGreaterThan(0);
+    expect(res.recommendedRegime).toBe('new');
+  });
+
+  it('favors Old Regime when high Chapter VI-A deductions reduce taxable income sharply', () => {
+    const res = calculateIncomeTax(1500000, 150000, 50000, 500000, true);
+    expect(res.oldRegime.taxableIncome).toBe(750000);
+    expect(res.oldRegime.totalTax).toBeLessThan(res.newRegime.totalTax);
+    expect(res.recommendedRegime).toBe('old');
+    expect(res.taxSavings).toBeGreaterThan(0);
   });
 });

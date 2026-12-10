@@ -3,21 +3,30 @@ import { HeroBackground } from './HeroBackground';
 import { motion } from 'motion/react';
 import { FinauraLogo } from './FinauraLogo';
 import { SITE_CONFIG } from '../config/site';
-import { ActivePage } from '../App';
+import { ActivePage, NavigateOptions } from '../App';
+import { SERVICE_VERTICALS, ServiceVerticalSlug } from '../data/servicesData';
+import { VerticalIcon } from './VerticalIcon';
 
 interface HeroProps {
-  onNavigate?: (page: ActivePage) => void;
+  onNavigate?: (page: ActivePage, options?: NavigateOptions) => void;
 }
 
 export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
-  const go = (e: React.MouseEvent<HTMLAnchorElement>, page: ActivePage) => {
+  const go = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    page: ActivePage,
+    options?: NavigateOptions
+  ) => {
     if (!onNavigate || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    onNavigate(page);
+    onNavigate(page, options);
   };
 
   return (
-    <section id="hero" className="min-h-screen flex flex-col items-center justify-center text-center px-6 pt-32 pb-20 relative overflow-hidden">
+    <section
+      id="hero"
+      className="min-h-screen flex flex-col items-center justify-center text-center px-6 pt-32 pb-20 relative overflow-hidden"
+    >
       <HeroBackground />
 
       <div className="relative z-10 max-w-4xl mx-auto flex flex-col items-center">
@@ -27,7 +36,10 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
           transition={{ duration: 0.6, ease: 'easeOut' }}
           className="flex justify-center mb-6"
         >
-          <FinauraLogo variant="full" className="w-28 h-28 md:w-36 md:h-36 drop-shadow-[0_0_30px_rgba(201,168,76,0.28)]" />
+          <FinauraLogo
+            variant="full"
+            className="w-28 h-28 md:w-36 md:h-36 drop-shadow-[0_0_30px_rgba(201,168,76,0.28)]"
+          />
         </motion.div>
 
         <motion.div
@@ -36,7 +48,7 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
           transition={{ duration: 0.5, delay: 0.1 }}
           className="inline-block border border-gold/30 text-gold-dim dark:text-gold text-[0.72rem] tracking-[0.12em] uppercase font-bold px-5 py-1.5 rounded-full bg-gold/10 mb-7"
         >
-          AMFI Registered Mutual Fund Distributor &bull; {SITE_CONFIG.amfiArn}
+          Integrated Financial Platform &bull; AMFI {SITE_CONFIG.amfiArn}
         </motion.div>
 
         <motion.h1
@@ -55,9 +67,14 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55, delay: 0.3 }}
-          className="text-muted-foreground text-base md:text-xl max-w-xl mx-auto mb-10 font-light leading-relaxed"
+          className="text-muted-foreground text-base md:text-xl max-w-2xl mx-auto mb-10 font-light leading-relaxed"
         >
-          Guided Mutual Fund distribution across SIP, SWP, STP, and ETFs &mdash; helping individuals plan financial goals and build long-term wealth with clarity.
+          Your integrated partner for <strong className="text-stone-900 dark:text-white font-semibold">Investments</strong>,{' '}
+          <strong className="text-stone-900 dark:text-white font-semibold">Insurance</strong>,{' '}
+          <strong className="text-stone-900 dark:text-white font-semibold">Banking</strong>,{' '}
+          <strong className="text-stone-900 dark:text-white font-semibold">Loans</strong>,{' '}
+          <strong className="text-stone-900 dark:text-white font-semibold">Tax &amp; GST</strong>, and{' '}
+          <strong className="text-stone-900 dark:text-white font-semibold">PF/EPFO</strong> &mdash; backed by NJ Wealth execution and transparent planning tools.
         </motion.p>
 
         <motion.div
@@ -86,14 +103,14 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
           </div>
           <div className="flex flex-wrap justify-center gap-3">
             <a
-              href="/services"
+              href="#services"
               onClick={(e) => go(e, 'services')}
               className="border border-gold/30 text-stone-900 dark:text-white px-6 py-2.5 rounded-full hover:border-gold hover:text-gold-dim dark:hover:text-gold transition-colors text-xs uppercase tracking-wider font-bold"
             >
-              Explore Services
+              Explore 6 Verticals
             </a>
             <a
-              href="/calculators"
+              href="#calculators"
               onClick={(e) => go(e, 'calculators')}
               className="border border-gold/30 text-stone-900 dark:text-white px-6 py-2.5 rounded-full hover:border-gold hover:text-gold-dim dark:hover:text-gold transition-colors text-xs uppercase tracking-wider font-bold"
             >
@@ -103,24 +120,49 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
         </motion.div>
       </div>
 
+      {/* Six-Vertical Quick Launch Strip */}
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.55, delay: 0.5 }}
-        className="mt-16 pt-10 border-t border-gold/15 w-full max-w-4xl relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-10"
+        className="mt-16 pt-8 border-t border-gold/15 w-full max-w-5xl relative z-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"
       >
-        <Stat num="SIP" label="Systematic Investment Plan" />
-        <Stat num="ETFs" label="Exchange Traded Funds" />
-        <Stat num="MF" label="Mutual Funds" />
-        <Stat num="SWP" label="Systematic Withdrawal Plan" />
+        {SERVICE_VERTICALS.map((v) => (
+          <VerticalPill
+            key={v.slug}
+            slug={v.slug}
+            number={v.number}
+            label={v.shortName}
+            onClick={(e) => go(e, 'services', { serviceSlug: v.slug })}
+          />
+        ))}
       </motion.div>
     </section>
   );
 };
 
-const Stat = ({ num, label }: { num: string; label: string }) => (
-  <div className="flex flex-col items-center p-2 md:p-3">
-    <div className="font-serif text-3xl font-bold text-gold-dim dark:text-gold">{num}</div>
-    <div className="text-[0.7rem] text-muted-foreground uppercase tracking-wider mt-1">{label}</div>
-  </div>
+const VerticalPill = ({
+  slug,
+  number,
+  label,
+  onClick,
+}: {
+  slug: ServiceVerticalSlug;
+  number: string;
+  label: string;
+  onClick: (e: React.MouseEvent<HTMLAnchorElement>) => void;
+}) => (
+  <a
+    href={`#services/${slug}`}
+    onClick={onClick}
+    className="flex flex-col items-center justify-center p-3.5 rounded-2xl bg-surface-card border border-gold/15 hover:border-gold/50 hover:bg-gold/5 transition-all group"
+  >
+    <div className="flex items-center gap-1.5 text-gold-dim dark:text-gold mb-1.5">
+      <VerticalIcon slug={slug} className="w-4 h-4 group-hover:scale-110 transition-transform" />
+      <span className="font-mono text-[10px] font-bold opacity-80">{number}</span>
+    </div>
+    <div className="text-[11px] font-bold text-stone-900 dark:text-white tracking-wide text-center leading-tight">
+      {label}
+    </div>
+  </a>
 );

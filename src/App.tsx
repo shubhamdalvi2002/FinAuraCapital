@@ -1,46 +1,101 @@
 import React, { useState, useEffect } from 'react';
-import { Navbar } from './components/Navbar';
-import { MarketTicker } from './components/MarketTicker';
-import { Hero } from './components/Hero';
-import { Services } from './components/Services';
-import { Calculators } from './components/Calculators';
-import { About } from './components/About';
-import { Contact } from './components/Contact';
-import { Footer } from './components/Footer';
-import { WhatsAppButton } from './components/WhatsAppButton';
-import { FinAuraAssistant } from './components/FinAuraAssistant';
-import { PartnerPortal } from './components/PartnerPortal';
+import { Navbar } from './Navbar';
+import { MarketTicker } from './MarketTicker';
+import { Hero } from './Hero';
+import { PlatformOverview } from './PlatformOverview';
+import { Services } from './Services';
+import { Calculators } from './Calculators';
+import { About } from './About';
+import { Contact } from './Contact';
+import { Footer } from './Footer';
+import { WhatsAppButton } from './WhatsAppButton';
+import { FinAuraAssistant } from './FinAuraAssistant';
+import { PartnerPortal } from './PartnerPortal';
 import { motion, AnimatePresence } from 'motion/react';
+import { ServiceVerticalSlug, getVerticalBySlug } from './data/servicesData';
+import { CalcType } from './lib/calculatorMath';
 
 export type ActivePage = 'home' | 'services' | 'calculators' | 'about' | 'contact' | 'partner';
 
-const getPageFromHash = (hash: string): ActivePage => {
-  if (hash === '#services' || hash === '#/services') return 'services';
-  if (hash === '#calculators' || hash === '#/calculators') return 'calculators';
-  if (hash === '#about' || hash === '#/about') return 'about';
-  if (hash === '#contact' || hash === '#/contact') return 'contact';
-  if (hash === '#partner' || hash === '#/partner' || hash === '#admin' || hash === '#/admin') return 'partner';
-  return 'home';
+export interface NavigateOptions {
+  serviceSlug?: ServiceVerticalSlug;
+  calcTab?: CalcType;
+  contactService?: string;
+}
+
+export interface RouteState {
+  page: ActivePage;
+  serviceSlug?: ServiceVerticalSlug;
+  calcTab?: CalcType;
+  contactService?: string;
+}
+
+const VALID_CALC_TABS: CalcType[] = [
+  'sip',
+  'swp',
+  'stp',
+  'retirement',
+  'emi',
+  'goal',
+  'epf',
+  'tax',
+];
+
+const parseRoute = (hash: string, pathname: string): RouteState => {
+  const rawSource = hash && hash !== '#' ? hash : pathname;
+  const cleaned = rawSource.replace(/^#\/?/, '').replace(/^\//, '');
+  const [pathPart, queryPart] = cleaned.split('?');
+  const segments = pathPart.split('/').filter(Boolean);
+  const root = (segments[0] || '').toLowerCase();
+  const sub = (segments[1] || '').toLowerCase();
+  const params = new URLSearchParams(queryPart || '');
+
+  if (root === 'services') {
+    const matchedVertical = getVerticalBySlug(sub);
+    return { page: 'services', serviceSlug: matchedVertical?.slug };
+  }
+  if (root === 'calculators') {
+    const matchedTab = VALID_CALC_TABS.find((t) => t === sub);
+    return { page: 'calculators', calcTab: matchedTab };
+  }
+  if (root === 'about') return { page: 'about' };
+  if (root === 'contact') {
+    const service = params.get('service') || undefined;
+    return { page: 'contact', contactService: service };
+  }
+  if (root === 'partner' || root === 'admin') return { page: 'partner' };
+
+  return { page: 'home' };
 };
 
 export default function App() {
-  const [currentPage, setCurrentPage] = useState<ActivePage>(() => getPageFromHash(window.location.hash || ''));
+  const [route, setRoute] = useState<RouteState>(() =>
+    parseRoute(window.location.hash || '', window.location.pathname || '')
+  );
 
-  const navigateTo = (page: ActivePage) => {
-    window.location.hash = `#${page}`;
+  const navigateTo = (page: ActivePage, options?: NavigateOptions) => {
+    let targetHash = `#${page}`;
+    if (page === 'services' && options?.serviceSlug) {
+      targetHash = `#services/${options.serviceSlug}`;
+    } else if (page === 'calculators' && options?.calcTab) {
+      targetHash = `#calculators/${options.calcTab}`;
+    } else if (page === 'contact' && options?.contactService) {
+      targetHash = `#contact?service=${encodeURIComponent(options.contactService)}`;
+    }
+    window.location.hash = targetHash;
   };
 
   // Automatically revoke partner authentication if leaving the partner page/view
   useEffect(() => {
-    if (currentPage !== 'partner') {
+    if (route.page !== 'partner') {
       sessionStorage.removeItem('finaura_partner_auth');
     }
-  }, [currentPage]);
+  }, [route.page]);
 
   // Handle hash or navigation events
   useEffect(() => {
     const handleHashChange = () => {
-      setCurrentPage(getPageFromHash(window.location.hash || ''));
+      setRoute(parseRoute(window.location.hash || '', window.location.pathname || ''));
       window.scrollTo({ top: 0, behavior: 'auto' });
     };
 
@@ -51,6 +106,8 @@ export default function App() {
       window.removeEventListener('hashchange', handleHashChange);
     };
   }, []);
+
+  const currentPage = route.page;
 
   return (
     <div className="min-h-screen selection:bg-gold selection:text-bg-dark bg-[rgb(var(--background))] text-foreground">
@@ -68,7 +125,8 @@ export default function App() {
               transition={{ duration: 0.3 }}
             >
               <Hero onNavigate={navigateTo} />
-              <div className="pt-8">
+              <PlatformOverview onNavigate={navigateTo} />
+              <div className="pt-4">
                 <About />
               </div>
             </motion.div>
@@ -83,7 +141,7 @@ export default function App() {
               transition={{ duration: 0.3 }}
               className="pt-16 pb-8"
             >
-              <Services onNavigate={navigateTo} />
+              <Services activeVerticalSlug={route.serviceSlug} onNavigate={navigateTo} />
             </motion.div>
           )}
 
@@ -96,7 +154,7 @@ export default function App() {
               transition={{ duration: 0.3 }}
               className="pt-16 pb-8"
             >
-              <Calculators />
+              <Calculators initialTab={route.calcTab} />
             </motion.div>
           )}
 
@@ -122,7 +180,7 @@ export default function App() {
               transition={{ duration: 0.3 }}
               className="pt-16 pb-8"
             >
-              <Contact />
+              <Contact preselectedService={route.contactService} />
             </motion.div>
           )}
 
@@ -143,8 +201,7 @@ export default function App() {
 
       <Footer />
       <WhatsAppButton />
-      <FinAuraAssistant />
+      <FinAuraAssistant onNavigate={navigateTo} />
     </div>
   );
 }
-
