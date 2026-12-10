@@ -75,14 +75,6 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
             >
               Start Investing Now
             </a>
-            <a
-              href={SITE_CONFIG.clientLoginUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="border border-gold/45 text-gold-dim dark:text-gold px-8 py-3.5 rounded-full font-bold hover:bg-gold/10 transition-colors"
-            >
-              Client Login
-            </a>
           </div>
           <div className="flex flex-wrap justify-center gap-3">
             <a

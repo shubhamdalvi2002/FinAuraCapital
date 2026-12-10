@@ -17,8 +17,6 @@ export const SITE_CONFIG = {
   email: 'finnauracapital@gmail.com',
   emailHref: 'mailto:finnauracapital@gmail.com',
   investNowUrl: 'http://p.njw.bz/103924',
-  clientLoginUrl: 'https://ewa.njindiaonline.com/ewa/login',
-  njPartnerDeskUrl: 'https://pdesk.njwealth.in/pdesk/login',
   googleFormUrl: 'https://forms.gle/mnC4LFNZMtRZ1MPd9',
   nismCertificateUrl:
     'https://drive.google.com/file/d/16VAKCq27GVd9-KcBID1b8h7cPZJPV8r3/view?usp=sharing',

@@ -9,17 +9,15 @@ import { Contact } from './components/Contact';
 import { Footer } from './components/Footer';
 import { WhatsAppButton } from './components/WhatsAppButton';
 import { FinAuraAssistant } from './components/FinAuraAssistant';
-import { PartnerPortal } from './components/PartnerPortal';
 import { motion, AnimatePresence } from 'motion/react';
 
-export type ActivePage = 'home' | 'services' | 'calculators' | 'about' | 'contact' | 'partner';
+export type ActivePage = 'home' | 'services' | 'calculators' | 'about' | 'contact';
 
 const getPageFromHash = (hash: string): ActivePage => {
   if (hash === '#services' || hash === '#/services') return 'services';
   if (hash === '#calculators' || hash === '#/calculators') return 'calculators';
   if (hash === '#about' || hash === '#/about') return 'about';
   if (hash === '#contact' || hash === '#/contact') return 'contact';
-  if (hash === '#partner' || hash === '#/partner' || hash === '#admin' || hash === '#/admin') return 'partner';
   return 'home';
 };
 
@@ -29,13 +27,6 @@ export default function App() {
   const navigateTo = (page: ActivePage) => {
     window.location.hash = `#${page}`;
   };
-
-  // Automatically revoke partner authentication if leaving the partner page/view
-  useEffect(() => {
-    if (currentPage !== 'partner') {
-      sessionStorage.removeItem('finaura_partner_auth');
-    }
-  }, [currentPage]);
 
   // Handle hash or navigation events
   useEffect(() => {
@@ -68,9 +59,6 @@ export default function App() {
               transition={{ duration: 0.3 }}
             >
               <Hero onNavigate={navigateTo} />
-              <div className="pt-8">
-                <About />
-              </div>
             </motion.div>
           )}
 
@@ -126,18 +114,6 @@ export default function App() {
             </motion.div>
           )}
 
-          {currentPage === 'partner' && (
-            <motion.div
-              key="partner"
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.3 }}
-              className="pt-16 pb-8"
-            >
-              <PartnerPortal />
-            </motion.div>
-          )}
         </AnimatePresence>
       </main>
 

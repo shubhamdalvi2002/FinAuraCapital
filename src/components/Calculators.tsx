@@ -366,7 +366,7 @@ const SIPCalculator = () => {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-3 bg-gold text-stone-950 px-8 py-3.5 rounded-2xl font-bold hover:bg-gold-light transition-colors shadow-lg shadow-gold/15"
             >
-              <span>Start SIP via Partner Portal</span>
+              <span>Start SIP Online</span>
               <span>→</span>
             </a>
           </div>
