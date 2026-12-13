@@ -16,7 +16,6 @@ import {
   Tooltip as RechartsTooltip,
 } from 'recharts';
 import { formatCurrency, formatCurrencyShort } from '../lib/utils';
-import { motion, AnimatePresence } from 'motion/react';
 import { Share2, Check, Info } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
 import {
@@ -38,16 +37,14 @@ const CALC_TABS: Array<{ id: CalcType; label: string }> = [
   { id: 'stp', label: 'STP' },
   { id: 'retirement', label: 'Retirement' },
   { id: 'emi', label: 'Loan EMI' },
-  { id: 'goal', label: 'Goal' },
+  { id: 'goal', label: 'Goal SIP' },
   { id: 'epf', label: 'EPF / PF' },
   { id: 'tax', label: 'Income Tax' },
 ];
 
-const RETURN_PRESETS = [
-  { label: 'Conservative (6%)', rate: 6 },
-  { label: 'Balanced (10%)', rate: 10 },
-  { label: 'Growth (12%)', rate: 12 },
-];
+const SERIES_PRIMARY = '#5367FF';
+const SERIES_SECONDARY = '#00B386';
+const SERIES_TERTIARY = '#F59E0B';
 
 interface CalculatorsProps {
   initialTab?: CalcType;
@@ -63,63 +60,60 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
   }, [initialTab]);
 
   return (
-    <section id="calculators" className="py-20 px-6 relative overflow-hidden">
-      <div className="text-center mb-10">
-        <div className="text-[0.72rem] tracking-[0.14em] uppercase text-gold-dim dark:text-gold font-bold mb-2">
-          Illustrative Planning Tools
-        </div>
-        <h2 className="font-serif text-3xl md:text-5xl font-bold mb-4 text-stone-900 dark:text-white">
+    <section id="calculators" className="py-16 px-4 sm:px-6 max-w-5xl mx-auto">
+      <div className="mb-8">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 dark:text-white mb-2">
           Financial Calculators
-        </h2>
-        <p className="text-muted-foreground max-w-xl mx-auto text-sm md:text-base">
-          Explore illustrative compounding, systematic withdrawal, phased transfer, and EMI schedules using adjustable return assumptions.
+        </h1>
+        <p className="text-sm text-stone-600 dark:text-stone-400 max-w-2xl">
+          Simple, interactive planning calculators for SIP, SWP, STP, Retirement, Loan EMI, Goals, EPF, and Income Tax.
         </p>
       </div>
 
-      <div className="flex justify-center mb-10">
+      {/* Minimal Underline Tabs */}
+      <div className="border-b border-stone-200 dark:border-zinc-800 mb-8">
         <div
           role="tablist"
           aria-label="Financial calculator types"
-          className="flex overflow-x-auto no-scrollbar max-w-full border border-gold/25 rounded-2xl md:rounded-full bg-surface-card p-1 gap-1 shadow-xs"
+          className="flex overflow-x-auto no-scrollbar gap-6"
         >
-          {CALC_TABS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-4 md:px-6 py-2.5 rounded-xl md:rounded-full text-[0.7rem] md:text-xs font-bold transition-colors uppercase tracking-widest flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === tab.id
-                  ? 'bg-gold text-stone-950 shadow-sm'
-                  : 'text-muted-foreground hover:bg-gold/10 hover:text-gold-dim dark:hover:text-gold'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+          {CALC_TABS.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveTab(tab.id)}
+                className={`pb-3 text-sm font-semibold whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
+                  isActive
+                    ? 'border-[#00B386] text-[#00B386]'
+                    : 'border-transparent text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto">
-        <AnimatePresence mode="wait">
-          {activeTab === 'sip' && <SIPCalculator key="sip" />}
-          {activeTab === 'swp' && <SWPCalculator key="swp" />}
-          {activeTab === 'stp' && <STPCalculator key="stp" />}
-          {activeTab === 'retirement' && <RetirementCalculator key="retirement" />}
-          {activeTab === 'emi' && <EMICalculator key="emi" />}
-          {activeTab === 'goal' && <GoalCalculator key="goal" />}
-          {activeTab === 'epf' && <EPFCalculator key="epf" />}
-          {activeTab === 'tax' && <TaxCalculator key="tax" />}
-        </AnimatePresence>
+      {activeTab === 'sip' && <SIPCalculator key="sip" />}
+      {activeTab === 'swp' && <SWPCalculator key="swp" />}
+      {activeTab === 'stp' && <STPCalculator key="stp" />}
+      {activeTab === 'retirement' && <RetirementCalculator key="retirement" />}
+      {activeTab === 'emi' && <EMICalculator key="emi" />}
+      {activeTab === 'goal' && <GoalCalculator key="goal" />}
+      {activeTab === 'epf' && <EPFCalculator key="epf" />}
+      {activeTab === 'tax' && <TaxCalculator key="tax" />}
 
-        <div className="mt-6 p-4 rounded-2xl bg-surface-elevated border border-gold/15 flex items-start gap-3 text-xs text-muted-foreground leading-relaxed">
-          <Info className="w-4 h-4 text-gold-dim dark:text-gold shrink-0 mt-0.5" />
-          <p>
-            <strong className="text-stone-900 dark:text-white">Illustrative Disclaimer:</strong>{' '}
-            Figures generated above are purely mathematical illustrations based on your chosen inputs and do not guarantee future mutual fund or market returns. Mutual Fund investments are subject to market risks. Read all scheme related documents carefully.
-          </p>
-        </div>
+      <div className="mt-6 flex items-start gap-2.5 text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
+        <Info className="w-4 h-4 text-[#00B386] shrink-0 mt-0.5" />
+        <p>
+          <strong className="text-stone-700 dark:text-stone-300 font-medium">Illustrative Note:</strong>{' '}
+          Outputs are mathematical estimates based on your inputs and do not guarantee future mutual fund or market returns. Mutual Fund investments are subject to market risks.
+        </p>
       </div>
     </section>
   );
@@ -129,7 +123,7 @@ const ShareButton = ({ title, summary }: { title: string; summary: string }) => 
   const [copied, setCopied] = useState(false);
 
   const handleShare = async () => {
-    const text = `FinAura Capital — ${title}\n\n${summary}\n\n${SITE_CONFIG.siteUrl}/calculators`;
+    const text = `FinAura Capital — ${title}\n\n${summary}\n\n${SITE_CONFIG.siteUrl}/#calculators`;
     try {
       if (navigator.share) {
         await navigator.share({ title: `FinAura Capital — ${title}`, text });
@@ -147,27 +141,32 @@ const ShareButton = ({ title, summary }: { title: string; summary: string }) => 
     <button
       type="button"
       onClick={handleShare}
-      className="flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-gold/25 text-[10px] uppercase tracking-widest font-bold hover:bg-gold/10 transition-colors text-muted-foreground hover:text-gold-dim dark:hover:text-gold cursor-pointer"
+      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-600 dark:text-stone-300 hover:border-[#00B386] hover:text-[#00B386] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
     >
-      {copied ? <Check size={13} /> : <Share2 size={13} />}
+      {copied ? <Check size={13} className="text-[#00B386]" /> : <Share2 size={13} />}
       <span>{copied ? 'Copied' : 'Share'}</span>
     </button>
   );
 };
 
-const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?: Array<{ name: string; value: number; stroke?: string; color?: string }>; label?: string }) => {
+const CustomTooltip = ({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: Array<{ name: string; value: number; stroke?: string; color?: string }>;
+  label?: string;
+}) => {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-white dark:bg-[#0f1115] border border-gold/25 p-3.5 rounded-xl shadow-xl text-xs font-sans">
-        <p className="font-bold text-gold-dim dark:text-gold mb-2 uppercase tracking-wider">{label}</p>
+      <div className="bg-white dark:bg-[#181A20] border border-stone-200 dark:border-zinc-700 p-3 rounded-lg shadow-lg text-xs">
+        <p className="font-semibold text-stone-900 dark:text-white mb-1.5">{label}</p>
         <div className="space-y-1">
           {payload.map((p) => (
-            <div key={p.name} className="flex items-center justify-between gap-6 py-0.5">
-              <span className="text-muted-foreground flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: p.stroke || p.color }} />
-                {p.name}:
-              </span>
-              <span className="font-mono font-bold tabular-nums text-stone-900 dark:text-white">
+            <div key={p.name} className="flex items-center justify-between gap-5">
+              <span className="text-stone-600 dark:text-stone-400">{p.name}</span>
+              <span className="font-semibold tabular-nums text-stone-900 dark:text-white">
                 {formatCurrency(p.value)}
               </span>
             </div>
@@ -192,92 +191,294 @@ const GrowthChart = ({
   title: string;
   description?: string;
 }) => {
-  const [chartType, setChartType] = useState<'line' | 'area'>('area');
+  const [chartType, setChartType] = useState<'area' | 'line'>('area');
 
   return (
-    <div className="border-t border-gold/15 p-6 md:p-10 bg-surface-elevated/60">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+    <div className="border-t border-stone-200 dark:border-zinc-800 p-6 sm:p-8 bg-stone-50/50 dark:bg-[#111317]">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
         <div>
-          <h4 className="font-serif text-xl font-bold text-stone-900 dark:text-white mb-1">{title}</h4>
-          {description && <p className="text-xs text-muted-foreground">{description}</p>}
+          <h3 className="text-base font-semibold text-stone-900 dark:text-white">{title}</h3>
+          {description && <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">{description}</p>}
         </div>
-        <div className="flex bg-gold/10 border border-gold/20 p-1 rounded-xl self-start sm:self-center">
+        <div className="inline-flex bg-stone-200/70 dark:bg-zinc-800 p-0.5 rounded-lg self-start sm:self-center">
           {(['area', 'line'] as const).map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setChartType(t)}
-              className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-colors cursor-pointer ${
+              className={`px-3 py-1 rounded-md text-xs font-medium capitalize transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 chartType === t
-                  ? 'bg-gold text-stone-950 font-extrabold'
-                  : 'text-muted-foreground hover:text-gold-dim dark:hover:text-gold'
+                  ? 'bg-white dark:bg-zinc-700 text-stone-900 dark:text-white shadow-xs'
+                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
               }`}
             >
-              {t} Chart
+              {t}
             </button>
           ))}
         </div>
       </div>
-      <div className="h-72 w-full select-none">
+
+      <div className="h-64 w-full select-none">
         <ResponsiveContainer width="100%" height="100%">
           {chartType === 'area' ? (
-            <AreaChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+            <AreaChart data={data} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
               <defs>
                 {keys.map((key, i) => (
-                  <linearGradient id={`grad-${key.replace(/\s+/g, '-')}`} key={key} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor={colors[i] || '#C9A84C'} stopOpacity={0.35} />
-                    <stop offset="95%" stopColor={colors[i] || '#C9A84C'} stopOpacity={0.02} />
+                  <linearGradient
+                    id={`groww-grad-${key.replace(/\s+/g, '-')}`}
+                    key={key}
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop offset="5%" stopColor={colors[i] || SERIES_SECONDARY} stopOpacity={0.22} />
+                    <stop offset="95%" stopColor={colors[i] || SERIES_SECONDARY} stopOpacity={0.0} />
                   </linearGradient>
                 ))}
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(138, 111, 48, 0.14)" vertical={false} />
-              <XAxis dataKey="name" stroke="#88857c" fontSize={10} tickLine={false} axisLine={false} dy={8} />
-              <YAxis stroke="#88857c" fontSize={10} tickLine={false} axisLine={false} tickFormatter={(v) => formatCurrencyShort(v)} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.2)" vertical={false} />
+              <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} dy={6} />
+              <YAxis
+                stroke="#94a3b8"
+                fontSize={11}
+                tickLine={false}
+                axisLine={false}
+                tickFormatter={(v) => formatCurrencyShort(v)}
+              />
               <RechartsTooltip content={<CustomTooltip />} />
               {keys.map((key, i) => (
                 <Area
                   key={key}
                   type="monotone"
                   dataKey={key}
-                  stroke={colors[i] || '#C9A84C'}
-                  strokeWidth={2.5}
+                  stroke={colors[i] || SERIES_SECONDARY}
+                  strokeWidth={2}
                   fillOpacity={1}
-                  fill={`url(#grad-${key.replace(/\s+/g, '-')})`}
+                  fill={`url(#groww-grad-${key.replace(/\s+/g, '-')})`}
                 />
               ))}
             </AreaChart>
           ) : (
-            <LineChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(138, 111, 48, 0.14)" vertical={false} />
-              <XAxis dataKey="name" stroke="#88857c" fontSize={10} tickLine={false} axisLine={false} dy={8} />
-              <YAxis stroke="#88857c" fontSize={10} tickLine={false} axisLine={false} tickFormatter={(v) => formatCurrencyShort(v)} />
+            <LineChart data={data} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.2)" vertical={false} />
+              <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} dy={6} />
+              <YAxis
+                stroke="#94a3b8"
+                fontSize={11}
+                tickLine={false}
+                axisLine={false}
+                tickFormatter={(v) => formatCurrencyShort(v)}
+              />
               <RechartsTooltip content={<CustomTooltip />} />
               {keys.map((key, i) => (
                 <Line
                   key={key}
                   type="monotone"
                   dataKey={key}
-                  stroke={colors[i] || '#C9A84C'}
-                  strokeWidth={2.5}
-                  dot={{ r: 3 }}
-                  activeDot={{ r: 5 }}
+                  stroke={colors[i] || SERIES_SECONDARY}
+                  strokeWidth={2}
+                  dot={{ r: 2.5 }}
+                  activeDot={{ r: 4.5 }}
                 />
               ))}
             </LineChart>
           )}
         </ResponsiveContainer>
       </div>
-      <div className="flex flex-wrap gap-6 justify-center mt-5">
+
+      <div className="flex flex-wrap gap-5 justify-center mt-4">
         {keys.map((key, i) => (
-          <div key={key} className="flex items-center gap-2">
-            <div className="w-3 h-1.5 rounded-full" style={{ backgroundColor: colors[i] }} />
-            <span className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">{key}</span>
+          <div key={key} className="flex items-center gap-2 text-xs text-stone-600 dark:text-stone-400">
+            <span className={`w-3 h-1.5 rounded-full ${legendBgClass(colors[i])}`} />
+            <span>{key}</span>
           </div>
         ))}
       </div>
     </div>
   );
 };
+
+function legendBgClass(hex?: string): string {
+  if (hex === SERIES_PRIMARY) return 'bg-[#5367FF]';
+  if (hex === SERIES_TERTIARY) return 'bg-amber-500';
+  return 'bg-[#00B386]';
+}
+
+const SummaryRow = ({
+  label,
+  value,
+  emphasized = false,
+}: {
+  label: string;
+  value: string;
+  emphasized?: boolean;
+}) => (
+  <div className="flex items-center justify-between gap-4 py-2">
+    <span
+      className={
+        emphasized
+          ? 'text-sm font-medium text-stone-900 dark:text-white'
+          : 'text-sm text-stone-600 dark:text-stone-400'
+      }
+    >
+      {label}
+    </span>
+    <span
+      className={`tabular-nums ${
+        emphasized
+          ? 'text-lg sm:text-xl font-bold text-stone-900 dark:text-white'
+          : 'text-sm sm:text-base font-semibold text-stone-900 dark:text-stone-100'
+      }`}
+    >
+      {value}
+    </span>
+  </div>
+);
+
+const DonutSummary = ({
+  data,
+  centerValue,
+  centerLabel,
+}: {
+  data: Array<{ name: string; value: number; color: string }>;
+  centerValue: string;
+  centerLabel: string;
+}) => (
+  <div className="w-full flex flex-col items-center">
+    <div className="flex flex-wrap justify-center gap-5 mb-3">
+      {data.map((d) => (
+        <div key={d.name} className="flex items-center gap-2 text-xs text-stone-600 dark:text-stone-300">
+          <span className={`w-3 h-2 rounded-xs ${legendBgClass(d.color)}`} />
+          <span>{d.name}</span>
+        </div>
+      ))}
+    </div>
+    <div className="w-full h-[220px] relative">
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Pie
+            data={data}
+            innerRadius="64%"
+            outerRadius="88%"
+            paddingAngle={2}
+            dataKey="value"
+            stroke="none"
+            cx="50%"
+            cy="50%"
+          >
+            {data.map((entry, index) => (
+              <Cell key={`cell-${index}`} fill={entry.color} />
+            ))}
+          </Pie>
+        </PieChart>
+      </ResponsiveContainer>
+      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+        <div className="text-lg font-bold tabular-nums text-stone-900 dark:text-white">{centerValue}</div>
+        <div className="text-[11px] text-stone-500 dark:text-stone-400">{centerLabel}</div>
+      </div>
+    </div>
+  </div>
+);
+
+const Slider = ({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+  step,
+  prefix,
+  suffix,
+}: {
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+  min: number;
+  max: number;
+  step: number;
+  prefix?: string;
+  suffix?: string;
+}) => {
+  const id = useId();
+  const [inputValue, setInputValue] = useState<string>(value.toString());
+
+  useEffect(() => {
+    const parsed = parseFloat(inputValue);
+    if (inputValue !== '' && parsed !== value) {
+      setInputValue(value.toString());
+    }
+  }, [value]);
+
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-4 mb-3">
+        <label htmlFor={id} className="text-sm font-medium text-stone-700 dark:text-stone-300">
+          {label}
+        </label>
+        <div className="inline-flex items-center gap-1 bg-[#EBF9F5] dark:bg-[#00B386]/15 rounded-md px-2.5 py-1.5 min-w-[110px] justify-end focus-within:ring-1 focus-within:ring-[#00B386]">
+          {prefix && (
+            <span className="text-sm font-semibold text-[#009E75] dark:text-[#00D09C] select-none">
+              {prefix}
+            </span>
+          )}
+          <input
+            id={id}
+            type="number"
+            min={min}
+            max={max}
+            step={step}
+            value={inputValue}
+            onChange={(e) => {
+              const raw = e.target.value;
+              setInputValue(raw);
+              const parsed = parseFloat(raw);
+              if (!Number.isNaN(parsed)) onChange(parsed);
+            }}
+            onBlur={() => {
+              const parsed = parseFloat(inputValue);
+              const safe = Number.isNaN(parsed) ? min : Math.max(min, Math.min(max, parsed));
+              setInputValue(safe.toString());
+              onChange(safe);
+            }}
+            className="w-24 bg-transparent text-right text-sm font-semibold tabular-nums text-[#009E75] dark:text-[#00D09C] focus:outline-none"
+          />
+          {suffix && (
+            <span className="text-sm font-semibold text-[#009E75] dark:text-[#00D09C] select-none">
+              {suffix}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <input
+        type="range"
+        aria-label={`${label} slider`}
+        min={min}
+        max={max}
+        step={step}
+        value={Math.max(min, Math.min(max, value))}
+        onChange={(e) => {
+          const val = parseFloat(e.target.value);
+          setInputValue(val.toString());
+          onChange(val);
+        }}
+        className="w-full h-1.5 bg-stone-200 dark:bg-zinc-700 rounded-full appearance-none cursor-pointer accent-[#00B386]"
+      />
+    </div>
+  );
+};
+
+const PrimaryCta = ({ href, label }: { href: string; label: string }) => (
+  <a
+    href={href}
+    target="_blank"
+    rel="noopener noreferrer"
+    className="w-full sm:w-auto inline-flex items-center justify-center bg-[#00B386] hover:bg-[#009E75] text-white text-sm font-semibold px-7 py-3 rounded-lg transition-colors whitespace-nowrap shrink-0"
+  >
+    {label}
+  </a>
+);
 
 const SIPCalculator = () => {
   const [amount, setAmount] = useState(10000);
@@ -293,150 +494,100 @@ const SIPCalculator = () => {
   );
 
   const data = [
-    { name: 'Invested', value: invested, color: '#8A6F30' },
-    { name: 'Growth', value: Math.max(0, returns), color: '#C9A84C' },
+    { name: 'Invested amount', value: invested, color: SERIES_PRIMARY },
+    { name: 'Est. returns', value: Math.max(0, returns), color: SERIES_SECONDARY },
   ];
 
-  const multiplier = invested > 0 ? (fv / invested).toFixed(2) : '0.00';
-
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12 }}
-      transition={{ duration: 0.25 }}
-      className="bg-surface-card border border-gold/15 rounded-[32px] overflow-hidden shadow-xl"
-    >
+    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
       <div className="grid grid-cols-1 lg:grid-cols-12">
-        <div className="lg:col-span-7 p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-gold/15">
-          <div className="flex flex-wrap justify-between items-start gap-4 mb-8">
-            <div>
-              <h3 className="font-serif text-2xl md:text-3xl font-bold text-stone-900 dark:text-white mb-1">
-                SIP Calculator
-              </h3>
-              <p className="text-sm text-muted-foreground">Systematic Investment Plan illustration.</p>
-            </div>
-            <ShareButton
-              title="SIP Illustration"
-              summary={`Monthly SIP: ${formatCurrency(amount)}\nRate: ${rate}% p.a.\nHorizon: ${years} yrs\nProjected Value: ${formatCurrency(fv)}`}
-            />
-          </div>
-
-          <div className="space-y-6">
-            <Slider
-              label="Monthly SIP Amount"
-              value={amount}
-              onChange={setAmount}
-              min={500}
-              max={200000}
-              step={500}
-              format={(v) => formatCurrency(v)}
-            />
-
-            <div className="p-4 rounded-2xl bg-surface-elevated border border-gold/15 flex flex-col gap-3">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-gold-dim dark:text-gold">
-                Illustrative Return Presets
+        <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-8">
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-7">
+              <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-1 rounded-lg">
+                <button
+                  type="button"
+                  onClick={() => setTiming('beginning')}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    timing === 'beginning'
+                      ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
+                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                  }`}
+                >
+                  Start of Month
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTiming('end')}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    timing === 'end'
+                      ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
+                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                  }`}
+                >
+                  End of Month
+                </button>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {RETURN_PRESETS.map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => setRate(preset.rate)}
-                    className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
-                      rate === preset.rate
-                        ? 'bg-gold text-stone-950 border-gold'
-                        : 'bg-white/60 dark:bg-bg-dark-2 border-gold/20 text-stone-800 dark:text-stone-200 hover:border-gold'
-                    }`}
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
-              <div className="flex items-center justify-between pt-2 border-t border-gold/10 text-xs">
-                <span className="font-semibold text-muted-foreground">Installment Timing</span>
-                <div className="flex gap-1 bg-white/60 dark:bg-bg-dark-2 p-1 rounded-lg border border-gold/15">
-                  <button
-                    type="button"
-                    onClick={() => setTiming('beginning')}
-                    className={`px-2.5 py-1 rounded text-[11px] font-semibold cursor-pointer ${
-                      timing === 'beginning' ? 'bg-gold text-stone-950' : 'text-muted-foreground'
-                    }`}
-                  >
-                    Start of Month
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTiming('end')}
-                    className={`px-2.5 py-1 rounded text-[11px] font-semibold cursor-pointer ${
-                      timing === 'end' ? 'bg-gold text-stone-950' : 'text-muted-foreground'
-                    }`}
-                  >
-                    End of Month
-                  </button>
-                </div>
-              </div>
+              <ShareButton
+                title="SIP Calculator"
+                summary={`Monthly SIP: ${formatCurrency(amount)}\nExpected Return: ${rate}% p.a.\nTime Period: ${years} yrs\nTotal Value: ${formatCurrency(fv)}`}
+              />
             </div>
 
-            <Slider
-              label="Assumed Return (p.a.)"
-              value={rate}
-              onChange={setRate}
-              min={0}
-              max={25}
-              step={0.5}
-              format={(v) => `${v}%`}
-            />
-            <Slider
-              label="Investment Period"
-              value={years}
-              onChange={setYears}
-              min={1}
-              max={40}
-              step={1}
-              format={(v) => `${v} yrs`}
-            />
+            <div className="space-y-7">
+              <Slider
+                label="Monthly investment"
+                value={amount}
+                onChange={setAmount}
+                min={500}
+                max={200000}
+                step={500}
+                prefix="₹"
+              />
+              <Slider
+                label="Expected return rate (p.a)"
+                value={rate}
+                onChange={setRate}
+                min={1}
+                max={25}
+                step={0.5}
+                suffix="%"
+              />
+              <Slider
+                label="Time period"
+                value={years}
+                onChange={setYears}
+                min={1}
+                max={40}
+                step={1}
+                suffix="Yr"
+              />
+            </div>
           </div>
 
-          <div className="mt-8">
-            <a
-              href={SITE_CONFIG.investNowUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-3 bg-gold text-stone-950 px-8 py-3.5 rounded-2xl font-bold hover:bg-gold-light transition-colors shadow-lg shadow-gold/15"
-            >
-              <span>Start SIP Online</span>
-              <span>→</span>
-            </a>
+          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+            <SummaryRow label="Invested amount" value={formatCurrency(invested)} />
+            <SummaryRow label="Est. returns" value={formatCurrency(returns)} />
+            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+              <SummaryRow label="Total value" value={formatCurrency(fv)} emphasized />
+            </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 md:p-10 bg-gold/5 flex flex-col items-center justify-between gap-8">
-          <div className="w-full space-y-4">
-            <ResultBox label="Illustrative Total Value" value={formatCurrency(fv)} highlight />
-            <div className="grid grid-cols-2 gap-4">
-              <ResultBox label="Total Invested" value={formatCurrency(invested)} />
-              <ResultBox label="Est. Net Gain" value={formatCurrency(returns)} />
-            </div>
-          </div>
-
-          <DonutSummary data={data} centerValue={formatCurrencyShort(fv)} centerLabel="Value" />
-
-          <div className="w-full p-5 bg-white/70 dark:bg-white/5 border border-gold/15 rounded-2xl text-xs text-muted-foreground leading-relaxed text-center">
-            {formatCurrencyShort(invested)} invested equals an illustrative{' '}
-            <span className="text-gold-dim dark:text-gold font-bold">{multiplier}x</span> multiple at {rate}% p.a.
-          </div>
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col items-center justify-between gap-6">
+          <DonutSummary data={data} centerValue={formatCurrencyShort(fv)} centerLabel="Total value" />
+          <PrimaryCta href={SITE_CONFIG.investNowUrl} label="INVEST NOW" />
         </div>
       </div>
 
       <GrowthChart
         data={chartData}
         keys={['Invested', 'Value']}
-        colors={['#8A6F30', '#C9A84C']}
-        title="SIP Accumulation Trajectory"
-        description="Comparison of cumulative principal contributed vs compounded corpus over time."
+        colors={[SERIES_PRIMARY, SERIES_SECONDARY]}
+        title="SIP Growth Trajectory"
+        description="Cumulative invested amount vs projected portfolio value over time."
       />
-    </motion.div>
+    </div>
   );
 };
 
@@ -456,87 +607,88 @@ const SWPCalculator = () => {
   } = calculateSWP(corpus, withdrawal, rate);
 
   const data = [
-    { name: 'Remaining', value: remainingBalance, color: '#C9A84C' },
-    { name: 'Withdrawn', value: totalWithdrawn, color: '#8A6F30' },
+    { name: 'Total withdrawn', value: totalWithdrawn, color: SERIES_PRIMARY },
+    { name: 'Final value', value: remainingBalance, color: SERIES_SECONDARY },
   ];
 
   const durationDisplay = isSustainableIndefinitely
     ? 'Perpetual (Yield ≥ Payout)'
     : reachedMaxHorizon
-      ? '50+ Years (Slowly Depleting)'
+      ? '50+ Years'
       : `${yearsActive}y ${remainingMonthsActive}m`;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12 }}
-      transition={{ duration: 0.25 }}
-      className="bg-surface-card border border-gold/15 rounded-[32px] overflow-hidden shadow-xl"
-    >
+    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
       <div className="grid grid-cols-1 lg:grid-cols-12">
-        <div className="lg:col-span-7 p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-gold/15">
-          <div className="flex flex-wrap justify-between items-start gap-4 mb-8">
-            <div>
-              <h3 className="font-serif text-2xl md:text-3xl font-bold text-stone-900 dark:text-white mb-1">
-                SWP Calculator
-              </h3>
-              <p className="text-sm text-muted-foreground">Systematic Withdrawal Plan sustainability model.</p>
+        <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-8">
+          <div>
+            <div className="flex items-center justify-between gap-3 mb-7">
+              <h2 className="text-lg font-semibold text-stone-900 dark:text-white">SWP Calculator</h2>
+              <ShareButton
+                title="SWP Calculator"
+                summary={`Total Investment: ${formatCurrency(corpus)}\nWithdrawal/mo: ${formatCurrency(withdrawal)}\nReturn: ${rate}% p.a.\nPayout Horizon: ${durationDisplay}`}
+              />
             </div>
-            <ShareButton
-              title="SWP Illustration"
-              summary={`Corpus: ${formatCurrency(corpus)}\nMonthly Payout: ${formatCurrency(withdrawal)}\nAssumed Return: ${rate}% p.a.\nDuration: ${durationDisplay}`}
-            />
+
+            <div className="space-y-7">
+              <Slider
+                label="Total investment"
+                value={corpus}
+                onChange={setCorpus}
+                min={100000}
+                max={100000000}
+                step={100000}
+                prefix="₹"
+              />
+              <Slider
+                label="Withdrawal per month"
+                value={withdrawal}
+                onChange={setWithdrawal}
+                min={1000}
+                max={500000}
+                step={1000}
+                prefix="₹"
+              />
+              <Slider
+                label="Expected return rate (p.a)"
+                value={rate}
+                onChange={setRate}
+                min={0}
+                max={20}
+                step={0.5}
+                suffix="%"
+              />
+            </div>
           </div>
 
-          <div className="space-y-6">
-            <Slider label="Initial Investment Corpus" value={corpus} onChange={setCorpus} min={100000} max={100000000} step={100000} format={formatCurrency} />
-            <Slider label="Monthly Withdrawal" value={withdrawal} onChange={setWithdrawal} min={1000} max={500000} step={1000} format={formatCurrency} />
-            <Slider label="Assumed Annual Return (p.a.)" value={rate} onChange={setRate} min={0} max={20} step={0.5} format={(v) => `${v}%`} />
-          </div>
-
-          <div className="mt-8">
-            <a
-              href={SITE_CONFIG.whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-3 bg-gold text-stone-950 px-8 py-3.5 rounded-2xl font-bold hover:bg-gold-light transition-colors shadow-lg shadow-gold/15"
-            >
-              <span>Discuss Income Strategy</span>
-              <span>→</span>
-            </a>
+          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+            <SummaryRow label="Total investment" value={formatCurrency(corpus)} />
+            <SummaryRow label="Total withdrawal" value={formatCurrency(totalWithdrawn)} />
+            <SummaryRow label="Payout horizon" value={durationDisplay} />
+            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+              <SummaryRow label="Final value" value={formatCurrency(remainingBalance)} emphasized />
+            </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 md:p-10 bg-gold/5 flex flex-col items-center justify-between gap-8">
-          <div className="w-full space-y-4">
-            <ResultBox label="Payout Horizon" value={durationDisplay} highlight />
-            <div className="grid grid-cols-2 gap-4">
-              <ResultBox label="Total Withdrawn" value={formatCurrency(totalWithdrawn)} />
-              <ResultBox label="Ending Corpus" value={formatCurrency(remainingBalance)} />
-            </div>
-          </div>
-
-          <DonutSummary data={data} centerValue={formatCurrencyShort(remainingBalance)} centerLabel="Remaining" />
-
-          <div className="w-full p-5 bg-white/70 dark:bg-white/5 border border-gold/15 rounded-2xl text-xs text-muted-foreground leading-relaxed text-center">
-            {isSustainableIndefinitely
-              ? 'Initial monthly yield matches or exceeds your monthly payout at the assumed return.'
-              : reachedMaxHorizon
-                ? 'Corpus still remains after 50 years, though withdrawals exceed monthly yield.'
-                : `Estimated exhaustion after ${yearsActive} years and ${remainingMonthsActive} months.`}
-          </div>
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col items-center justify-between gap-6">
+          <DonutSummary
+            data={data}
+            centerValue={formatCurrencyShort(remainingBalance)}
+            centerLabel="Final value"
+          />
+          <PrimaryCta href={SITE_CONFIG.whatsappHref} label="DISCUSS STRATEGY" />
         </div>
       </div>
 
       <GrowthChart
         data={chartData}
         keys={['Balance', 'Withdrawn']}
-        colors={['#C9A84C', '#8A6F30']}
+        colors={[SERIES_SECONDARY, SERIES_PRIMARY]}
         title="SWP Corpus Sustainability"
         description="Remaining investment balance vs cumulative payouts up to a 50-year simulation cap."
       />
-    </motion.div>
+    </div>
   );
 };
 
@@ -555,62 +707,92 @@ const STPCalculator = () => {
   } = calculateSTP(lump, transfer, srcRate, tgtRate);
 
   const data = [
-    { name: 'Target Fund', value: targetFundFinal, color: '#C9A84C' },
-    { name: 'Source Remaining', value: sourceFundRemaining, color: '#8A6F30' },
+    { name: 'Source remaining', value: sourceFundRemaining, color: SERIES_PRIMARY },
+    { name: 'Target fund', value: targetFundFinal, color: SERIES_SECONDARY },
   ];
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12 }}
-      transition={{ duration: 0.25 }}
-      className="bg-surface-card border border-gold/15 rounded-[32px] overflow-hidden shadow-xl"
-    >
+    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
       <div className="grid grid-cols-1 lg:grid-cols-12">
-        <div className="lg:col-span-7 p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-gold/15">
-          <div className="flex flex-wrap justify-between items-start gap-4 mb-8">
-            <div>
-              <h3 className="font-serif text-2xl md:text-3xl font-bold text-stone-900 dark:text-white mb-1">
-                STP Calculator
-              </h3>
-              <p className="text-sm text-muted-foreground">Systematic Transfer Plan phased allocation model.</p>
+        <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-8">
+          <div>
+            <div className="flex items-center justify-between gap-3 mb-7">
+              <h2 className="text-lg font-semibold text-stone-900 dark:text-white">STP Calculator</h2>
+              <ShareButton
+                title="STP Calculator"
+                summary={`Initial Lumpsum: ${formatCurrency(lump)}\nMonthly Transfer: ${formatCurrency(transfer)}\nTarget Value: ${formatCurrency(targetFundFinal)}`}
+              />
             </div>
-            <ShareButton
-              title="STP Illustration"
-              summary={`Lumpsum: ${formatCurrency(lump)}\nMonthly Transfer: ${formatCurrency(transfer)}\nSource Rate: ${srcRate}% | Target Rate: ${tgtRate}%\nEnding Target Fund: ${formatCurrency(targetFundFinal)}`}
-            />
+
+            <div className="space-y-7">
+              <Slider
+                label="Initial lumpsum"
+                value={lump}
+                onChange={setLump}
+                min={50000}
+                max={100000000}
+                step={50000}
+                prefix="₹"
+              />
+              <Slider
+                label="Monthly transfer"
+                value={transfer}
+                onChange={setTransfer}
+                min={1000}
+                max={1000000}
+                step={1000}
+                prefix="₹"
+              />
+              <div className="grid sm:grid-cols-2 gap-6">
+                <Slider
+                  label="Source return (p.a)"
+                  value={srcRate}
+                  onChange={setSrcRate}
+                  min={0}
+                  max={12}
+                  step={0.5}
+                  suffix="%"
+                />
+                <Slider
+                  label="Target return (p.a)"
+                  value={tgtRate}
+                  onChange={setTgtRate}
+                  min={0}
+                  max={25}
+                  step={0.5}
+                  suffix="%"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-6">
-            <Slider label="Initial Lumpsum" value={lump} onChange={setLump} min={50000} max={100000000} step={50000} format={formatCurrency} />
-            <Slider label="Monthly Transfer" value={transfer} onChange={setTransfer} min={1000} max={1000000} step={1000} format={formatCurrency} />
-            <Slider label="Source Fund Return (p.a.)" value={srcRate} onChange={setSrcRate} min={0} max={12} step={0.5} format={(v) => `${v}%`} />
-            <Slider label="Target Fund Return (p.a.)" value={tgtRate} onChange={setTgtRate} min={0} max={25} step={0.5} format={(v) => `${v}%`} />
+          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+            <SummaryRow label="Transfer duration" value={`${yearsActive}y ${remainingMonthsActive}m`} />
+            <SummaryRow label="Source remaining" value={formatCurrency(sourceFundRemaining)} />
+            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+              <SummaryRow label="Target fund value" value={formatCurrency(targetFundFinal)} emphasized />
+            </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 md:p-10 bg-gold/5 flex flex-col items-center justify-between gap-8">
-          <div className="w-full space-y-4">
-            <ResultBox label="Target Fund Value" value={formatCurrency(targetFundFinal)} highlight />
-            <div className="grid grid-cols-2 gap-4">
-              <ResultBox label="Transfer Duration" value={`${yearsActive}y ${remainingMonthsActive}m`} />
-              <ResultBox label="Source Rem." value={formatCurrency(sourceFundRemaining)} />
-            </div>
-          </div>
-
-          <DonutSummary data={data} centerValue={formatCurrencyShort(targetFundFinal)} centerLabel="Target" />
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col items-center justify-between gap-6">
+          <DonutSummary
+            data={data}
+            centerValue={formatCurrencyShort(targetFundFinal)}
+            centerLabel="Target fund"
+          />
+          <PrimaryCta href={SITE_CONFIG.investNowUrl} label="START STP" />
         </div>
       </div>
 
       <GrowthChart
         data={chartData}
         keys={['Source Fund', 'Target Fund', 'Total Portfolio']}
-        colors={['#8A6F30', '#C9A84C', '#22C55E']}
+        colors={[SERIES_PRIMARY, SERIES_SECONDARY, SERIES_TERTIARY]}
         title="STP Phased Migration Curve"
-        description="Illustrative balance shift from source debt/liquid fund to target equity scheme."
+        description="Illustrative transfer from source debt/liquid fund to target equity scheme."
       />
-    </motion.div>
+    </div>
   );
 };
 
@@ -635,73 +817,126 @@ const RetirementCalculator = () => {
   } = calculateRetirement(currentAge, safeRetireAge, expenses, inflation, preReturn, postReturn, payoutYears);
 
   const data = [
-    { name: 'Invested', value: investedCapital, color: '#8A6F30' },
-    { name: 'Growth', value: Math.max(0, estimatedReturnGrowth), color: '#C9A84C' },
+    { name: 'Invested', value: investedCapital, color: SERIES_PRIMARY },
+    { name: 'Growth', value: Math.max(0, estimatedReturnGrowth), color: SERIES_SECONDARY },
   ];
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12 }}
-      transition={{ duration: 0.25 }}
-      className="bg-surface-card border border-gold/15 rounded-[32px] overflow-hidden shadow-xl"
-    >
+    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
       <div className="grid grid-cols-1 lg:grid-cols-12">
-        <div className="lg:col-span-7 p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-gold/15">
-          <div className="flex flex-wrap justify-between items-start gap-4 mb-8">
-            <div>
-              <h3 className="font-serif text-2xl md:text-3xl font-bold text-stone-900 dark:text-white mb-1">
-                Retirement Planner
-              </h3>
-              <p className="text-sm text-muted-foreground">Estimate inflation-adjusted retirement corpus &amp; monthly SIP.</p>
+        <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-8">
+          <div>
+            <div className="flex items-center justify-between gap-3 mb-7">
+              <h2 className="text-lg font-semibold text-stone-900 dark:text-white">Retirement Planner</h2>
+              <ShareButton
+                title="Retirement Plan"
+                summary={`Retire at Age ${safeRetireAge}\nMonthly Expense Today: ${formatCurrency(expenses)}\nCorpus Required: ${formatCurrency(corpusRequired)}\nMonthly SIP Needed: ${formatCurrency(monthlySavingsRequired)}`}
+              />
             </div>
-            <ShareButton
-              title="Retirement Plan Illustration"
-              summary={`Retire at Age ${safeRetireAge}\nMonthly Expense Today: ${formatCurrency(expenses)}\nCorpus Required: ${formatCurrency(corpusRequired)}\nMonthly SIP Needed: ${formatCurrency(monthlySavingsRequired)}`}
-            />
+
+            <div className="space-y-6">
+              <div className="grid sm:grid-cols-2 gap-6">
+                <Slider
+                  label="Current age"
+                  value={currentAge}
+                  onChange={(v) => {
+                    setCurrentAge(v);
+                    if (retireAge <= v) setRetireAge(v + 1);
+                  }}
+                  min={18}
+                  max={60}
+                  step={1}
+                  suffix="Yr"
+                />
+                <Slider
+                  label="Retirement age"
+                  value={safeRetireAge}
+                  onChange={setRetireAge}
+                  min={currentAge + 1}
+                  max={75}
+                  step={1}
+                  suffix="Yr"
+                />
+              </div>
+              <Slider
+                label="Monthly expenses today"
+                value={expenses}
+                onChange={setExpenses}
+                min={10000}
+                max={500000}
+                step={5000}
+                prefix="₹"
+              />
+              <div className="grid sm:grid-cols-2 gap-6">
+                <Slider
+                  label="Inflation rate (p.a)"
+                  value={inflation}
+                  onChange={setInflation}
+                  min={1}
+                  max={12}
+                  step={0.5}
+                  suffix="%"
+                />
+                <Slider
+                  label="Pre-retire return"
+                  value={preReturn}
+                  onChange={setPreReturn}
+                  min={4}
+                  max={20}
+                  step={0.5}
+                  suffix="%"
+                />
+              </div>
+              <div className="grid sm:grid-cols-2 gap-6">
+                <Slider
+                  label="Post-retire return"
+                  value={postReturn}
+                  onChange={setPostReturn}
+                  min={4}
+                  max={14}
+                  step={0.5}
+                  suffix="%"
+                />
+                <Slider
+                  label="Retirement duration"
+                  value={payoutYears}
+                  onChange={setPayoutYears}
+                  min={10}
+                  max={40}
+                  step={1}
+                  suffix="Yr"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-6">
-            <div className="grid sm:grid-cols-2 gap-6">
-              <Slider label="Current Age" value={currentAge} onChange={(v) => { setCurrentAge(v); if (retireAge <= v) setRetireAge(v + 1); }} min={18} max={60} step={1} format={(v) => `${v} yrs`} />
-              <Slider label="Retirement Age" value={safeRetireAge} onChange={setRetireAge} min={currentAge + 1} max={75} step={1} format={(v) => `${v} yrs`} />
-            </div>
-            <Slider label="Current Monthly Expenses" value={expenses} onChange={setExpenses} min={10000} max={500000} step={5000} format={formatCurrency} />
-            <div className="grid sm:grid-cols-2 gap-6">
-              <Slider label="Inflation Rate (p.a.)" value={inflation} onChange={setInflation} min={1} max={12} step={0.5} format={(v) => `${v}%`} />
-              <Slider label="Pre-Retire Return" value={preReturn} onChange={setPreReturn} min={4} max={20} step={0.5} format={(v) => `${v}%`} />
-            </div>
-            <div className="grid sm:grid-cols-2 gap-6">
-              <Slider label="Post-Retire Return" value={postReturn} onChange={setPostReturn} min={4} max={14} step={0.5} format={(v) => `${v}%`} />
-              <Slider label="Retirement Duration" value={payoutYears} onChange={setPayoutYears} min={10} max={40} step={1} format={(v) => `${v} yrs`} />
+          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+            <SummaryRow label={`Monthly expense at age ${safeRetireAge}`} value={formatCurrency(monthlyExpensesAtRetire)} />
+            <SummaryRow label="Monthly SIP needed" value={formatCurrency(monthlySavingsRequired)} />
+            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+              <SummaryRow label="Target retirement corpus" value={formatCurrency(corpusRequired)} emphasized />
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 md:p-10 bg-gold/5 flex flex-col items-center justify-between gap-8">
-          <div className="w-full space-y-4">
-            <ResultBox label="Target Retirement Corpus" value={formatCurrency(corpusRequired)} highlight />
-            <ResultBox label="Monthly SIP Needed" value={formatCurrency(monthlySavingsRequired)} />
-          </div>
-
-          <DonutSummary data={data} centerValue={formatCurrencyShort(corpusRequired)} centerLabel="Corpus" />
-
-          <div className="w-full p-5 bg-white/70 dark:bg-white/5 border border-gold/15 rounded-2xl text-xs text-muted-foreground leading-relaxed text-center">
-            At {inflation}% inflation, {formatCurrency(expenses)}/mo grows to{' '}
-            <span className="text-gold-dim dark:text-gold font-bold">{formatCurrency(monthlyExpensesAtRetire)}/mo</span> by age {safeRetireAge}.
-          </div>
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col items-center justify-between gap-6">
+          <DonutSummary
+            data={data}
+            centerValue={formatCurrencyShort(corpusRequired)}
+            centerLabel="Target corpus"
+          />
+          <PrimaryCta href={SITE_CONFIG.investNowUrl} label="PLAN RETIREMENT" />
         </div>
       </div>
 
       <GrowthChart
         data={chartData}
         keys={['Invested', 'Value']}
-        colors={['#8A6F30', '#C9A84C']}
+        colors={[SERIES_PRIMARY, SERIES_SECONDARY]}
         title="Pre-Retirement Accumulation Path"
         description="Illustrative corpus build-up toward retirement age."
       />
-    </motion.div>
+    </div>
   );
 };
 
@@ -710,74 +945,89 @@ const EMICalculator = () => {
   const [interestRate, setInterestRate] = useState(8.5);
   const [tenure, setTenure] = useState(20);
 
-  const { monthlyEMI, totalPayment, totalInterest, interestPercentage, chartData } = calculateEMI(
+  const { monthlyEMI, totalPayment, totalInterest, chartData } = calculateEMI(
     loanAmount,
     interestRate,
     tenure
   );
 
   const data = [
-    { name: 'Principal', value: loanAmount, color: '#8A6F30' },
-    { name: 'Interest', value: totalInterest, color: '#C9A84C' },
+    { name: 'Principal amount', value: loanAmount, color: SERIES_PRIMARY },
+    { name: 'Total interest', value: totalInterest, color: SERIES_SECONDARY },
   ];
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12 }}
-      transition={{ duration: 0.25 }}
-      className="bg-surface-card border border-gold/15 rounded-[32px] overflow-hidden shadow-xl"
-    >
+    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
       <div className="grid grid-cols-1 lg:grid-cols-12">
-        <div className="lg:col-span-7 p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-gold/15">
-          <div className="flex flex-wrap justify-between items-start gap-4 mb-8">
-            <div>
-              <h3 className="font-serif text-2xl md:text-3xl font-bold text-stone-900 dark:text-white mb-1">
-                Loan EMI Calculator
-              </h3>
-              <p className="text-sm text-muted-foreground">Amortization breakdown including 0% no-cost EMI support.</p>
+        <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-8">
+          <div>
+            <div className="flex items-center justify-between gap-3 mb-7">
+              <h2 className="text-lg font-semibold text-stone-900 dark:text-white">EMI Calculator</h2>
+              <ShareButton
+                title="Loan EMI Summary"
+                summary={`Loan Amount: ${formatCurrency(loanAmount)}\nInterest: ${interestRate}% p.a.\nTenure: ${tenure} yrs\nMonthly EMI: ${formatCurrency(monthlyEMI)}`}
+              />
             </div>
-            <ShareButton
-              title="Loan EMI Summary"
-              summary={`Loan: ${formatCurrency(loanAmount)}\nInterest: ${interestRate}% p.a.\nTenure: ${tenure} yrs\nMonthly EMI: ${formatCurrency(monthlyEMI)}`}
-            />
+
+            <div className="space-y-7">
+              <Slider
+                label="Loan amount"
+                value={loanAmount}
+                onChange={setLoanAmount}
+                min={50000}
+                max={50000000}
+                step={50000}
+                prefix="₹"
+              />
+              <Slider
+                label="Rate of interest (p.a)"
+                value={interestRate}
+                onChange={setInterestRate}
+                min={0}
+                max={24}
+                step={0.1}
+                suffix="%"
+              />
+              <Slider
+                label="Loan tenure"
+                value={tenure}
+                onChange={setTenure}
+                min={1}
+                max={30}
+                step={1}
+                suffix="Yr"
+              />
+            </div>
           </div>
 
-          <div className="space-y-6">
-            <Slider label="Loan Principal" value={loanAmount} onChange={setLoanAmount} min={50000} max={50000000} step={50000} format={formatCurrency} />
-            <Slider label="Interest Rate (p.a.)" value={interestRate} onChange={setInterestRate} min={0} max={24} step={0.1} format={(v) => `${v}%`} />
-            <Slider label="Loan Tenure" value={tenure} onChange={setTenure} min={1} max={30} step={1} format={(v) => `${v} yrs`} />
+          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+            <SummaryRow label="Monthly EMI" value={formatCurrency(monthlyEMI)} emphasized />
+            <SummaryRow label="Principal amount" value={formatCurrency(loanAmount)} />
+            <SummaryRow label="Total interest" value={formatCurrency(totalInterest)} />
+            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+              <SummaryRow label="Total amount" value={formatCurrency(totalPayment)} />
+            </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 md:p-10 bg-gold/5 flex flex-col items-center justify-between gap-8">
-          <div className="w-full space-y-4">
-            <ResultBox label="Monthly EMI" value={formatCurrency(monthlyEMI)} highlight />
-            <div className="grid grid-cols-2 gap-4">
-              <ResultBox label="Total Interest" value={formatCurrency(totalInterest)} />
-              <ResultBox label="Total Outflow" value={formatCurrency(totalPayment)} />
-            </div>
-          </div>
-
-          <DonutSummary data={data} centerValue={formatCurrencyShort(totalPayment)} centerLabel="Total" />
-
-          <div className="w-full p-5 bg-white/70 dark:bg-white/5 border border-gold/15 rounded-2xl text-xs text-muted-foreground leading-relaxed text-center">
-            Interest comprises{' '}
-            <span className="text-gold-dim dark:text-gold font-bold tabular-nums">{interestPercentage.toFixed(1)}%</span>{' '}
-            of total repayment.
-          </div>
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col items-center justify-between gap-6">
+          <DonutSummary
+            data={data}
+            centerValue={formatCurrencyShort(totalPayment)}
+            centerLabel="Total payable"
+          />
+          <PrimaryCta href={SITE_CONFIG.whatsappHref} label="ENQUIRE FOR LOANS" />
         </div>
       </div>
 
       <GrowthChart
         data={chartData}
         keys={['Principal Paid', 'Balance']}
-        colors={['#C9A84C', '#8A6F30']}
+        colors={[SERIES_SECONDARY, SERIES_PRIMARY]}
         title="Loan Amortization Balance"
         description="Principal repaid vs remaining balance across your loan tenure."
       />
-    </motion.div>
+    </div>
   );
 };
 
@@ -787,68 +1037,101 @@ const GoalCalculator = () => {
   const [returns, setReturns] = useState(12);
   const [inflationRate, setInflationRate] = useState(6);
 
-  const { adjustedTargetAmount, monthlySavingsNeeded, totalSavingsInvested, estimatedGrowthReturns, chartData } =
-    calculateGoal(target, years, returns, inflationRate);
+  const {
+    adjustedTargetAmount,
+    monthlySavingsNeeded,
+    totalSavingsInvested,
+    estimatedGrowthReturns,
+    chartData,
+  } = calculateGoal(target, years, returns, inflationRate);
 
   const data = [
-    { name: 'Invested', value: totalSavingsInvested, color: '#8A6F30' },
-    { name: 'Growth', value: Math.max(0, estimatedGrowthReturns), color: '#C9A84C' },
+    { name: 'Total invested', value: totalSavingsInvested, color: SERIES_PRIMARY },
+    { name: 'Est. returns', value: Math.max(0, estimatedGrowthReturns), color: SERIES_SECONDARY },
   ];
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12 }}
-      transition={{ duration: 0.25 }}
-      className="bg-surface-card border border-gold/15 rounded-[32px] overflow-hidden shadow-xl"
-    >
+    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
       <div className="grid grid-cols-1 lg:grid-cols-12">
-        <div className="lg:col-span-7 p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-gold/15">
-          <div className="flex flex-wrap justify-between items-start gap-4 mb-8">
-            <div>
-              <h3 className="font-serif text-2xl md:text-3xl font-bold text-stone-900 dark:text-white mb-1">
-                Goal SIP Planner
-              </h3>
-              <p className="text-sm text-muted-foreground">Reverse-calculate monthly SIP with optional inflation adjustment.</p>
+        <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-8">
+          <div>
+            <div className="flex items-center justify-between gap-3 mb-7">
+              <h2 className="text-lg font-semibold text-stone-900 dark:text-white">Goal SIP Calculator</h2>
+              <ShareButton
+                title="Goal Plan Summary"
+                summary={`Goal Cost Today: ${formatCurrency(target)}\nInflation-Adjusted Target: ${formatCurrency(adjustedTargetAmount)}\nMonthly SIP Needed: ${formatCurrency(monthlySavingsNeeded)}`}
+              />
             </div>
-            <ShareButton
-              title="Goal Plan Illustration"
-              summary={`Today's Goal Cost: ${formatCurrency(target)}\nInflation-Adjusted Goal: ${formatCurrency(adjustedTargetAmount)}\nMonthly SIP Needed: ${formatCurrency(monthlySavingsNeeded)}`}
-            />
+
+            <div className="space-y-7">
+              <Slider
+                label="Goal cost (today's value)"
+                value={target}
+                onChange={setTarget}
+                min={100000}
+                max={100000000}
+                step={100000}
+                prefix="₹"
+              />
+              <Slider
+                label="Time period"
+                value={years}
+                onChange={setYears}
+                min={1}
+                max={35}
+                step={1}
+                suffix="Yr"
+              />
+              <div className="grid sm:grid-cols-2 gap-6">
+                <Slider
+                  label="Expected return (p.a)"
+                  value={returns}
+                  onChange={setReturns}
+                  min={0}
+                  max={25}
+                  step={0.5}
+                  suffix="%"
+                />
+                <Slider
+                  label="Goal inflation (p.a)"
+                  value={inflationRate}
+                  onChange={setInflationRate}
+                  min={0}
+                  max={12}
+                  step={0.5}
+                  suffix="%"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-6">
-            <Slider label="Goal Cost (Today's Value)" value={target} onChange={setTarget} min={100000} max={100000000} step={100000} format={formatCurrency} />
-            <Slider label="Years to Goal" value={years} onChange={setYears} min={1} max={35} step={1} format={(v) => `${v} yrs`} />
-            <div className="grid sm:grid-cols-2 gap-6">
-              <Slider label="Assumed Return (p.a.)" value={returns} onChange={setReturns} min={0} max={25} step={0.5} format={(v) => `${v}%`} />
-              <Slider label="Goal Inflation (p.a.)" value={inflationRate} onChange={setInflationRate} min={0} max={12} step={0.5} format={(v) => `${v}%`} />
+          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+            <SummaryRow label="Adjusted target amount" value={formatCurrency(adjustedTargetAmount)} />
+            <SummaryRow label="Total principal invested" value={formatCurrency(totalSavingsInvested)} />
+            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+              <SummaryRow label="Monthly SIP needed" value={formatCurrency(monthlySavingsNeeded)} emphasized />
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 md:p-10 bg-gold/5 flex flex-col items-center justify-between gap-8">
-          <div className="w-full space-y-4">
-            <ResultBox label="Monthly SIP Needed" value={formatCurrency(monthlySavingsNeeded)} highlight />
-            <div className="grid grid-cols-2 gap-4">
-              <ResultBox label="Adjusted Target" value={formatCurrency(adjustedTargetAmount)} />
-              <ResultBox label="Total Principal" value={formatCurrency(totalSavingsInvested)} />
-            </div>
-          </div>
-
-          <DonutSummary data={data} centerValue={formatCurrencyShort(adjustedTargetAmount)} centerLabel="Target" />
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col items-center justify-between gap-6">
+          <DonutSummary
+            data={data}
+            centerValue={formatCurrencyShort(adjustedTargetAmount)}
+            centerLabel="Adjusted goal"
+          />
+          <PrimaryCta href={SITE_CONFIG.investNowUrl} label="START GOAL SIP" />
         </div>
       </div>
 
       <GrowthChart
         data={chartData}
         keys={['Invested', 'Value']}
-        colors={['#8A6F30', '#C9A84C']}
+        colors={[SERIES_PRIMARY, SERIES_SECONDARY]}
         title="Goal Milestone Curve"
         description="Illustrative trajectory toward your inflation-adjusted milestone."
       />
-    </motion.div>
+    </div>
   );
 };
 
@@ -872,73 +1155,123 @@ const EPFCalculator = () => {
   );
 
   const data = [
-    { name: 'Contributions', value: totalContributions, color: '#8A6F30' },
-    { name: 'Interest', value: Math.max(0, totalInterestEarned), color: '#C9A84C' },
+    { name: 'Contributions', value: totalContributions, color: SERIES_PRIMARY },
+    { name: 'Interest earned', value: Math.max(0, totalInterestEarned), color: SERIES_SECONDARY },
   ];
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12 }}
-      transition={{ duration: 0.25 }}
-      className="bg-surface-card border border-gold/15 rounded-[32px] overflow-hidden shadow-xl"
-    >
+    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
       <div className="grid grid-cols-1 lg:grid-cols-12">
-        <div className="lg:col-span-7 p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-gold/15">
-          <div className="flex flex-wrap justify-between items-start gap-4 mb-8">
-            <div>
-              <h3 className="font-serif text-2xl md:text-3xl font-bold text-stone-900 dark:text-white mb-1">
-                EPF / PF Corpus Calculator
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                Project Employees&apos; Provident Fund accumulation with annual increment &amp; EPFO interest compounding.
-              </p>
+        <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-8">
+          <div>
+            <div className="flex items-center justify-between gap-3 mb-7">
+              <h2 className="text-lg font-semibold text-stone-900 dark:text-white">EPF / PF Calculator</h2>
+              <ShareButton
+                title="EPF Corpus Summary"
+                summary={`Monthly Basic + DA: ${formatCurrency(basicSalary)}\nService Horizon: ${years} yrs\nInterest Rate: ${rate}% p.a.\nProjected Corpus: ${formatCurrency(finalCorpus)}`}
+              />
             </div>
-            <ShareButton
-              title="EPF Corpus Illustration"
-              summary={`Monthly Basic + DA: ${formatCurrency(basicSalary)}\nService Horizon: ${years} yrs\nEPF Rate: ${rate}% p.a.\nProjected Corpus: ${formatCurrency(finalCorpus)}`}
-            />
+
+            <div className="space-y-6">
+              <div className="grid sm:grid-cols-2 gap-6">
+                <Slider
+                  label="Monthly basic + DA"
+                  value={basicSalary}
+                  onChange={setBasicSalary}
+                  min={10000}
+                  max={300000}
+                  step={2500}
+                  prefix="₹"
+                />
+                <Slider
+                  label="Existing EPF balance"
+                  value={existingBalance}
+                  onChange={setExistingBalance}
+                  min={0}
+                  max={5000000}
+                  step={25000}
+                  prefix="₹"
+                />
+              </div>
+              <div className="grid sm:grid-cols-2 gap-6">
+                <Slider
+                  label="Years to retirement"
+                  value={years}
+                  onChange={setYears}
+                  min={1}
+                  max={40}
+                  step={1}
+                  suffix="Yr"
+                />
+                <Slider
+                  label="EPF interest rate (p.a)"
+                  value={rate}
+                  onChange={setRate}
+                  min={6}
+                  max={10}
+                  step={0.05}
+                  suffix="%"
+                />
+              </div>
+              <div className="grid sm:grid-cols-3 gap-5">
+                <Slider
+                  label="Employee share"
+                  value={employeePct}
+                  onChange={setEmployeePct}
+                  min={10}
+                  max={25}
+                  step={0.5}
+                  suffix="%"
+                />
+                <Slider
+                  label="Employer share"
+                  value={employerEpfPct}
+                  onChange={setEmployerEpfPct}
+                  min={0}
+                  max={12}
+                  step={0.01}
+                  suffix="%"
+                />
+                <Slider
+                  label="Salary growth"
+                  value={salaryGrowth}
+                  onChange={setSalaryGrowth}
+                  min={0}
+                  max={15}
+                  step={0.5}
+                  suffix="%"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-6">
-            <div className="grid sm:grid-cols-2 gap-6">
-              <Slider label="Monthly Basic + DA" value={basicSalary} onChange={setBasicSalary} min={10000} max={300000} step={2500} format={formatCurrency} />
-              <Slider label="Existing EPF Balance" value={existingBalance} onChange={setExistingBalance} min={0} max={5000000} step={25000} format={formatCurrency} />
-            </div>
-            <div className="grid sm:grid-cols-2 gap-6">
-              <Slider label="Years to Retirement" value={years} onChange={setYears} min={1} max={40} step={1} format={(v) => `${v} yrs`} />
-              <Slider label="EPF Interest Rate (p.a.)" value={rate} onChange={setRate} min={6} max={10} step={0.05} format={(v) => `${v}%`} />
-            </div>
-            <div className="grid sm:grid-cols-3 gap-5">
-              <Slider label="Employee Share" value={employeePct} onChange={setEmployeePct} min={10} max={25} step={0.5} format={(v) => `${v}%`} />
-              <Slider label="Employer EPF Share" value={employerEpfPct} onChange={setEmployerEpfPct} min={0} max={12} step={0.01} format={(v) => `${v}%`} />
-              <Slider label="Annual Salary Growth" value={salaryGrowth} onChange={setSalaryGrowth} min={0} max={15} step={0.5} format={(v) => `${v}%`} />
+          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+            <SummaryRow label="Total contributions" value={formatCurrency(totalContributions)} />
+            <SummaryRow label="Total interest earned" value={formatCurrency(totalInterestEarned)} />
+            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+              <SummaryRow label="Projected EPF corpus" value={formatCurrency(finalCorpus)} emphasized />
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 md:p-10 bg-gold/5 flex flex-col items-center justify-between gap-8">
-          <div className="w-full space-y-4">
-            <ResultBox label="Projected EPF Corpus" value={formatCurrency(finalCorpus)} highlight />
-            <div className="grid grid-cols-2 gap-4">
-              <ResultBox label="Total Contributions" value={formatCurrency(totalContributions)} />
-              <ResultBox label="Interest Earned" value={formatCurrency(totalInterestEarned)} />
-            </div>
-          </div>
-
-          <DonutSummary data={data} centerValue={formatCurrencyShort(finalCorpus)} centerLabel="EPF Corpus" />
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col items-center justify-between gap-6">
+          <DonutSummary
+            data={data}
+            centerValue={formatCurrencyShort(finalCorpus)}
+            centerLabel="EPF corpus"
+          />
+          <PrimaryCta href={SITE_CONFIG.whatsappHref} label="EPFO ASSISTANCE" />
         </div>
       </div>
 
       <GrowthChart
         data={chartData}
         keys={['Contributions', 'Total Corpus']}
-        colors={['#8A6F30', '#C9A84C']}
+        colors={[SERIES_PRIMARY, SERIES_SECONDARY]}
         title="EPF Compounding Schedule"
-        description="Illustrative accumulation across employee, employer EPF share, and annual EPFO interest credits."
+        description="Illustrative accumulation across employee, employer share, and annual EPFO interest credits."
       />
-    </motion.div>
+    </div>
   );
 };
 
@@ -965,264 +1298,142 @@ const TaxCalculator = () => {
         : 'Both regimes yield equal tax';
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12 }}
-      transition={{ duration: 0.25 }}
-      className="bg-surface-card border border-gold/15 rounded-[32px] overflow-hidden shadow-xl"
-    >
+    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
       <div className="grid grid-cols-1 lg:grid-cols-12">
-        <div className="lg:col-span-7 p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-gold/15">
-          <div className="flex flex-wrap justify-between items-start gap-4 mb-6">
-            <div>
-              <h3 className="font-serif text-2xl md:text-3xl font-bold text-stone-900 dark:text-white mb-1">
-                Income Tax Regime Estimator
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                Compare New vs. Old Tax Regime (FY 2025-26 slabs, resident &lt; 60 yrs, incl. 4% cess).
-              </p>
-            </div>
-            <ShareButton
-              title="Income Tax Comparison"
-              summary={`Gross Income: ${formatCurrency(grossIncome)}\nNew Regime Tax: ${formatCurrency(result.newRegime.totalTax)}\nOld Regime Tax: ${formatCurrency(result.oldRegime.totalTax)}\n${recommendationLabel}`}
-            />
-          </div>
-
-          <div className="mb-6 flex items-center justify-between p-3.5 rounded-2xl bg-surface-elevated border border-gold/15">
-            <div>
-              <div className="text-xs font-bold text-stone-900 dark:text-white">Taxpayer Category</div>
-              <div className="text-[11px] text-muted-foreground">
-                Applies ₹75,000 (New) / ₹50,000 (Old) salaried standard deduction
+        <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-8">
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-7">
+              <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-1 rounded-lg">
+                {[
+                  { label: 'Salaried', value: true },
+                  { label: 'Self-Employed', value: false },
+                ].map((opt) => (
+                  <button
+                    key={opt.label}
+                    type="button"
+                    onClick={() => setIsSalaried(opt.value)}
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      isSalaried === opt.value
+                        ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
+                        : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
               </div>
+              <ShareButton
+                title="Income Tax Comparison"
+                summary={`Gross Income: ${formatCurrency(grossIncome)}\nNew Regime Tax: ${formatCurrency(result.newRegime.totalTax)}\nOld Regime Tax: ${formatCurrency(result.oldRegime.totalTax)}\n${recommendationLabel}`}
+              />
             </div>
-            <div className="flex gap-1.5 bg-gold/10 p-1 rounded-xl border border-gold/20">
-              {[
-                { label: 'Salaried', value: true },
-                { label: 'Self-Employed', value: false },
-              ].map((opt) => (
-                <button
-                  key={opt.label}
-                  type="button"
-                  onClick={() => setIsSalaried(opt.value)}
-                  className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider cursor-pointer transition-colors ${
-                    isSalaried === opt.value
-                      ? 'bg-gold text-stone-950'
-                      : 'text-muted-foreground hover:text-gold-dim dark:hover:text-gold'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
+
+            <div className="space-y-6">
+              <Slider
+                label="Gross annual income"
+                value={grossIncome}
+                onChange={setGrossIncome}
+                min={300000}
+                max={5000000}
+                step={25000}
+                prefix="₹"
+              />
+              <div className="grid sm:grid-cols-2 gap-6">
+                <Slider
+                  label="Section 80C (ELSS / PF)"
+                  value={section80C}
+                  onChange={setSection80C}
+                  min={0}
+                  max={150000}
+                  step={5000}
+                  prefix="₹"
+                />
+                <Slider
+                  label="Section 80D (Health)"
+                  value={section80D}
+                  onChange={setSection80D}
+                  min={0}
+                  max={100000}
+                  step={5000}
+                  prefix="₹"
+                />
+              </div>
+              <Slider
+                label="Other deductions (HRA / NPS / 24b)"
+                value={otherDeductions}
+                onChange={setOtherDeductions}
+                min={0}
+                max={600000}
+                step={10000}
+                prefix="₹"
+              />
             </div>
           </div>
 
-          <div className="space-y-6">
-            <Slider label="Gross Annual Income" value={grossIncome} onChange={setGrossIncome} min={300000} max={5000000} step={25000} format={formatCurrency} />
-            <div className="grid sm:grid-cols-2 gap-6">
-              <Slider label="Section 80C (ELSS / PF / PPF)" value={section80C} onChange={setSection80C} min={0} max={150000} step={5000} format={formatCurrency} />
-              <Slider label="Section 80D (Health Cover)" value={section80D} onChange={setSection80D} min={0} max={100000} step={5000} format={formatCurrency} />
+          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+            <SummaryRow label="New Regime Tax (incl. 4% cess)" value={formatCurrency(result.newRegime.totalTax)} />
+            <SummaryRow label="Old Regime Tax (incl. 4% cess)" value={formatCurrency(result.oldRegime.totalTax)} />
+            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+              <SummaryRow label="Comparison summary" value={recommendationLabel} emphasized />
             </div>
-            <Slider
-              label="Other Old-Regime Deductions (HRA / NPS 80CCD / 24b)"
-              value={otherDeductions}
-              onChange={setOtherDeductions}
-              min={0}
-              max={600000}
-              step={10000}
-              format={formatCurrency}
-            />
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 md:p-10 bg-gold/5 flex flex-col justify-between gap-6">
-          <div className="w-full space-y-4">
-            <ResultBox label="Optimal Regime Summary" value={recommendationLabel} highlight />
-            <div className="grid grid-cols-2 gap-4">
-              <ResultBox label="New Regime Tax" value={formatCurrency(result.newRegime.totalTax)} />
-              <ResultBox label="Old Regime Tax" value={formatCurrency(result.oldRegime.totalTax)} />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <ResultBox label="New Taxable Income" value={formatCurrency(result.newRegime.taxableIncome)} />
-              <ResultBox label="Old Taxable Income" value={formatCurrency(result.oldRegime.taxableIncome)} />
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col justify-between gap-6">
+          <div>
+            <h3 className="text-base font-semibold text-stone-900 dark:text-white mb-1">
+              FY 2025-26 Breakdown
+            </h3>
+            <p className="text-xs text-stone-500 dark:text-stone-400 mb-6">
+              Includes {isSalaried ? '₹75,000 (New) / ₹50,000 (Old) standard deduction' : 'self-employed rules'} for resident &lt; 60 yrs.
+            </p>
+
+            <div className="divide-y divide-stone-100 dark:divide-zinc-800 text-sm">
+              <SummaryRow label="New taxable income" value={formatCurrency(result.newRegime.taxableIncome)} />
+              <SummaryRow label="Old taxable income" value={formatCurrency(result.oldRegime.taxableIncome)} />
+              <SummaryRow
+                label="New effective rate"
+                value={`${result.newRegime.effectiveRate.toFixed(1)}%`}
+              />
+              <SummaryRow
+                label="Old effective rate"
+                value={`${result.oldRegime.effectiveRate.toFixed(1)}%`}
+              />
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-surface-card border border-gold/15 text-xs text-muted-foreground space-y-1.5">
-            <div className="flex justify-between">
-              <span>New Regime Effective Rate:</span>
-              <strong className="font-mono text-stone-900 dark:text-white">
-                {result.newRegime.effectiveRate.toFixed(1)}%
-              </strong>
-            </div>
-            <div className="flex justify-between">
-              <span>Old Regime Effective Rate:</span>
-              <strong className="font-mono text-stone-900 dark:text-white">
-                {result.oldRegime.effectiveRate.toFixed(1)}%
-              </strong>
-            </div>
-          </div>
+          <PrimaryCta href={SITE_CONFIG.whatsappHref} label="TAX & ITR CONSULTATION" />
         </div>
       </div>
 
-      <div className="border-t border-gold/15 p-6 md:p-10 bg-surface-elevated/60">
-        <div className="mb-6">
-          <h4 className="font-serif text-xl font-bold text-stone-900 dark:text-white mb-1">
+      <div className="border-t border-stone-200 dark:border-zinc-800 p-6 sm:p-8 bg-stone-50/50 dark:bg-[#111317]">
+        <div className="mb-5">
+          <h3 className="text-base font-semibold text-stone-900 dark:text-white">
             Old vs. New Regime Comparison
-          </h4>
-          <p className="text-xs text-muted-foreground">
-            Side-by-side comparison of taxable income, estimated tax liability (incl. 4% cess), and net take-home.
+          </h3>
+          <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+            Side-by-side comparison of taxable income, estimated tax liability, and net take-home.
           </p>
         </div>
-        <div className="h-72 w-full select-none">
+        <div className="h-64 w-full select-none">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={result.chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(138, 111, 48, 0.14)" vertical={false} />
-              <XAxis dataKey="name" stroke="#88857c" fontSize={11} tickLine={false} axisLine={false} dy={8} />
-              <YAxis stroke="#88857c" fontSize={10} tickLine={false} axisLine={false} tickFormatter={(v) => formatCurrencyShort(v)} />
+            <BarChart data={result.chartData} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.2)" vertical={false} />
+              <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} dy={6} />
+              <YAxis
+                stroke="#94a3b8"
+                fontSize={11}
+                tickLine={false}
+                axisLine={false}
+                tickFormatter={(v) => formatCurrencyShort(v)}
+              />
               <RechartsTooltip content={<CustomTooltip />} />
-              <Bar dataKey="New Regime" fill="#C9A84C" radius={[6, 6, 0, 0]} />
-              <Bar dataKey="Old Regime" fill="#8A6F30" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="New Regime" fill={SERIES_SECONDARY} radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Old Regime" fill={SERIES_PRIMARY} radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
-    </motion.div>
-  );
-};
-
-const DonutSummary = ({
-  data,
-  centerValue,
-  centerLabel,
-}: {
-  data: Array<{ name: string; value: number; color: string }>;
-  centerValue: string;
-  centerLabel: string;
-}) => (
-  <div className="w-full flex flex-col items-center justify-center">
-    <div className="w-full h-[220px] relative">
-      <ResponsiveContainer width="100%" height="100%">
-        <PieChart>
-          <Pie data={data} innerRadius="65%" outerRadius="85%" paddingAngle={6} dataKey="value" stroke="none" cx="50%" cy="50%">
-            {data.map((entry, index) => (
-              <Cell key={`cell-${index}`} fill={entry.color} />
-            ))}
-          </Pie>
-        </PieChart>
-      </ResponsiveContainer>
-      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-        <div className="text-xl font-serif font-bold tabular-nums text-stone-900 dark:text-white">{centerValue}</div>
-        <div className="text-[10px] uppercase tracking-widest text-gold-dim dark:text-gold font-bold">{centerLabel}</div>
-      </div>
-    </div>
-    <div className="flex justify-center gap-6 mt-2">
-      {data.map((d) => (
-        <div key={d.name} className="flex items-center gap-2">
-          <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: d.color }} />
-          <span className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">{d.name}</span>
-        </div>
-      ))}
-    </div>
-  </div>
-);
-
-const Slider = ({
-  label,
-  value,
-  onChange,
-  min,
-  max,
-  step,
-  format,
-}: {
-  label: string;
-  value: number;
-  onChange: (v: number) => void;
-  min: number;
-  max: number;
-  step: number;
-  format: (v: number) => string;
-}) => {
-  const id = useId();
-  const [inputValue, setInputValue] = useState<string>(value.toString());
-
-  React.useEffect(() => {
-    const parsed = parseFloat(inputValue);
-    if (inputValue !== '' && parsed !== value) {
-      setInputValue(value.toString());
-    }
-  }, [value]);
-
-  return (
-    <div className="group">
-      <div className="flex items-center justify-between gap-3 mb-2.5">
-        <label htmlFor={id} className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-          {label}
-        </label>
-        <div className="flex items-center gap-2.5">
-          <input
-            id={id}
-            type="number"
-            min={min}
-            max={max}
-            step={step}
-            value={inputValue}
-            onChange={(e) => {
-              const raw = e.target.value;
-              setInputValue(raw);
-              const parsed = parseFloat(raw);
-              if (!Number.isNaN(parsed)) onChange(parsed);
-            }}
-            onBlur={() => {
-              const parsed = parseFloat(inputValue);
-              const safe = Number.isNaN(parsed) ? min : Math.max(min, Math.min(max, parsed));
-              setInputValue(safe.toString());
-              onChange(safe);
-            }}
-            className="w-28 bg-surface-elevated border border-gold/25 rounded-xl px-3 py-1.5 text-right text-sm font-mono font-bold tabular-nums text-stone-900 dark:text-gold focus:outline-none focus:border-gold"
-          />
-          <span className="text-xs font-mono font-semibold tabular-nums text-muted-foreground w-20 text-right hidden sm:inline">
-            {format(value)}
-          </span>
-        </div>
-      </div>
-
-      <input
-        type="range"
-        aria-label={`${label} slider`}
-        min={min}
-        max={max}
-        step={step}
-        value={Math.max(min, Math.min(max, value))}
-        onChange={(e) => {
-          const val = parseFloat(e.target.value);
-          setInputValue(val.toString());
-          onChange(val);
-        }}
-        className="w-full h-1.5 bg-gold/20 rounded-full appearance-none cursor-pointer accent-gold"
-      />
-      <div className="flex justify-between text-[10px] font-medium text-muted-foreground/70 mt-1.5">
-        <span>{format(min)}</span>
-        <span>{format(max)}</span>
-      </div>
     </div>
   );
 };
-
-const ResultBox = ({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) => (
-  <div
-    className={`p-5 rounded-2xl border transition-colors flex flex-col items-center justify-center text-center ${
-      highlight
-        ? 'bg-gold text-stone-950 border-transparent shadow-lg shadow-gold/20'
-        : 'bg-surface-card border-gold/20 shadow-xs'
-    }`}
-  >
-    <div className={`text-[10px] font-bold uppercase tracking-widest mb-1.5 ${highlight ? 'text-stone-900/75' : 'text-muted-foreground'}`}>
-      {label}
-    </div>
-    <div className={`text-lg md:text-2xl font-serif font-black tabular-nums ${highlight ? 'text-stone-950' : 'text-stone-900 dark:text-white'}`}>
-      {value}
-    </div>
-  </div>
-);

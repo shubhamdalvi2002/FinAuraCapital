@@ -133,16 +133,18 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
   );
 };
 
-const VerticalPill = ({
-  slug,
-  number,
-  label,
-  onClick,
-}: {
+interface VerticalPillProps {
   slug: ServiceVerticalSlug;
   number: string;
   label: string;
   onClick: (e: React.MouseEvent<HTMLAnchorElement>) => void;
+}
+
+const VerticalPill: React.FC<VerticalPillProps> = ({
+  slug,
+  number,
+  label,
+  onClick,
 }) => (
   <a
     href={`#services/${slug}`}

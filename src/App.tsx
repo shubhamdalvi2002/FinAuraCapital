@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
-import { PlatformOverview } from './components/PlatformOverview';
 import { Services } from './components/Services';
 import { Calculators } from './components/Calculators';
 import { About } from './components/About';
 import { Contact } from './components/Contact';
+import { Legal } from './components/Legal';
 import { Footer } from './components/Footer';
 import { WhatsAppButton } from './components/WhatsAppButton';
 import { FinAuraAssistant } from './components/FinAuraAssistant';
@@ -13,7 +13,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ServiceVerticalSlug, getVerticalBySlug } from './data/servicesData';
 import { CalcType } from './lib/calculatorMath';
 
-export type ActivePage = 'home' | 'services' | 'calculators' | 'about' | 'contact';
+export type ActivePage = 'home' | 'services' | 'calculators' | 'about' | 'contact' | 'legal';
 
 export interface NavigateOptions {
   serviceSlug?: ServiceVerticalSlug;
@@ -61,6 +61,7 @@ const parseRoute = (hash: string, pathname: string): RouteState => {
     const service = params.get('service') || undefined;
     return { page: 'contact', contactService: service };
   }
+  if (root === 'legal') return { page: 'legal' };
 
   return { page: 'home' };
 };
@@ -114,7 +115,6 @@ export default function App() {
               transition={{ duration: 0.3 }}
             >
               <Hero onNavigate={navigateTo} />
-              <PlatformOverview onNavigate={navigateTo} />
             </motion.div>
           )}
 
@@ -167,6 +167,19 @@ export default function App() {
               className="pt-16 pb-8"
             >
               <Contact preselectedService={route.contactService} />
+            </motion.div>
+          )}
+
+          {currentPage === 'legal' && (
+            <motion.div
+              key="legal"
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -15 }}
+              transition={{ duration: 0.3 }}
+              className="pt-16 pb-8"
+            >
+              <Legal />
             </motion.div>
           )}
         </AnimatePresence>

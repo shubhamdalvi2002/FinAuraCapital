@@ -38,6 +38,12 @@ export const Footer: React.FC = () => {
                 Contact
               </a>
               <a
+                href="#legal"
+                className="text-muted-foreground text-xs font-semibold uppercase tracking-wider hover:text-gold-dim dark:hover:text-gold transition-colors"
+              >
+                Legal &amp; Disclosures
+              </a>
+              <a
                 href={SITE_CONFIG.investNowUrl}
                 target="_blank"
                 rel="noopener noreferrer"
