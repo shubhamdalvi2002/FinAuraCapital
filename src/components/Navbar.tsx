@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Menu, X, Sun, Moon } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import { motion, AnimatePresence } from 'motion/react';
@@ -24,12 +25,12 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage }) => {
     };
   }, []);
 
-  const navLinks = [
-    { name: 'Home', href: '#home', id: 'home' },
-    { name: 'Services', href: '#services', id: 'services' },
-    { name: 'Calculators', href: '#calculators', id: 'calculators' },
-    { name: 'About', href: '#about', id: 'about' },
-    { name: 'Contact', href: '#contact', id: 'contact' },
+  const navLinks: Array<{ name: string; to: string; id: ActivePage }> = [
+    { name: 'Home', to: '/', id: 'home' },
+    { name: 'Services', to: '/services', id: 'services' },
+    { name: 'Calculators', to: '/calculators', id: 'calculators' },
+    { name: 'About', to: '/about', id: 'about' },
+    { name: 'Contact', to: '/contact', id: 'contact' },
   ];
 
   return (
@@ -39,9 +40,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage }) => {
           scrolled ? 'py-3 bg-[rgb(var(--background))]/95' : 'py-5 bg-[rgb(var(--background))]/85'
         }`}
       >
-        <a href="#home" className="flex items-center gap-1 hover:opacity-90 transition-opacity">
+        <Link to="/" className="flex items-center gap-1 hover:opacity-90 transition-opacity">
           <FinauraLogo variant="horizontal" />
-        </a>
+        </Link>
 
         <ul className="hidden md:flex items-center gap-6 lg:gap-8">
           {navLinks.map((link) => {
@@ -49,8 +50,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage }) => {
 
             return (
               <li key={link.name} className="relative py-1">
-                <a
-                  href={link.href}
+                <Link
+                  to={link.to}
                   className={`text-[13px] font-semibold uppercase tracking-wider transition-colors duration-300 relative ${
                     isActive
                       ? 'text-gold-dim dark:text-gold'
@@ -65,7 +66,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage }) => {
                       transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                     />
                   )}
-                </a>
+                </Link>
               </li>
             );
           })}
@@ -114,9 +115,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage }) => {
               const isActive = currentPage === link.id;
 
               return (
-                <a
+                <Link
                   key={link.name}
-                  href={link.href}
+                  to={link.to}
                   onClick={() => setMobileOpen(false)}
                   className={`font-serif text-2xl font-bold transition-colors duration-300 ${
                     isActive
@@ -125,7 +126,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage }) => {
                   }`}
                 >
                   {link.name}
-                </a>
+                </Link>
               );
             })}
             <div className="flex flex-col gap-3 mt-4 w-64">

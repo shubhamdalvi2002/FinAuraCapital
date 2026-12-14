@@ -1,26 +1,41 @@
-import React, { useEffect, useId, useState } from 'react';
-import {
-  PieChart,
-  Pie,
-  Cell,
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  LineChart,
-  Line,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip as RechartsTooltip,
-} from 'recharts';
+import React, { Suspense, useEffect, useId, useState } from 'react';
 import { formatCurrency, formatCurrencyShort } from '../lib/utils';
-import { Share2, Check, Info } from 'lucide-react';
+import { Share2, Check, Info, FileText, Download } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
+import { SIPSummarySheetModal } from './SIPSummarySheetModal';
+import { SWPSummarySheetModal } from './SWPSummarySheetModal';
+import { LumpsumSummarySheetModal } from './LumpsumSummarySheetModal';
+import { ELSSSummarySheetModal } from './ELSSSummarySheetModal';
+import { BulkExportModal } from './BulkExportModal';
+import {
+  CalculatorPlansState,
+  DEFAULT_CALCULATOR_PLANS_STATE,
+} from '../lib/bulkPdfExport';
+import { downloadSipSummaryPdf } from '../lib/sipPdfExport';
+import { downloadSwpSummaryPdf } from '../lib/swpPdfExport';
+import { downloadLumpsumSummaryPdf } from '../lib/lumpsumPdfExport';
+import { downloadElssSummaryPdf } from '../lib/elssPdfExport';
+import type {
+  GrowthChartProps,
+  DonutSummaryProps,
+  TaxComparisonChartProps,
+} from './CalculatorCharts';
+
+const LazyGrowthChart = React.lazy(() =>
+  import('./CalculatorCharts').then((m) => ({ default: m.GrowthChart }))
+);
+const LazyDonutSummary = React.lazy(() =>
+  import('./CalculatorCharts').then((m) => ({ default: m.DonutSummary }))
+);
+const LazyTaxComparisonChart = React.lazy(() =>
+  import('./CalculatorCharts').then((m) => ({ default: m.TaxComparisonChart }))
+);
 import {
   CalcType,
   calculateSIP,
+  calculateLumpsum,
+  calculateELSS,
+  SECTION_80C_LIMIT,
   calculateSWP,
   calculateSTP,
   calculateRetirement,
@@ -28,11 +43,13 @@ import {
   calculateGoal,
   calculateEPF,
   calculateIncomeTax,
-  SIPTiming,
+  calculateIncomeTaxBracketComparison,
 } from '../lib/calculatorMath';
 
 const CALC_TABS: Array<{ id: CalcType; label: string }> = [
   { id: 'sip', label: 'SIP' },
+  { id: 'lumpsum', label: 'Lumpsum' },
+  { id: 'elss', label: 'ELSS' },
   { id: 'swp', label: 'SWP' },
   { id: 'stp', label: 'STP' },
   { id: 'retirement', label: 'Retirement' },
@@ -41,6 +58,8 @@ const CALC_TABS: Array<{ id: CalcType; label: string }> = [
   { id: 'epf', label: 'EPF / PF' },
   { id: 'tax', label: 'Income Tax' },
 ];
+
+const CALC_TAB_ORDER: CalcType[] = CALC_TABS.map((t) => t.id);
 
 const SERIES_PRIMARY = '#5367FF';
 const SERIES_SECONDARY = '#00B386';
@@ -51,23 +70,54 @@ interface CalculatorsProps {
 }
 
 export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
-  const [activeTab, setActiveTab] = useState<CalcType>(initialTab ?? 'sip');
+  const startTab: CalcType = initialTab ?? 'sip';
+  const [activeTab, setActiveTab] = useState<CalcType>(startTab);
+  const [visitedTabs, setVisitedTabs] = useState<CalcType[]>([startTab]);
+  const [plans, setPlans] = useState<CalculatorPlansState>(DEFAULT_CALCULATOR_PLANS_STATE);
+  const [showBulkModal, setShowBulkModal] = useState(false);
+
+  const selectTab = (tab: CalcType) => {
+    setActiveTab(tab);
+    setVisitedTabs((prev) => (prev.includes(tab) ? prev : [...prev, tab]));
+  };
+
+  const updatePlan = <K extends keyof CalculatorPlansState>(
+    key: K,
+    patch: Partial<CalculatorPlansState[K]>
+  ) => {
+    setPlans((prev) => ({
+      ...prev,
+      [key]: { ...prev[key], ...patch },
+    }));
+  };
 
   useEffect(() => {
     if (initialTab) {
       setActiveTab(initialTab);
+      setVisitedTabs((prev) => (prev.includes(initialTab) ? prev : [...prev, initialTab]));
     }
   }, [initialTab]);
 
   return (
     <section id="calculators" className="py-16 px-4 sm:px-6 max-w-5xl mx-auto">
-      <div className="mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 dark:text-white mb-2">
-          Financial Calculators
-        </h1>
-        <p className="text-sm text-stone-600 dark:text-stone-400 max-w-2xl">
-          Simple, interactive planning calculators for SIP, SWP, STP, Retirement, Loan EMI, Goals, EPF, and Income Tax.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 dark:text-white mb-2">
+            Financial Calculators
+          </h1>
+          <p className="text-sm text-stone-600 dark:text-stone-400 max-w-2xl">
+            Simple, interactive planning calculators for SIP, Lumpsum, ELSS (Tax Saver), SWP, STP, Retirement, Loan EMI, Goals, EPF, and Income Tax.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowBulkModal(true)}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/35 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <Download size={14} />
+          <span>Bulk PDF Report</span>
+        </button>
       </div>
 
       {/* Minimal Underline Tabs */}
@@ -85,7 +135,7 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => selectTab(tab.id)}
                 className={`pb-3 text-sm font-semibold whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
                   isActive
                     ? 'border-[#00B386] text-[#00B386]'
@@ -99,14 +149,66 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
         </div>
       </div>
 
-      {activeTab === 'sip' && <SIPCalculator key="sip" />}
-      {activeTab === 'swp' && <SWPCalculator key="swp" />}
-      {activeTab === 'stp' && <STPCalculator key="stp" />}
-      {activeTab === 'retirement' && <RetirementCalculator key="retirement" />}
-      {activeTab === 'emi' && <EMICalculator key="emi" />}
-      {activeTab === 'goal' && <GoalCalculator key="goal" />}
-      {activeTab === 'epf' && <EPFCalculator key="epf" />}
-      {activeTab === 'tax' && <TaxCalculator key="tax" />}
+      {activeTab === 'sip' && (
+        <SIPCalculator
+          state={plans.sip}
+          onChange={(patch) => updatePlan('sip', patch)}
+        />
+      )}
+      {activeTab === 'lumpsum' && (
+        <LumpsumCalculator
+          state={plans.lumpsum}
+          onChange={(patch) => updatePlan('lumpsum', patch)}
+        />
+      )}
+      {activeTab === 'elss' && (
+        <ELSSCalculator
+          state={plans.elss}
+          onChange={(patch) => updatePlan('elss', patch)}
+        />
+      )}
+      {activeTab === 'swp' && (
+        <SWPCalculator
+          state={plans.swp}
+          onChange={(patch) => updatePlan('swp', patch)}
+        />
+      )}
+      {activeTab === 'stp' && (
+        <STPCalculator
+          state={plans.stp}
+          onChange={(patch) => updatePlan('stp', patch)}
+        />
+      )}
+      {activeTab === 'retirement' && (
+        <RetirementCalculator
+          state={plans.retirement}
+          onChange={(patch) => updatePlan('retirement', patch)}
+        />
+      )}
+      {activeTab === 'emi' && (
+        <EMICalculator
+          state={plans.emi}
+          onChange={(patch) => updatePlan('emi', patch)}
+        />
+      )}
+      {activeTab === 'goal' && (
+        <GoalCalculator
+          state={plans.goal}
+          onChange={(patch) => updatePlan('goal', patch)}
+        />
+      )}
+      {activeTab === 'epf' && (
+        <EPFCalculator
+          state={plans.epf}
+          onChange={(patch) => updatePlan('epf', patch)}
+        />
+      )}
+      {activeTab === 'tax' && (
+        <TaxCalculator
+          state={plans.tax}
+          onChange={(patch) => updatePlan('tax', patch)}
+        />
+      )}
 
       <div className="mt-6 flex items-start gap-2.5 text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
         <Info className="w-4 h-4 text-[#00B386] shrink-0 mt-0.5" />
@@ -115,6 +217,14 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
           Outputs are mathematical estimates based on your inputs and do not guarantee future mutual fund or market returns. Mutual Fund investments are subject to market risks.
         </p>
       </div>
+
+      <BulkExportModal
+        isOpen={showBulkModal}
+        onClose={() => setShowBulkModal(false)}
+        plans={plans}
+        visitedTabs={visitedTabs}
+        tabOrder={CALC_TAB_ORDER}
+      />
     </section>
   );
 };
@@ -123,7 +233,7 @@ const ShareButton = ({ title, summary }: { title: string; summary: string }) => 
   const [copied, setCopied] = useState(false);
 
   const handleShare = async () => {
-    const text = `FinAura Capital — ${title}\n\n${summary}\n\n${SITE_CONFIG.siteUrl}/#calculators`;
+    const text = `FinAura Capital — ${title}\n\n${summary}\n\n${SITE_CONFIG.siteUrl}/calculators`;
     try {
       if (navigator.share) {
         await navigator.share({ title: `FinAura Capital — ${title}`, text });
@@ -149,161 +259,28 @@ const ShareButton = ({ title, summary }: { title: string; summary: string }) => 
   );
 };
 
-const CustomTooltip = ({
-  active,
-  payload,
-  label,
-}: {
-  active?: boolean;
-  payload?: Array<{ name: string; value: number; stroke?: string; color?: string }>;
-  label?: string;
-}) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="bg-white dark:bg-[#181A20] border border-stone-200 dark:border-zinc-700 p-3 rounded-lg shadow-lg text-xs">
-        <p className="font-semibold text-stone-900 dark:text-white mb-1.5">{label}</p>
-        <div className="space-y-1">
-          {payload.map((p) => (
-            <div key={p.name} className="flex items-center justify-between gap-5">
-              <span className="text-stone-600 dark:text-stone-400">{p.name}</span>
-              <span className="font-semibold tabular-nums text-stone-900 dark:text-white">
-                {formatCurrency(p.value)}
-              </span>
-            </div>
-          ))}
-        </div>
+const ChartLoadingBlock = ({ heightClass = 'h-64' }: { heightClass?: string }) => (
+  <div
+    aria-hidden="true"
+    className={`w-full ${heightClass} rounded-xl bg-stone-100/80 dark:bg-zinc-800/40 animate-pulse flex items-center justify-center`}
+  >
+    <span className="text-xs font-medium text-stone-500 dark:text-stone-400">
+      Loading chart...
+    </span>
+  </div>
+);
+
+const GrowthChart: React.FC<GrowthChartProps> = (props) => (
+  <Suspense
+    fallback={
+      <div className="border-t border-stone-200 dark:border-zinc-800 p-6 sm:p-8 bg-stone-50/50 dark:bg-[#111317]">
+        <ChartLoadingBlock heightClass="h-64" />
       </div>
-    );
-  }
-  return null;
-};
-
-const GrowthChart = ({
-  data,
-  keys,
-  colors,
-  title,
-  description,
-}: {
-  data: Array<Record<string, string | number>>;
-  keys: string[];
-  colors: string[];
-  title: string;
-  description?: string;
-}) => {
-  const [chartType, setChartType] = useState<'area' | 'line'>('area');
-
-  return (
-    <div className="border-t border-stone-200 dark:border-zinc-800 p-6 sm:p-8 bg-stone-50/50 dark:bg-[#111317]">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
-        <div>
-          <h3 className="text-base font-semibold text-stone-900 dark:text-white">{title}</h3>
-          {description && <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">{description}</p>}
-        </div>
-        <div className="inline-flex bg-stone-200/70 dark:bg-zinc-800 p-0.5 rounded-lg self-start sm:self-center">
-          {(['area', 'line'] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setChartType(t)}
-              className={`px-3 py-1 rounded-md text-xs font-medium capitalize transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                chartType === t
-                  ? 'bg-white dark:bg-zinc-700 text-stone-900 dark:text-white shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
-              }`}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="h-64 w-full select-none">
-        <ResponsiveContainer width="100%" height="100%">
-          {chartType === 'area' ? (
-            <AreaChart data={data} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
-              <defs>
-                {keys.map((key, i) => (
-                  <linearGradient
-                    id={`groww-grad-${key.replace(/\s+/g, '-')}`}
-                    key={key}
-                    x1="0"
-                    y1="0"
-                    x2="0"
-                    y2="1"
-                  >
-                    <stop offset="5%" stopColor={colors[i] || SERIES_SECONDARY} stopOpacity={0.22} />
-                    <stop offset="95%" stopColor={colors[i] || SERIES_SECONDARY} stopOpacity={0.0} />
-                  </linearGradient>
-                ))}
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.2)" vertical={false} />
-              <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} dy={6} />
-              <YAxis
-                stroke="#94a3b8"
-                fontSize={11}
-                tickLine={false}
-                axisLine={false}
-                tickFormatter={(v) => formatCurrencyShort(v)}
-              />
-              <RechartsTooltip content={<CustomTooltip />} />
-              {keys.map((key, i) => (
-                <Area
-                  key={key}
-                  type="monotone"
-                  dataKey={key}
-                  stroke={colors[i] || SERIES_SECONDARY}
-                  strokeWidth={2}
-                  fillOpacity={1}
-                  fill={`url(#groww-grad-${key.replace(/\s+/g, '-')})`}
-                />
-              ))}
-            </AreaChart>
-          ) : (
-            <LineChart data={data} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.2)" vertical={false} />
-              <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} dy={6} />
-              <YAxis
-                stroke="#94a3b8"
-                fontSize={11}
-                tickLine={false}
-                axisLine={false}
-                tickFormatter={(v) => formatCurrencyShort(v)}
-              />
-              <RechartsTooltip content={<CustomTooltip />} />
-              {keys.map((key, i) => (
-                <Line
-                  key={key}
-                  type="monotone"
-                  dataKey={key}
-                  stroke={colors[i] || SERIES_SECONDARY}
-                  strokeWidth={2}
-                  dot={{ r: 2.5 }}
-                  activeDot={{ r: 4.5 }}
-                />
-              ))}
-            </LineChart>
-          )}
-        </ResponsiveContainer>
-      </div>
-
-      <div className="flex flex-wrap gap-5 justify-center mt-4">
-        {keys.map((key, i) => (
-          <div key={key} className="flex items-center gap-2 text-xs text-stone-600 dark:text-stone-400">
-            <span className={`w-3 h-1.5 rounded-full ${legendBgClass(colors[i])}`} />
-            <span>{key}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-};
-
-function legendBgClass(hex?: string): string {
-  if (hex === SERIES_PRIMARY) return 'bg-[#5367FF]';
-  if (hex === SERIES_TERTIARY) return 'bg-amber-500';
-  return 'bg-[#00B386]';
-}
+    }
+  >
+    <LazyGrowthChart {...props} />
+  </Suspense>
+);
 
 const SummaryRow = ({
   label,
@@ -336,49 +313,22 @@ const SummaryRow = ({
   </div>
 );
 
-const DonutSummary = ({
-  data,
-  centerValue,
-  centerLabel,
-}: {
-  data: Array<{ name: string; value: number; color: string }>;
-  centerValue: string;
-  centerLabel: string;
-}) => (
-  <div className="w-full flex flex-col items-center">
-    <div className="flex flex-wrap justify-center gap-5 mb-3">
-      {data.map((d) => (
-        <div key={d.name} className="flex items-center gap-2 text-xs text-stone-600 dark:text-stone-300">
-          <span className={`w-3 h-2 rounded-xs ${legendBgClass(d.color)}`} />
-          <span>{d.name}</span>
-        </div>
-      ))}
-    </div>
-    <div className="w-full h-[220px] relative">
-      <ResponsiveContainer width="100%" height="100%">
-        <PieChart>
-          <Pie
-            data={data}
-            innerRadius="64%"
-            outerRadius="88%"
-            paddingAngle={2}
-            dataKey="value"
-            stroke="none"
-            cx="50%"
-            cy="50%"
-          >
-            {data.map((entry, index) => (
-              <Cell key={`cell-${index}`} fill={entry.color} />
-            ))}
-          </Pie>
-        </PieChart>
-      </ResponsiveContainer>
-      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-        <div className="text-lg font-bold tabular-nums text-stone-900 dark:text-white">{centerValue}</div>
-        <div className="text-[11px] text-stone-500 dark:text-stone-400">{centerLabel}</div>
+const DonutSummary: React.FC<DonutSummaryProps> = (props) => (
+  <Suspense fallback={<ChartLoadingBlock heightClass="h-[252px]" />}>
+    <LazyDonutSummary {...props} />
+  </Suspense>
+);
+
+const TaxComparisonChart: React.FC<TaxComparisonChartProps> = (props) => (
+  <Suspense
+    fallback={
+      <div className="border-t border-stone-200 dark:border-zinc-800 p-6 sm:p-8 bg-stone-50/50 dark:bg-[#111317]">
+        <ChartLoadingBlock heightClass="h-64" />
       </div>
-    </div>
-  </div>
+    }
+  >
+    <LazyTaxComparisonChart {...props} />
+  </Suspense>
 );
 
 const Slider = ({
@@ -480,23 +430,84 @@ const PrimaryCta = ({ href, label }: { href: string; label: string }) => (
   </a>
 );
 
-const SIPCalculator = () => {
-  const [amount, setAmount] = useState(10000);
-  const [rate, setRate] = useState(12);
-  const [years, setYears] = useState(10);
-  const [timing, setTiming] = useState<SIPTiming>('beginning');
+const SIPCalculator = ({
+  state,
+  onChange,
+}: {
+  state: CalculatorPlansState['sip'];
+  onChange: (patch: Partial<CalculatorPlansState['sip']>) => void;
+}) => {
+  const { amount, rate, years, timing, stepUpEnabled, stepUpType, stepUpPct, stepUpAmount } = state;
+  const [chartType, setChartType] = useState<'area' | 'line'>('area');
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [pdfDownloading, setPdfDownloading] = useState(false);
+  const [pdfSaved, setPdfSaved] = useState(false);
 
-  const { futureValue: fv, totalInvested: invested, estimatedReturns: returns, chartData } = calculateSIP(
-    amount,
-    rate,
+  const activeStepUpValue = stepUpEnabled
+    ? stepUpType === 'percentage'
+      ? stepUpPct
+      : stepUpAmount
+    : 0;
+
+  const {
+    futureValue: fv,
+    totalInvested: invested,
+    estimatedReturns: returns,
+    finalMonthlySip,
+    chartData,
+    schedule,
+  } = calculateSIP(amount, rate, years, timing, activeStepUpValue, stepUpType);
+
+  const sipExportPayload = {
+    monthlyAmount: amount,
+    annualRate: rate,
     years,
-    timing
-  );
+    timing,
+    stepUpEnabled,
+    stepUpType,
+    stepUpPct,
+    stepUpAmount,
+    totalInvested: invested,
+    estimatedReturns: returns,
+    futureValue: fv,
+    finalMonthlySip,
+    chartType,
+    chartData,
+    schedule,
+  };
+
+  const handleDirectPdfDownload = async () => {
+    if (pdfDownloading) return;
+    setPdfDownloading(true);
+    try {
+      await downloadSipSummaryPdf(sipExportPayload);
+      setPdfSaved(true);
+      setTimeout(() => setPdfSaved(false), 2000);
+    } finally {
+      setPdfDownloading(false);
+    }
+  };
 
   const data = [
     { name: 'Invested amount', value: invested, color: SERIES_PRIMARY },
     { name: 'Est. returns', value: Math.max(0, returns), color: SERIES_SECONDARY },
   ];
+
+  const stepUpSummaryLine = stepUpEnabled
+    ? stepUpType === 'percentage'
+      ? `Annual Step-Up: ${stepUpPct}% (Final SIP: ${formatCurrency(finalMonthlySip)}/mo)`
+      : `Annual Top-Up: +${formatCurrency(stepUpAmount)}/yr (Final SIP: ${formatCurrency(finalMonthlySip)}/mo)`
+    : null;
+
+  const shareSummary = [
+    `Monthly SIP: ${formatCurrency(amount)}`,
+    stepUpSummaryLine,
+    `Expected Return: ${rate}% p.a.`,
+    `Time Period: ${years} yrs`,
+    `Total Value: ${formatCurrency(fv)}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
 
   return (
     <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
@@ -507,7 +518,7 @@ const SIPCalculator = () => {
               <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-1 rounded-lg">
                 <button
                   type="button"
-                  onClick={() => setTiming('beginning')}
+                  onClick={() => onChange({ timing: 'beginning' })}
                   className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     timing === 'beginning'
                       ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
@@ -518,7 +529,7 @@ const SIPCalculator = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setTiming('end')}
+                  onClick={() => onChange({ timing: 'end' })}
                   className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     timing === 'end'
                       ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
@@ -528,17 +539,35 @@ const SIPCalculator = () => {
                   End of Month
                 </button>
               </div>
-              <ShareButton
-                title="SIP Calculator"
-                summary={`Monthly SIP: ${formatCurrency(amount)}\nExpected Return: ${rate}% p.a.\nTime Period: ${years} yrs\nTotal Value: ${formatCurrency(fv)}`}
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={pdfDownloading}
+                  onClick={handleDirectPdfDownload}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {pdfSaved ? <Check size={13} /> : <Download size={13} />}
+                  <span>
+                    {pdfDownloading ? 'Generating...' : pdfSaved ? 'PDF Saved' : 'Download PDF'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowExportModal(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <FileText size={13} />
+                  <span>Summary Sheet</span>
+                </button>
+                <ShareButton title="SIP Calculator" summary={shareSummary} />
+              </div>
             </div>
 
             <div className="space-y-7">
               <Slider
                 label="Monthly investment"
                 value={amount}
-                onChange={setAmount}
+                onChange={(v) => onChange({ amount: v })}
                 min={500}
                 max={200000}
                 step={500}
@@ -547,7 +576,7 @@ const SIPCalculator = () => {
               <Slider
                 label="Expected return rate (p.a)"
                 value={rate}
-                onChange={setRate}
+                onChange={(v) => onChange({ rate: v })}
                 min={1}
                 max={25}
                 step={0.5}
@@ -556,7 +585,263 @@ const SIPCalculator = () => {
               <Slider
                 label="Time period"
                 value={years}
-                onChange={setYears}
+                onChange={(v) => onChange({ years: v })}
+                min={1}
+                max={40}
+                step={1}
+                suffix="Yr"
+              />
+
+              <div className="pt-4 border-t border-stone-100 dark:border-zinc-800">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <label
+                      htmlFor="sip-step-up-toggle"
+                      className="text-sm font-medium text-stone-700 dark:text-stone-300 cursor-pointer"
+                    >
+                      Annual step-up / top-up
+                    </label>
+                    <p className="text-xs text-stone-500 dark:text-stone-400">
+                      Increase your monthly SIP by a % or custom amount every year
+                    </p>
+                  </div>
+                  <button
+                    id="sip-step-up-toggle"
+                    type="button"
+                    role="switch"
+                    aria-checked={stepUpEnabled}
+                    onClick={() => onChange({ stepUpEnabled: !stepUpEnabled })}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00B386] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#14161A] ${
+                      stepUpEnabled ? 'bg-[#00B386]' : 'bg-stone-200 dark:bg-zinc-700'
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        stepUpEnabled ? 'translate-x-6' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {stepUpEnabled && (
+                  <div className="mt-5 pt-4 border-t border-stone-100 dark:border-zinc-800/80 space-y-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <span className="text-xs font-medium text-stone-600 dark:text-stone-400">
+                        Step-up method
+                      </span>
+                      <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-1 rounded-lg">
+                        <button
+                          type="button"
+                          onClick={() => onChange({ stepUpType: 'percentage' })}
+                          className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                            stepUpType === 'percentage'
+                              ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
+                              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                          }`}
+                        >
+                          Percentage (%)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onChange({ stepUpType: 'amount' })}
+                          className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                            stepUpType === 'amount'
+                              ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
+                              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                          }`}
+                        >
+                          Custom Amount (₹)
+                        </button>
+                      </div>
+                    </div>
+
+                    {stepUpType === 'percentage' ? (
+                      <Slider
+                        label="Annual step-up rate"
+                        value={stepUpPct}
+                        onChange={(v) => onChange({ stepUpPct: v })}
+                        min={1}
+                        max={50}
+                        step={1}
+                        suffix="%"
+                      />
+                    ) : (
+                      <Slider
+                        label="Annual top-up amount"
+                        value={stepUpAmount}
+                        onChange={(v) => onChange({ stepUpAmount: v })}
+                        min={0}
+                        max={200000}
+                        step={500}
+                        prefix="₹"
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+            <SummaryRow label="Invested amount" value={formatCurrency(invested)} />
+            <SummaryRow label="Est. returns" value={formatCurrency(returns)} />
+            {stepUpEnabled && (
+              <SummaryRow
+                label={`Final monthly SIP (Yr ${years})`}
+                value={formatCurrency(finalMonthlySip)}
+              />
+            )}
+            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+              <SummaryRow label="Total value" value={formatCurrency(fv)} emphasized />
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col items-center justify-between gap-6">
+          <DonutSummary data={data} centerValue={formatCurrencyShort(fv)} centerLabel="Total value" />
+          <PrimaryCta href={SITE_CONFIG.investNowUrl} label="INVEST NOW" />
+        </div>
+      </div>
+
+      <GrowthChart
+        data={chartData}
+        keys={['Invested', 'Value']}
+        colors={[SERIES_PRIMARY, SERIES_SECONDARY]}
+        chartType={chartType}
+        onChartTypeChange={setChartType}
+        title={
+          stepUpEnabled
+            ? stepUpType === 'percentage'
+              ? `SIP Growth Trajectory (${stepUpPct}% Annual Step-Up)`
+              : `SIP Growth Trajectory (+${formatCurrency(stepUpAmount)}/yr Top-Up)`
+            : 'SIP Growth Trajectory'
+        }
+        description="Cumulative invested amount vs projected portfolio value over time."
+      />
+
+      <SIPSummarySheetModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+        payload={sipExportPayload}
+      />
+    </div>
+  );
+};
+
+const LumpsumCalculator = ({
+  state,
+  onChange,
+}: {
+  state: CalculatorPlansState['lumpsum'];
+  onChange: (patch: Partial<CalculatorPlansState['lumpsum']>) => void;
+}) => {
+  const { principal, rate, years } = state;
+  const [chartType, setChartType] = useState<'area' | 'line'>('area');
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [pdfDownloading, setPdfDownloading] = useState(false);
+  const [pdfSaved, setPdfSaved] = useState(false);
+
+  const {
+    futureValue: fv,
+    totalInvested: invested,
+    estimatedReturns: returns,
+    chartData,
+    schedule,
+  } = calculateLumpsum(principal, rate, years);
+
+  const data = [
+    { name: 'Invested amount', value: invested, color: SERIES_PRIMARY },
+    { name: 'Est. returns', value: Math.max(0, returns), color: SERIES_SECONDARY },
+  ];
+
+  const lumpsumExportPayload = {
+    principal,
+    annualRate: rate,
+    years,
+    totalInvested: invested,
+    estimatedReturns: returns,
+    futureValue: fv,
+    chartType,
+    chartData,
+    schedule,
+  };
+
+  const handleDirectPdfDownload = async () => {
+    if (pdfDownloading) return;
+    setPdfDownloading(true);
+    try {
+      await downloadLumpsumSummaryPdf(lumpsumExportPayload);
+      setPdfSaved(true);
+      setTimeout(() => setPdfSaved(false), 2000);
+    } finally {
+      setPdfDownloading(false);
+    }
+  };
+
+  const lumpsumShareSummary = [
+    `Lumpsum Investment: ${formatCurrency(principal)}`,
+    `Expected Return: ${rate}% p.a.`,
+    `Time Period: ${years} yrs`,
+    `Est. Returns: ${formatCurrency(returns)}`,
+    `Total Value: ${formatCurrency(fv)}`,
+  ].join('\n');
+
+  return (
+    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+      <div className="grid grid-cols-1 lg:grid-cols-12">
+        <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-8">
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-7">
+              <h2 className="text-lg font-semibold text-stone-900 dark:text-white">
+                Lumpsum Calculator
+              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={pdfDownloading}
+                  onClick={handleDirectPdfDownload}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {pdfSaved ? <Check size={13} /> : <Download size={13} />}
+                  <span>
+                    {pdfDownloading ? 'Generating...' : pdfSaved ? 'PDF Saved' : 'Download PDF'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowExportModal(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <FileText size={13} />
+                  <span>Summary Sheet</span>
+                </button>
+                <ShareButton title="Lumpsum Calculator" summary={lumpsumShareSummary} />
+              </div>
+            </div>
+
+            <div className="space-y-7">
+              <Slider
+                label="Total investment"
+                value={principal}
+                onChange={(v) => onChange({ principal: v })}
+                min={5000}
+                max={50000000}
+                step={5000}
+                prefix="₹"
+              />
+              <Slider
+                label="Expected return rate (p.a)"
+                value={rate}
+                onChange={(v) => onChange({ rate: v })}
+                min={1}
+                max={25}
+                step={0.5}
+                suffix="%"
+              />
+              <Slider
+                label="Time period"
+                value={years}
+                onChange={(v) => onChange({ years: v })}
                 min={1}
                 max={40}
                 step={1}
@@ -584,26 +869,338 @@ const SIPCalculator = () => {
         data={chartData}
         keys={['Invested', 'Value']}
         colors={[SERIES_PRIMARY, SERIES_SECONDARY]}
-        title="SIP Growth Trajectory"
-        description="Cumulative invested amount vs projected portfolio value over time."
+        chartType={chartType}
+        onChartTypeChange={setChartType}
+        title="Lumpsum Growth Trajectory"
+        description="Initial capital vs projected compounded value over your investment horizon."
+      />
+
+      <LumpsumSummarySheetModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+        payload={lumpsumExportPayload}
       />
     </div>
   );
 };
 
-const SWPCalculator = () => {
-  const [corpus, setCorpus] = useState(2000000);
-  const [withdrawal, setWithdrawal] = useState(15000);
-  const [rate, setRate] = useState(8);
+const ELSS_TAX_SLABS = [
+  { label: '5% Slab', value: 5 },
+  { label: '20% Slab', value: 20 },
+  { label: '30% Slab', value: 30 },
+];
+
+const ELSSCalculator = ({
+  state,
+  onChange,
+}: {
+  state: CalculatorPlansState['elss'];
+  onChange: (patch: Partial<CalculatorPlansState['elss']>) => void;
+}) => {
+  const { mode, sipAmount, lumpsumAmount, rate, years, taxSlab, existing80C } = state;
+  const [chartType, setChartType] = useState<'area' | 'line'>('area');
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [pdfDownloading, setPdfDownloading] = useState(false);
+  const [pdfSaved, setPdfSaved] = useState(false);
+
+  const activeAmount = mode === 'sip' ? sipAmount : lumpsumAmount;
+
+  const {
+    eligible80CAmount,
+    remaining80CHeadroom,
+    effectiveTaxRateWithCess,
+    annualTaxSaved,
+    totalTaxSaved,
+    totalInvested,
+    estimatedReturns,
+    futureValue,
+    effectiveNetInvested,
+    totalValueWithTaxSavings,
+    lockInYears,
+    chartData,
+    schedule,
+  } = calculateELSS(activeAmount, rate, years, mode, taxSlab, existing80C);
+
+  const data = [
+    { name: 'Net outlay', value: effectiveNetInvested, color: SERIES_PRIMARY },
+    { name: '80C tax saved', value: Math.max(0, totalTaxSaved), color: SERIES_TERTIARY },
+    { name: 'Est. returns', value: Math.max(0, estimatedReturns), color: SERIES_SECONDARY },
+  ];
+
+  const elssExportPayload = {
+    mode,
+    investmentAmount: activeAmount,
+    annualRate: rate,
+    years,
+    taxSlab,
+    effectiveTaxRateWithCess,
+    existing80C,
+    eligible80CAmount,
+    remaining80CHeadroom,
+    annualTaxSaved,
+    totalTaxSaved,
+    totalInvested,
+    estimatedReturns,
+    futureValue,
+    effectiveNetInvested,
+    totalValueWithTaxSavings,
+    lockInYears,
+    chartType,
+    chartData,
+    schedule,
+  };
+
+  const handleDirectPdfDownload = async () => {
+    if (pdfDownloading) return;
+    setPdfDownloading(true);
+    try {
+      await downloadElssSummaryPdf(elssExportPayload);
+      setPdfSaved(true);
+      setTimeout(() => setPdfSaved(false), 2000);
+    } finally {
+      setPdfDownloading(false);
+    }
+  };
+
+  const elssShareSummary = [
+    `Investment Mode: ${mode === 'sip' ? `Monthly SIP (${formatCurrency(sipAmount)}/mo)` : `Lump Sum (${formatCurrency(lumpsumAmount)})`}`,
+    `Expected Return: ${rate}% p.a.`,
+    `Time Horizon: ${years} yrs (${lockInYears}-yr lock-in)`,
+    `Old Regime Slab: ${taxSlab}% (${effectiveTaxRateWithCess.toFixed(1)}% incl. cess)`,
+    `Section 80C Tax Saved: ${formatCurrency(totalTaxSaved)}`,
+    `Net Effective Outlay: ${formatCurrency(effectiveNetInvested)}`,
+    `Projected ELSS Corpus: ${formatCurrency(futureValue)}`,
+  ].join('\n');
+
+  return (
+    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+      <div className="grid grid-cols-1 lg:grid-cols-12">
+        <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-8">
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-7">
+              <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-1 rounded-lg">
+                <button
+                  type="button"
+                  onClick={() => onChange({ mode: 'sip' })}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    mode === 'sip'
+                      ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
+                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                  }`}
+                >
+                  Monthly SIP
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChange({ mode: 'lumpsum' })}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    mode === 'lumpsum'
+                      ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
+                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                  }`}
+                >
+                  Lump Sum
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={pdfDownloading}
+                  onClick={handleDirectPdfDownload}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {pdfSaved ? <Check size={13} /> : <Download size={13} />}
+                  <span>
+                    {pdfDownloading ? 'Generating...' : pdfSaved ? 'PDF Saved' : 'Download PDF'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowExportModal(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <FileText size={13} />
+                  <span>Summary Sheet</span>
+                </button>
+                <ShareButton title="ELSS Tax-Saver Calculator" summary={elssShareSummary} />
+              </div>
+            </div>
+
+            <div className="space-y-6">
+              {mode === 'sip' ? (
+                <Slider
+                  label="Monthly ELSS SIP"
+                  value={sipAmount}
+                  onChange={(v) => onChange({ sipAmount: v })}
+                  min={500}
+                  max={50000}
+                  step={500}
+                  prefix="₹"
+                />
+              ) : (
+                <Slider
+                  label="Lump sum ELSS investment"
+                  value={lumpsumAmount}
+                  onChange={(v) => onChange({ lumpsumAmount: v })}
+                  min={5000}
+                  max={1000000}
+                  step={5000}
+                  prefix="₹"
+                />
+              )}
+
+              <div className="grid sm:grid-cols-2 gap-6">
+                <Slider
+                  label="Expected return (p.a)"
+                  value={rate}
+                  onChange={(v) => onChange({ rate: v })}
+                  min={1}
+                  max={25}
+                  step={0.5}
+                  suffix="%"
+                />
+                <Slider
+                  label="Holding period (3-yr lock-in)"
+                  value={years}
+                  onChange={(v) => onChange({ years: v })}
+                  min={3}
+                  max={30}
+                  step={1}
+                  suffix="Yr"
+                />
+              </div>
+
+              <div className="pt-4 border-t border-stone-100 dark:border-zinc-800 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <span className="text-sm font-medium text-stone-700 dark:text-stone-300">
+                      Old Regime tax slab
+                    </span>
+                    <p className="text-xs text-stone-500 dark:text-stone-400">
+                      Section 80C saves {effectiveTaxRateWithCess.toFixed(1)}% incl. 4% cess up to ₹1.50 L/yr
+                    </p>
+                  </div>
+                  <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-1 rounded-lg">
+                    {ELSS_TAX_SLABS.map((slab) => (
+                      <button
+                        key={slab.value}
+                        type="button"
+                        onClick={() => onChange({ taxSlab: slab.value })}
+                        className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          taxSlab === slab.value
+                            ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
+                            : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                        }`}
+                      >
+                        {slab.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <Slider
+                  label="Other 80C used (EPF / PPF / LIC)"
+                  value={existing80C}
+                  onChange={(v) => onChange({ existing80C: v })}
+                  min={0}
+                  max={SECTION_80C_LIMIT}
+                  step={5000}
+                  prefix="₹"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+            <SummaryRow label="Total invested" value={formatCurrency(totalInvested)} />
+            <SummaryRow label="Est. wealth gain" value={formatCurrency(estimatedReturns)} />
+            <SummaryRow
+              label={mode === 'sip' ? `Total 80C tax saved (${years} yrs)` : 'Year 1 80C tax saved'}
+              value={formatCurrency(totalTaxSaved)}
+            />
+            <SummaryRow label="Net effective outlay" value={formatCurrency(effectiveNetInvested)} />
+            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+              <SummaryRow label="Projected ELSS corpus" value={formatCurrency(futureValue)} emphasized />
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col items-center justify-between gap-6">
+          <div className="w-full space-y-6">
+            <DonutSummary
+              data={data}
+              centerValue={formatCurrencyShort(futureValue)}
+              centerLabel="ELSS corpus"
+            />
+
+            <div className="pt-4 border-t border-stone-100 dark:border-zinc-800 divide-y divide-stone-100 dark:divide-zinc-800">
+              <SummaryRow
+                label={mode === 'sip' ? 'Eligible 80C deduction / yr' : 'Eligible 80C deduction (Yr 1)'}
+                value={`${formatCurrency(eligible80CAmount)} / ${formatCurrency(remaining80CHeadroom)}`}
+              />
+              {mode === 'sip' && (
+                <SummaryRow
+                  label="Annual 80C tax saved"
+                  value={formatCurrency(annualTaxSaved)}
+                />
+              )}
+              <SummaryRow
+                label="Lock-in period"
+                value={mode === 'sip' ? `${lockInYears} yrs per SIP` : `${lockInYears} yrs from allotment`}
+              />
+              <SummaryRow
+                label="Corpus + 80C tax saved"
+                value={formatCurrency(totalValueWithTaxSavings)}
+              />
+            </div>
+          </div>
+
+          <PrimaryCta href={SITE_CONFIG.investNowUrl} label="START TAX-SAVING ELSS" />
+        </div>
+      </div>
+
+      <GrowthChart
+        data={chartData}
+        keys={['Invested', 'Value']}
+        colors={[SERIES_PRIMARY, SERIES_SECONDARY]}
+        chartType={chartType}
+        onChartTypeChange={setChartType}
+        title={mode === 'sip' ? 'ELSS SIP Wealth Trajectory' : 'ELSS Lumpsum Wealth Trajectory'}
+        description="Cumulative ELSS investment vs projected corpus over time (Section 80C applies under Old Tax Regime)."
+      />
+
+      <ELSSSummarySheetModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+        payload={elssExportPayload}
+      />
+    </div>
+  );
+};
+
+const SWPCalculator = ({
+  state,
+  onChange,
+}: {
+  state: CalculatorPlansState['swp'];
+  onChange: (patch: Partial<CalculatorPlansState['swp']>) => void;
+}) => {
+  const { corpus, withdrawal, rate } = state;
+  const [chartType, setChartType] = useState<'area' | 'line'>('area');
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [pdfDownloading, setPdfDownloading] = useState(false);
+  const [pdfSaved, setPdfSaved] = useState(false);
 
   const {
     remainingBalance,
     totalWithdrawn,
+    monthsActive,
     yearsActive,
     remainingMonthsActive,
     isSustainableIndefinitely,
     reachedMaxHorizon,
     chartData,
+    schedule,
   } = calculateSWP(corpus, withdrawal, rate);
 
   const data = [
@@ -617,24 +1214,78 @@ const SWPCalculator = () => {
       ? '50+ Years'
       : `${yearsActive}y ${remainingMonthsActive}m`;
 
+  const swpExportPayload = {
+    corpus,
+    monthlyWithdrawal: withdrawal,
+    annualRate: rate,
+    remainingBalance,
+    totalWithdrawn,
+    monthsActive,
+    durationDisplay,
+    isSustainableIndefinitely,
+    reachedMaxHorizon,
+    chartType,
+    chartData,
+    schedule,
+  };
+
+  const handleDirectPdfDownload = async () => {
+    if (pdfDownloading) return;
+    setPdfDownloading(true);
+    try {
+      await downloadSwpSummaryPdf(swpExportPayload);
+      setPdfSaved(true);
+      setTimeout(() => setPdfSaved(false), 2000);
+    } finally {
+      setPdfDownloading(false);
+    }
+  };
+
+  const swpShareSummary = [
+    `Total Investment: ${formatCurrency(corpus)}`,
+    `Monthly Withdrawal: ${formatCurrency(withdrawal)}`,
+    `Expected Return: ${rate}% p.a.`,
+    `Payout Horizon: ${durationDisplay}`,
+    `Total Withdrawn: ${formatCurrency(totalWithdrawn)}`,
+    `Final Value: ${formatCurrency(remainingBalance)}`,
+  ].join('\n');
+
   return (
     <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-8">
           <div>
-            <div className="flex items-center justify-between gap-3 mb-7">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-7">
               <h2 className="text-lg font-semibold text-stone-900 dark:text-white">SWP Calculator</h2>
-              <ShareButton
-                title="SWP Calculator"
-                summary={`Total Investment: ${formatCurrency(corpus)}\nWithdrawal/mo: ${formatCurrency(withdrawal)}\nReturn: ${rate}% p.a.\nPayout Horizon: ${durationDisplay}`}
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={pdfDownloading}
+                  onClick={handleDirectPdfDownload}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {pdfSaved ? <Check size={13} /> : <Download size={13} />}
+                  <span>
+                    {pdfDownloading ? 'Generating...' : pdfSaved ? 'PDF Saved' : 'Download PDF'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowExportModal(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <FileText size={13} />
+                  <span>Summary Sheet</span>
+                </button>
+                <ShareButton title="SWP Calculator" summary={swpShareSummary} />
+              </div>
             </div>
 
             <div className="space-y-7">
               <Slider
                 label="Total investment"
                 value={corpus}
-                onChange={setCorpus}
+                onChange={(v) => onChange({ corpus: v })}
                 min={100000}
                 max={100000000}
                 step={100000}
@@ -643,7 +1294,7 @@ const SWPCalculator = () => {
               <Slider
                 label="Withdrawal per month"
                 value={withdrawal}
-                onChange={setWithdrawal}
+                onChange={(v) => onChange({ withdrawal: v })}
                 min={1000}
                 max={500000}
                 step={1000}
@@ -652,7 +1303,7 @@ const SWPCalculator = () => {
               <Slider
                 label="Expected return rate (p.a)"
                 value={rate}
-                onChange={setRate}
+                onChange={(v) => onChange({ rate: v })}
                 min={0}
                 max={20}
                 step={0.5}
@@ -685,18 +1336,29 @@ const SWPCalculator = () => {
         data={chartData}
         keys={['Balance', 'Withdrawn']}
         colors={[SERIES_SECONDARY, SERIES_PRIMARY]}
+        chartType={chartType}
+        onChartTypeChange={setChartType}
         title="SWP Corpus Sustainability"
         description="Remaining investment balance vs cumulative payouts up to a 50-year simulation cap."
+      />
+
+      <SWPSummarySheetModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+        payload={swpExportPayload}
       />
     </div>
   );
 };
 
-const STPCalculator = () => {
-  const [lump, setLump] = useState(500000);
-  const [transfer, setTransfer] = useState(25000);
-  const [srcRate, setSrcRate] = useState(6.5);
-  const [tgtRate, setTgtRate] = useState(12);
+const STPCalculator = ({
+  state,
+  onChange,
+}: {
+  state: CalculatorPlansState['stp'];
+  onChange: (patch: Partial<CalculatorPlansState['stp']>) => void;
+}) => {
+  const { lump, transfer, srcRate, tgtRate } = state;
 
   const {
     sourceFundRemaining,
@@ -728,7 +1390,7 @@ const STPCalculator = () => {
               <Slider
                 label="Initial lumpsum"
                 value={lump}
-                onChange={setLump}
+                onChange={(v) => onChange({ lump: v })}
                 min={50000}
                 max={100000000}
                 step={50000}
@@ -737,7 +1399,7 @@ const STPCalculator = () => {
               <Slider
                 label="Monthly transfer"
                 value={transfer}
-                onChange={setTransfer}
+                onChange={(v) => onChange({ transfer: v })}
                 min={1000}
                 max={1000000}
                 step={1000}
@@ -747,7 +1409,7 @@ const STPCalculator = () => {
                 <Slider
                   label="Source return (p.a)"
                   value={srcRate}
-                  onChange={setSrcRate}
+                  onChange={(v) => onChange({ srcRate: v })}
                   min={0}
                   max={12}
                   step={0.5}
@@ -756,7 +1418,7 @@ const STPCalculator = () => {
                 <Slider
                   label="Target return (p.a)"
                   value={tgtRate}
-                  onChange={setTgtRate}
+                  onChange={(v) => onChange({ tgtRate: v })}
                   min={0}
                   max={25}
                   step={0.5}
@@ -796,14 +1458,14 @@ const STPCalculator = () => {
   );
 };
 
-const RetirementCalculator = () => {
-  const [currentAge, setCurrentAge] = useState(30);
-  const [retireAge, setRetireAge] = useState(60);
-  const [expenses, setExpenses] = useState(50000);
-  const [inflation, setInflation] = useState(6);
-  const [preReturn, setPreReturn] = useState(12);
-  const [postReturn, setPostReturn] = useState(8);
-  const [payoutYears, setPayoutYears] = useState(25);
+const RetirementCalculator = ({
+  state,
+  onChange,
+}: {
+  state: CalculatorPlansState['retirement'];
+  onChange: (patch: Partial<CalculatorPlansState['retirement']>) => void;
+}) => {
+  const { currentAge, retireAge, expenses, inflation, preReturn, postReturn, payoutYears } = state;
 
   const safeRetireAge = Math.max(currentAge + 1, retireAge);
 
@@ -840,8 +1502,10 @@ const RetirementCalculator = () => {
                   label="Current age"
                   value={currentAge}
                   onChange={(v) => {
-                    setCurrentAge(v);
-                    if (retireAge <= v) setRetireAge(v + 1);
+                    onChange({
+                      currentAge: v,
+                      ...(retireAge <= v ? { retireAge: v + 1 } : {}),
+                    });
                   }}
                   min={18}
                   max={60}
@@ -851,7 +1515,7 @@ const RetirementCalculator = () => {
                 <Slider
                   label="Retirement age"
                   value={safeRetireAge}
-                  onChange={setRetireAge}
+                  onChange={(v) => onChange({ retireAge: v })}
                   min={currentAge + 1}
                   max={75}
                   step={1}
@@ -861,7 +1525,7 @@ const RetirementCalculator = () => {
               <Slider
                 label="Monthly expenses today"
                 value={expenses}
-                onChange={setExpenses}
+                onChange={(v) => onChange({ expenses: v })}
                 min={10000}
                 max={500000}
                 step={5000}
@@ -871,7 +1535,7 @@ const RetirementCalculator = () => {
                 <Slider
                   label="Inflation rate (p.a)"
                   value={inflation}
-                  onChange={setInflation}
+                  onChange={(v) => onChange({ inflation: v })}
                   min={1}
                   max={12}
                   step={0.5}
@@ -880,7 +1544,7 @@ const RetirementCalculator = () => {
                 <Slider
                   label="Pre-retire return"
                   value={preReturn}
-                  onChange={setPreReturn}
+                  onChange={(v) => onChange({ preReturn: v })}
                   min={4}
                   max={20}
                   step={0.5}
@@ -891,7 +1555,7 @@ const RetirementCalculator = () => {
                 <Slider
                   label="Post-retire return"
                   value={postReturn}
-                  onChange={setPostReturn}
+                  onChange={(v) => onChange({ postReturn: v })}
                   min={4}
                   max={14}
                   step={0.5}
@@ -900,7 +1564,7 @@ const RetirementCalculator = () => {
                 <Slider
                   label="Retirement duration"
                   value={payoutYears}
-                  onChange={setPayoutYears}
+                  onChange={(v) => onChange({ payoutYears: v })}
                   min={10}
                   max={40}
                   step={1}
@@ -940,10 +1604,14 @@ const RetirementCalculator = () => {
   );
 };
 
-const EMICalculator = () => {
-  const [loanAmount, setLoanAmount] = useState(2500000);
-  const [interestRate, setInterestRate] = useState(8.5);
-  const [tenure, setTenure] = useState(20);
+const EMICalculator = ({
+  state,
+  onChange,
+}: {
+  state: CalculatorPlansState['emi'];
+  onChange: (patch: Partial<CalculatorPlansState['emi']>) => void;
+}) => {
+  const { loanAmount, interestRate, tenure } = state;
 
   const { monthlyEMI, totalPayment, totalInterest, chartData } = calculateEMI(
     loanAmount,
@@ -973,7 +1641,7 @@ const EMICalculator = () => {
               <Slider
                 label="Loan amount"
                 value={loanAmount}
-                onChange={setLoanAmount}
+                onChange={(v) => onChange({ loanAmount: v })}
                 min={50000}
                 max={50000000}
                 step={50000}
@@ -982,7 +1650,7 @@ const EMICalculator = () => {
               <Slider
                 label="Rate of interest (p.a)"
                 value={interestRate}
-                onChange={setInterestRate}
+                onChange={(v) => onChange({ interestRate: v })}
                 min={0}
                 max={24}
                 step={0.1}
@@ -991,7 +1659,7 @@ const EMICalculator = () => {
               <Slider
                 label="Loan tenure"
                 value={tenure}
-                onChange={setTenure}
+                onChange={(v) => onChange({ tenure: v })}
                 min={1}
                 max={30}
                 step={1}
@@ -1031,11 +1699,14 @@ const EMICalculator = () => {
   );
 };
 
-const GoalCalculator = () => {
-  const [target, setTarget] = useState(2000000);
-  const [years, setYears] = useState(10);
-  const [returns, setReturns] = useState(12);
-  const [inflationRate, setInflationRate] = useState(6);
+const GoalCalculator = ({
+  state,
+  onChange,
+}: {
+  state: CalculatorPlansState['goal'];
+  onChange: (patch: Partial<CalculatorPlansState['goal']>) => void;
+}) => {
+  const { target, years, returns, inflationRate } = state;
 
   const {
     adjustedTargetAmount,
@@ -1067,7 +1738,7 @@ const GoalCalculator = () => {
               <Slider
                 label="Goal cost (today's value)"
                 value={target}
-                onChange={setTarget}
+                onChange={(v) => onChange({ target: v })}
                 min={100000}
                 max={100000000}
                 step={100000}
@@ -1076,7 +1747,7 @@ const GoalCalculator = () => {
               <Slider
                 label="Time period"
                 value={years}
-                onChange={setYears}
+                onChange={(v) => onChange({ years: v })}
                 min={1}
                 max={35}
                 step={1}
@@ -1086,7 +1757,7 @@ const GoalCalculator = () => {
                 <Slider
                   label="Expected return (p.a)"
                   value={returns}
-                  onChange={setReturns}
+                  onChange={(v) => onChange({ returns: v })}
                   min={0}
                   max={25}
                   step={0.5}
@@ -1095,7 +1766,7 @@ const GoalCalculator = () => {
                 <Slider
                   label="Goal inflation (p.a)"
                   value={inflationRate}
-                  onChange={setInflationRate}
+                  onChange={(v) => onChange({ inflationRate: v })}
                   min={0}
                   max={12}
                   step={0.5}
@@ -1135,14 +1806,22 @@ const GoalCalculator = () => {
   );
 };
 
-const EPFCalculator = () => {
-  const [basicSalary, setBasicSalary] = useState(45000);
-  const [years, setYears] = useState(20);
-  const [rate, setRate] = useState(8.25);
-  const [employeePct, setEmployeePct] = useState(12);
-  const [employerEpfPct, setEmployerEpfPct] = useState(3.67);
-  const [salaryGrowth, setSalaryGrowth] = useState(5);
-  const [existingBalance, setExistingBalance] = useState(150000);
+const EPFCalculator = ({
+  state,
+  onChange,
+}: {
+  state: CalculatorPlansState['epf'];
+  onChange: (patch: Partial<CalculatorPlansState['epf']>) => void;
+}) => {
+  const {
+    basicSalary,
+    years,
+    rate,
+    employeePct,
+    employerEpfPct,
+    salaryGrowth,
+    existingBalance,
+  } = state;
 
   const { finalCorpus, totalContributions, totalInterestEarned, chartData } = calculateEPF(
     basicSalary,
@@ -1177,7 +1856,7 @@ const EPFCalculator = () => {
                 <Slider
                   label="Monthly basic + DA"
                   value={basicSalary}
-                  onChange={setBasicSalary}
+                  onChange={(v) => onChange({ basicSalary: v })}
                   min={10000}
                   max={300000}
                   step={2500}
@@ -1186,7 +1865,7 @@ const EPFCalculator = () => {
                 <Slider
                   label="Existing EPF balance"
                   value={existingBalance}
-                  onChange={setExistingBalance}
+                  onChange={(v) => onChange({ existingBalance: v })}
                   min={0}
                   max={5000000}
                   step={25000}
@@ -1197,7 +1876,7 @@ const EPFCalculator = () => {
                 <Slider
                   label="Years to retirement"
                   value={years}
-                  onChange={setYears}
+                  onChange={(v) => onChange({ years: v })}
                   min={1}
                   max={40}
                   step={1}
@@ -1206,7 +1885,7 @@ const EPFCalculator = () => {
                 <Slider
                   label="EPF interest rate (p.a)"
                   value={rate}
-                  onChange={setRate}
+                  onChange={(v) => onChange({ rate: v })}
                   min={6}
                   max={10}
                   step={0.05}
@@ -1217,7 +1896,7 @@ const EPFCalculator = () => {
                 <Slider
                   label="Employee share"
                   value={employeePct}
-                  onChange={setEmployeePct}
+                  onChange={(v) => onChange({ employeePct: v })}
                   min={10}
                   max={25}
                   step={0.5}
@@ -1226,7 +1905,7 @@ const EPFCalculator = () => {
                 <Slider
                   label="Employer share"
                   value={employerEpfPct}
-                  onChange={setEmployerEpfPct}
+                  onChange={(v) => onChange({ employerEpfPct: v })}
                   min={0}
                   max={12}
                   step={0.01}
@@ -1235,7 +1914,7 @@ const EPFCalculator = () => {
                 <Slider
                   label="Salary growth"
                   value={salaryGrowth}
-                  onChange={setSalaryGrowth}
+                  onChange={(v) => onChange({ salaryGrowth: v })}
                   min={0}
                   max={15}
                   step={0.5}
@@ -1275,15 +1954,24 @@ const EPFCalculator = () => {
   );
 };
 
-const TaxCalculator = () => {
-  const [grossIncome, setGrossIncome] = useState(1400000);
-  const [section80C, setSection80C] = useState(150000);
-  const [section80D, setSection80D] = useState(25000);
-  const [otherDeductions, setOtherDeductions] = useState(150000);
-  const [isSalaried, setIsSalaried] = useState(true);
+const TaxCalculator = ({
+  state,
+  onChange,
+}: {
+  state: CalculatorPlansState['tax'];
+  onChange: (patch: Partial<CalculatorPlansState['tax']>) => void;
+}) => {
+  const { grossIncome, section80C, section80D, otherDeductions, isSalaried } = state;
 
   const result = calculateIncomeTax(
     grossIncome,
+    section80C,
+    section80D,
+    otherDeductions,
+    isSalaried
+  );
+
+  const bracketComparison = calculateIncomeTaxBracketComparison(
     section80C,
     section80D,
     otherDeductions,
@@ -1311,7 +1999,7 @@ const TaxCalculator = () => {
                   <button
                     key={opt.label}
                     type="button"
-                    onClick={() => setIsSalaried(opt.value)}
+                    onClick={() => onChange({ isSalaried: opt.value })}
                     className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       isSalaried === opt.value
                         ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
@@ -1332,7 +2020,7 @@ const TaxCalculator = () => {
               <Slider
                 label="Gross annual income"
                 value={grossIncome}
-                onChange={setGrossIncome}
+                onChange={(v) => onChange({ grossIncome: v })}
                 min={300000}
                 max={5000000}
                 step={25000}
@@ -1342,7 +2030,7 @@ const TaxCalculator = () => {
                 <Slider
                   label="Section 80C (ELSS / PF)"
                   value={section80C}
-                  onChange={setSection80C}
+                  onChange={(v) => onChange({ section80C: v })}
                   min={0}
                   max={150000}
                   step={5000}
@@ -1351,7 +2039,7 @@ const TaxCalculator = () => {
                 <Slider
                   label="Section 80D (Health)"
                   value={section80D}
-                  onChange={setSection80D}
+                  onChange={(v) => onChange({ section80D: v })}
                   min={0}
                   max={100000}
                   step={5000}
@@ -1361,7 +2049,7 @@ const TaxCalculator = () => {
               <Slider
                 label="Other deductions (HRA / NPS / 24b)"
                 value={otherDeductions}
-                onChange={setOtherDeductions}
+                onChange={(v) => onChange({ otherDeductions: v })}
                 min={0}
                 max={600000}
                 step={10000}
@@ -1406,34 +2094,12 @@ const TaxCalculator = () => {
         </div>
       </div>
 
-      <div className="border-t border-stone-200 dark:border-zinc-800 p-6 sm:p-8 bg-stone-50/50 dark:bg-[#111317]">
-        <div className="mb-5">
-          <h3 className="text-base font-semibold text-stone-900 dark:text-white">
-            Old vs. New Regime Comparison
-          </h3>
-          <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-            Side-by-side comparison of taxable income, estimated tax liability, and net take-home.
-          </p>
-        </div>
-        <div className="h-64 w-full select-none">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={result.chartData} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.2)" vertical={false} />
-              <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} dy={6} />
-              <YAxis
-                stroke="#94a3b8"
-                fontSize={11}
-                tickLine={false}
-                axisLine={false}
-                tickFormatter={(v) => formatCurrencyShort(v)}
-              />
-              <RechartsTooltip content={<CustomTooltip />} />
-              <Bar dataKey="New Regime" fill={SERIES_SECONDARY} radius={[4, 4, 0, 0]} />
-              <Bar dataKey="Old Regime" fill={SERIES_PRIMARY} radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
+      <TaxComparisonChart
+        data={result.chartData}
+        bracketData={bracketComparison}
+        totalDeductions={result.oldRegime.chapter6ADeductions}
+        isSalaried={isSalaried}
+      />
     </div>
   );
 };

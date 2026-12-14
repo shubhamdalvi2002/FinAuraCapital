@@ -3,11 +3,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   RotateCcw,
   X,
-  ChevronRight,
   FileSignature,
-  ArrowLeft,
   Home,
-  ExternalLink,
   Headset,
   ListFilter,
   Search,
@@ -15,7 +12,6 @@ import {
   Check,
   MessageSquare,
   Sparkles,
-  ArrowUpRight,
   PhoneCall,
 } from 'lucide-react';
 import { FinauraLogo } from './FinauraLogo';
@@ -26,11 +22,7 @@ import {
   getVerticalBySlug,
 } from '../data/servicesData';
 import { VerticalIcon } from './VerticalIcon';
-import { ActivePage, NavigateOptions } from '../App';
-
-interface FinAuraAssistantProps {
-  onNavigate?: (page: ActivePage, options?: NavigateOptions) => void;
-}
+import { useNavigate } from 'react-router-dom';
 
 interface Message {
   id: string;
@@ -45,7 +37,8 @@ interface Message {
 
 type ChatView = 'welcome' | 'vertical_topics' | 'topic_detail' | 'enquiry' | 'calling';
 
-export const FinAuraAssistant: React.FC<FinAuraAssistantProps> = ({ onNavigate }) => {
+export const FinAuraAssistant: React.FC = () => {
+  const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [currentView, setCurrentView] = useState<ChatView>('welcome');
   const [activeVerticalSlug, setActiveVerticalSlug] = useState<ServiceVerticalSlug | null>(null);
@@ -204,8 +197,8 @@ export const FinAuraAssistant: React.FC<FinAuraAssistantProps> = ({ onNavigate }
 
     try {
       window.location.href = SITE_CONFIG.phoneHref;
-    } catch (e) {
-      console.warn('Direct dial trigger:', e);
+    } catch {
+      // Fallback dial card is rendered below in the conversation stream
     }
 
     addMessageWithTyping(
@@ -241,11 +234,7 @@ export const FinAuraAssistant: React.FC<FinAuraAssistantProps> = ({ onNavigate }
   };
 
   const handleOpenVerticalPage = (slug: ServiceVerticalSlug) => {
-    if (onNavigate) {
-      onNavigate('services', { serviceSlug: slug });
-    } else {
-      window.location.hash = `#services/${slug}`;
-    }
+    navigate(`/services/${slug}`);
     setIsOpen(false);
   };
 
@@ -402,7 +391,6 @@ export const FinAuraAssistant: React.FC<FinAuraAssistantProps> = ({ onNavigate }
                         {SITE_CONFIG.phoneDisplay}
                       </p>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-emerald-500 group-hover:translate-x-0.5 transition-all flex-shrink-0" />
                   </button>
                 )}
 
@@ -426,7 +414,6 @@ export const FinAuraAssistant: React.FC<FinAuraAssistantProps> = ({ onNavigate }
                         Google Form &amp; WhatsApp Consultation
                       </p>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-blue-500 group-hover:translate-x-0.5 transition-all flex-shrink-0" />
                   </button>
                 )}
 
@@ -457,7 +444,6 @@ export const FinAuraAssistant: React.FC<FinAuraAssistantProps> = ({ onNavigate }
                           {topic.content}
                         </p>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all flex-shrink-0" />
                     </button>
                   ))
                 ) : (
@@ -554,7 +540,6 @@ export const FinAuraAssistant: React.FC<FinAuraAssistantProps> = ({ onNavigate }
                               className="w-full bg-blue-50 hover:bg-blue-100 text-blue-800 font-medium text-xs py-1.5 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                             >
                               <span>Open Full Service Vertical</span>
-                              <ArrowUpRight className="w-3.5 h-3.5" />
                             </button>
                           )}
                         </div>
@@ -683,7 +668,6 @@ export const FinAuraAssistant: React.FC<FinAuraAssistantProps> = ({ onNavigate }
                               {item.tag}
                             </span>
                           </div>
-                          <ChevronRight className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                         </button>
                       ))}
                       <button
@@ -691,7 +675,7 @@ export const FinAuraAssistant: React.FC<FinAuraAssistantProps> = ({ onNavigate }
                         onClick={handleReset}
                         className="w-full bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 font-medium px-3 py-1.5 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer mt-1"
                       >
-                        <ArrowLeft className="w-3.5 h-3.5" /> All 6 Verticals
+                        All 6 Verticals
                       </button>
                     </>
                   )}
@@ -722,7 +706,6 @@ export const FinAuraAssistant: React.FC<FinAuraAssistantProps> = ({ onNavigate }
                             <FileSignature className="w-3.5 h-3.5 text-blue-600" />
                             <span>Send Enquiry Form</span>
                           </div>
-                          <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
                         </button>
                       </div>
 
@@ -763,7 +746,6 @@ export const FinAuraAssistant: React.FC<FinAuraAssistantProps> = ({ onNavigate }
                           className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3.5 py-2.5 rounded-lg text-xs flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer text-center"
                         >
                           <span>Submit Online Google Form</span>
-                          <ExternalLink className="w-3.5 h-3.5" />
                         </a>
 
                         <a
@@ -791,7 +773,7 @@ export const FinAuraAssistant: React.FC<FinAuraAssistantProps> = ({ onNavigate }
                           }}
                           className="flex-1 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-medium py-1.5 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
-                          <ArrowLeft className="w-3 h-3" /> Back
+                          Back
                         </button>
                         <button
                           type="button"
@@ -837,7 +819,7 @@ export const FinAuraAssistant: React.FC<FinAuraAssistantProps> = ({ onNavigate }
                           }}
                           className="flex-1 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-medium py-1.5 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
-                          <ArrowLeft className="w-3 h-3" /> Back
+                          Back
                         </button>
                         <button
                           type="button"

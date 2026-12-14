@@ -93,3 +93,49 @@ input::-webkit-inner-spin-button {
 input[type='number'] {
   -moz-appearance: textfield;
 }
+
+@media print {
+  @page {
+    size: auto;
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #1c1917 !important;
+  }
+
+  body > *:not(#sip-export-portal):not(#swp-export-portal):not(#lumpsum-export-portal):not(#elss-export-portal) {
+    display: none !important;
+  }
+
+  #sip-export-portal,
+  #swp-export-portal,
+  #lumpsum-export-portal,
+  #elss-export-portal {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  #sip-export-portal .no-print,
+  #swp-export-portal .no-print,
+  #lumpsum-export-portal .no-print,
+  #elss-export-portal .no-print {
+    display: none !important;
+  }
+
+  #sip-export-sheet,
+  [data-print-sheet='true'] {
+    box-shadow: none !important;
+    border: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+}

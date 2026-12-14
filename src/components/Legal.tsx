@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck, FileText, Scale, Phone, Mail, MessageCircle, ExternalLink } from 'lucide-react';
+import { ShieldCheck, FileText, Scale, Phone, Mail, MessageCircle } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
 
 export const Legal: React.FC = () => {
@@ -126,7 +126,7 @@ export const Legal: React.FC = () => {
             </p>
             <p>
               <strong className="text-stone-900 dark:text-white">Illustrative Tools &amp; Calculators:</strong>{' '}
-              All SIP, SWP, STP, Retirement, Loan EMI, Goal, EPF, and Income Tax calculators generate mathematical illustrations based solely on user-entered assumptions. Actual investment returns, loan interest rates, statutory EPF rates, and final tax liabilities depend on market conditions, lender policies, and prevailing government notifications.
+              All SIP, Lumpsum, ELSS, SWP, STP, Retirement, Loan EMI, Goal, EPF, and Income Tax calculators generate mathematical illustrations based solely on user-entered assumptions. Actual investment returns, loan interest rates, statutory EPF rates, and final tax liabilities depend on market conditions, lender policies, and prevailing government notifications.
             </p>
             <p>
               <strong className="text-stone-900 dark:text-white">No Guaranteed Outcomes:</strong>{' '}
@@ -252,7 +252,6 @@ export const Legal: React.FC = () => {
               className="inline-flex items-center gap-1.5 text-gold-dim dark:text-gold font-semibold hover:underline whitespace-nowrap shrink-0"
             >
               <span>SEBI SCORES Portal</span>
-              <ExternalLink size={12} />
             </a>
           </div>
         </article>

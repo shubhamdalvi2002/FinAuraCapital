@@ -1,17 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import {
-  ArrowRight,
   Calculator,
   CheckCircle,
-  ExternalLink,
   Info,
   LayoutGrid,
   MessageCircle,
   PhoneCall,
 } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { SITE_CONFIG, buildWhatsAppUrl } from '../config/site';
-import { ActivePage, NavigateOptions } from '../App';
 import {
   SERVICE_VERTICALS,
   ServiceVertical,
@@ -20,12 +18,62 @@ import {
 } from '../data/servicesData';
 import { VerticalIcon, getVerticalAccentClasses } from './VerticalIcon';
 
-interface ServicesProps {
-  activeVerticalSlug?: ServiceVerticalSlug;
-  onNavigate?: (page: ActivePage, options?: NavigateOptions) => void;
+const VERTICAL_IMAGE_PATHS: Record<ServiceVerticalSlug, string> = {
+  investments: '/images/services/investments.webp',
+  insurance: '/images/services/insurance.webp',
+  banking: '/images/services/banking.webp',
+  loans: '/images/services/loans.webp',
+  'taxation-gst-accounting': '/images/services/taxation-gst-accounting.webp',
+  'pf-epfo': '/images/services/pf-epfo.webp',
+};
+
+interface CinematicServiceImageProps {
+  slug: ServiceVerticalSlug;
+  alt: string;
+  className?: string;
 }
 
-export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug, onNavigate }) => {
+const CinematicServiceImage: React.FC<CinematicServiceImageProps> = ({
+  slug,
+  alt,
+  className = '',
+}) => {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return (
+      <div
+        className={`w-full h-full flex items-center justify-center bg-gradient-to-br from-stone-900 via-stone-800 to-stone-950 ${className}`}
+      >
+        <div
+          className={`w-14 h-14 rounded-2xl border flex items-center justify-center ${getVerticalAccentClasses(
+            slug
+          )}`}
+        >
+          <VerticalIcon slug={slug} className="w-7 h-7" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={VERTICAL_IMAGE_PATHS[slug]}
+      alt={alt}
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className={`w-full h-full object-cover ${className}`}
+    />
+  );
+};
+
+interface ServicesProps {
+  activeVerticalSlug?: ServiceVerticalSlug;
+}
+
+export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
+  const navigate = useNavigate();
   const [selectedView, setSelectedView] = useState<'all' | ServiceVerticalSlug>(
     activeVerticalSlug ?? 'all'
   );
@@ -36,19 +84,7 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug, onNaviga
 
   const handleSelectView = (view: 'all' | ServiceVerticalSlug) => {
     setSelectedView(view);
-    if (onNavigate) {
-      onNavigate('services', view === 'all' ? undefined : { serviceSlug: view });
-    }
-  };
-
-  const go = (
-    e: React.MouseEvent<HTMLAnchorElement>,
-    page: ActivePage,
-    options?: NavigateOptions
-  ) => {
-    if (!onNavigate || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    onNavigate(page, options);
+    navigate(view === 'all' ? '/services' : `/services/${view}`);
   };
 
   const activeVertical: ServiceVertical | undefined =
@@ -114,73 +150,72 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug, onNaviga
         </div>
       </div>
 
-      {/* Mode 1: All 6 Verticals Overview */}
+      {/* Mode 1: All 6 Verticals Overview with Cinematic 16:9 Imagery */}
       {!activeVertical ? (
         <div className="space-y-10">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {SERVICE_VERTICALS.map((vertical, idx) => (
               <motion.article
                 key={vertical.slug}
-                initial={{ opacity: 0, y: 14 }}
+                initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, delay: idx * 0.04 }}
-                className="bg-surface-card border border-gold/15 rounded-3xl p-7 flex flex-col justify-between shadow-sm hover:border-gold/45 transition-all"
+                transition={{ duration: 0.35, delay: idx * 0.05, ease: [0.22, 1, 0.36, 1] }}
+                whileHover={{ y: -4 }}
+                className="group bg-surface-card border border-gold/15 rounded-3xl overflow-hidden flex flex-col justify-between shadow-sm hover:border-gold/45 transition-colors"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 mb-5">
+                  <button
+                    type="button"
+                    onClick={() => handleSelectView(vertical.slug)}
+                    aria-label={`Open ${vertical.name} details`}
+                    className="relative block w-full aspect-video overflow-hidden bg-stone-950 cursor-pointer text-left"
+                  >
+                    <CinematicServiceImage
+                      slug={vertical.slug}
+                      alt={`${vertical.name} — ${vertical.tagline}`}
+                      className="group-hover:scale-105 transition-transform duration-500 ease-out"
+                    />
                     <div
-                      className={`w-12 h-12 rounded-2xl border flex items-center justify-center ${getVerticalAccentClasses(
-                        vertical.slug
-                      )}`}
-                    >
-                      <VerticalIcon slug={vertical.slug} className="w-6 h-6" />
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 p-5 flex items-end justify-between gap-3">
+                      <div>
+                        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-gold-light">
+                          {vertical.number} &middot; {vertical.offerings.length} Offerings
+                        </p>
+                        <h2 className="font-serif text-2xl font-bold text-white leading-tight mt-0.5">
+                          {vertical.name}
+                        </h2>
+                      </div>
                     </div>
-                    <span className="text-[10px] font-mono uppercase tracking-wider font-bold px-2.5 py-1 rounded-full bg-gold/10 text-gold-dim dark:text-gold border border-gold/20">
-                      {vertical.number} &bull; {vertical.offerings.length} Services
-                    </span>
-                  </div>
+                  </button>
 
-                  <h2 className="font-serif text-2xl font-bold text-stone-900 dark:text-white mb-1.5">
-                    {vertical.name}
-                  </h2>
-                  <p className="text-xs font-semibold text-gold-dim dark:text-gold mb-3">
-                    {vertical.tagline}
-                  </p>
-                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mb-5">
-                    {vertical.summary}
-                  </p>
-
-                  <div className="flex flex-wrap gap-1.5 mb-6">
-                    {vertical.offerings.map((off) => (
-                      <span
-                        key={off.title}
-                        className="text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-surface-elevated border border-gold/15 text-stone-700 dark:text-stone-300"
-                      >
-                        {off.title}
-                      </span>
-                    ))}
+                  <div className="p-6 pb-4">
+                    <p className="text-xs font-semibold text-gold-dim dark:text-gold mb-2.5">
+                      {vertical.tagline}
+                    </p>
+                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                      {vertical.summary}
+                    </p>
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-gold/10 flex flex-wrap items-center justify-between gap-2">
+                <div className="px-6 py-4 border-t border-gold/10 flex flex-wrap items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => handleSelectView(vertical.slug)}
                     className="inline-flex items-center gap-1.5 bg-gold text-stone-950 font-bold text-[11px] uppercase tracking-wider px-4 py-2.5 rounded-full hover:bg-gold-light transition-colors cursor-pointer"
                   >
                     <span>Explore Details</span>
-                    <ArrowRight size={13} />
                   </button>
 
-                  <a
-                    href={`#contact?service=${encodeURIComponent(vertical.contactServiceValue)}`}
-                    onClick={(e) =>
-                      go(e, 'contact', { contactService: vertical.contactServiceValue })
-                    }
+                  <Link
+                    to={`/contact?service=${encodeURIComponent(vertical.contactServiceValue)}`}
                     className="text-[11px] font-bold uppercase tracking-wider text-gold-dim dark:text-gold hover:underline px-2 py-1"
                   >
                     Enquire Now
-                  </a>
+                  </Link>
                 </div>
               </motion.article>
             ))}
@@ -195,89 +230,92 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug, onNaviga
           transition={{ duration: 0.25 }}
           className="space-y-8"
         >
-          {/* Spotlight Hero Card */}
-          <div className="bg-surface-card border border-gold/25 rounded-[32px] p-7 md:p-10 shadow-xl">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-              <div className="space-y-3 max-w-3xl">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <div
-                    className={`w-10 h-10 rounded-xl border flex items-center justify-center ${getVerticalAccentClasses(
-                      activeVertical.slug
-                    )}`}
-                  >
-                    <VerticalIcon slug={activeVertical.slug} className="w-5 h-5" />
-                  </div>
-                  <span className="text-[10px] font-mono uppercase tracking-widest font-bold px-3 py-1 rounded-full bg-gold/10 text-gold-dim dark:text-gold border border-gold/20">
-                    Vertical {activeVertical.number} &bull; {activeVertical.badge}
-                  </span>
+          {/* Spotlight Hero Card with Cinematic Backdrop Split */}
+          <div className="bg-surface-card border border-gold/25 rounded-[32px] overflow-hidden shadow-xl">
+            <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+              <div className="lg:col-span-5 relative min-h-[220px] sm:min-h-[280px] lg:min-h-full overflow-hidden bg-stone-950">
+                <CinematicServiceImage
+                  slug={activeVertical.slug}
+                  alt={`${activeVertical.name} — ${activeVertical.tagline}`}
+                  className="lg:h-full"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent lg:bg-gradient-to-r lg:from-black/35 lg:via-black/25 lg:to-black/60"
+                />
+                <div className="absolute bottom-5 left-6 right-6 lg:bottom-7 lg:left-7">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.16em] font-bold text-gold-light">
+                    Vertical {activeVertical.number} &middot; {activeVertical.badge}
+                  </p>
+                </div>
+              </div>
+
+              <div className="lg:col-span-7 p-7 md:p-10 flex flex-col justify-between gap-6">
+                <div className="space-y-3">
+                  <p className="text-xs font-semibold text-gold-dim dark:text-gold uppercase tracking-[0.14em]">
+                    {activeVertical.tagline}
+                  </p>
+                  <h2 className="font-serif text-2xl md:text-4xl font-bold text-stone-900 dark:text-white">
+                    {activeVertical.name}
+                  </h2>
+                  <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
+                    {activeVertical.summary}
+                  </p>
                 </div>
 
-                <h2 className="font-serif text-2xl md:text-4xl font-bold text-stone-900 dark:text-white">
-                  {activeVertical.name}
-                </h2>
-                <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
-                  {activeVertical.summary}
-                </p>
-              </div>
+                <div className="flex flex-wrap gap-3">
+                  {activeVertical.hasNjWealthActions && (
+                    <a
+                      href={SITE_CONFIG.investNowUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 bg-gold text-stone-950 font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full hover:bg-gold-light transition-colors"
+                    >
+                      <span>Start Investing</span>
+                    </a>
+                  )}
 
-              <div className="flex flex-wrap gap-3 shrink-0">
-                {activeVertical.hasNjWealthActions && (
+                  <Link
+                    to={`/contact?service=${encodeURIComponent(activeVertical.contactServiceValue)}`}
+                    className={`inline-flex items-center gap-2 font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full transition-colors ${
+                      activeVertical.hasNjWealthActions
+                        ? 'border border-gold/30 text-stone-900 dark:text-white hover:border-gold'
+                        : 'bg-gold text-stone-950 hover:bg-gold-light'
+                    }`}
+                  >
+                    <span>Enquire on Form</span>
+                  </Link>
+
                   <a
-                    href={SITE_CONFIG.investNowUrl}
+                    href={buildWhatsAppUrl(activeVertical.name)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 bg-gold text-stone-950 font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full hover:bg-gold-light transition-colors"
+                    className="inline-flex items-center gap-2 border border-emerald-500/35 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-full transition-colors"
                   >
-                    <span>Start Investing</span>
-                    <ExternalLink size={13} />
+                    <MessageCircle size={14} />
+                    <span>WhatsApp Desk</span>
                   </a>
+                </div>
+
+                {activeVertical.relatedCalculators.length > 0 && (
+                  <div className="pt-5 border-t border-gold/15 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+                    <span className="font-bold uppercase tracking-wider text-muted-foreground">
+                      Related Calculators:
+                    </span>
+                    {activeVertical.relatedCalculators.map((calc) => (
+                      <Link
+                        key={calc.tab}
+                        to={`/calculators/${calc.tab}`}
+                        className="inline-flex items-center gap-1.5 font-semibold text-gold-dim dark:text-gold hover:underline"
+                      >
+                        <Calculator size={12} />
+                        <span>{calc.label}</span>
+                      </Link>
+                    ))}
+                  </div>
                 )}
-
-                <a
-                  href={`#contact?service=${encodeURIComponent(activeVertical.contactServiceValue)}`}
-                  onClick={(e) =>
-                    go(e, 'contact', { contactService: activeVertical.contactServiceValue })
-                  }
-                  className={`inline-flex items-center gap-2 font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full transition-colors ${
-                    activeVertical.hasNjWealthActions
-                      ? 'border border-gold/30 text-stone-900 dark:text-white hover:border-gold'
-                      : 'bg-gold text-stone-950 hover:bg-gold-light'
-                  }`}
-                >
-                  <span>Enquire on Form</span>
-                  <ArrowRight size={14} />
-                </a>
-
-                <a
-                  href={buildWhatsAppUrl(activeVertical.name)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 border border-emerald-500/35 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-full transition-colors"
-                >
-                  <MessageCircle size={14} />
-                  <span>WhatsApp Desk</span>
-                </a>
               </div>
             </div>
-
-            {activeVertical.relatedCalculators.length > 0 && (
-              <div className="mt-6 pt-5 border-t border-gold/15 flex flex-wrap items-center gap-2.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mr-1">
-                  Related Calculators:
-                </span>
-                {activeVertical.relatedCalculators.map((calc) => (
-                  <a
-                    key={calc.tab}
-                    href={`#calculators/${calc.tab}`}
-                    onClick={(e) => go(e, 'calculators', { calcTab: calc.tab })}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-1.5 rounded-full bg-surface-elevated border border-gold/20 text-stone-800 dark:text-stone-200 hover:border-gold hover:text-gold-dim dark:hover:text-gold transition-colors"
-                  >
-                    <Calculator size={12} className="text-gold-dim dark:text-gold" />
-                    <span>{calc.label}</span>
-                  </a>
-                ))}
-              </div>
-            )}
           </div>
 
           {/* Sub-Offerings Grid */}
@@ -288,11 +326,9 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug, onNaviga
                 className="bg-surface-card border border-gold/15 rounded-3xl p-7 flex flex-col justify-between shadow-sm hover:border-gold/40 transition-colors"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 mb-4">
-                    <span className="text-[10px] font-mono uppercase tracking-wider font-bold px-2.5 py-1 rounded-full bg-gold/10 text-gold-dim dark:text-gold border border-gold/20">
-                      {item.tag}
-                    </span>
-                  </div>
+                  <p className="text-[11px] font-mono uppercase tracking-[0.14em] font-bold text-gold-dim dark:text-gold mb-2.5">
+                    {item.tag}
+                  </p>
                   <h3 className="font-serif text-xl font-bold text-stone-900 dark:text-white mb-2.5">
                     {item.title}
                   </h3>
@@ -303,8 +339,10 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug, onNaviga
 
                 <ul className="space-y-1.5 pt-4 border-t border-gold/10 text-xs text-stone-700 dark:text-stone-300">
                   {item.points.map((pt) => (
-                    <li key={pt} className="flex items-center gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-gold shrink-0" />
+                    <li key={pt} className="flex items-start gap-2">
+                      <span className="text-gold-dim dark:text-gold font-bold" aria-hidden="true">
+                        &mdash;
+                      </span>
                       <span>{pt}</span>
                     </li>
                   ))}
@@ -386,18 +424,16 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug, onNaviga
             Want to model SIP, Loan EMI, EPF Corpus, or Income Tax?
           </h3>
           <p className="text-xs sm:text-sm text-muted-foreground">
-            Use our 8 illustrative planning calculators or open an investment account online via NJ Wealth ({SITE_CONFIG.amfiArn}).
+            Use our 10 illustrative planning calculators or open an investment account online via NJ Wealth ({SITE_CONFIG.amfiArn}).
           </p>
         </div>
         <div className="flex flex-wrap justify-center gap-3 shrink-0">
-          <a
-            href="#calculators"
-            onClick={(e) => go(e, 'calculators')}
+          <Link
+            to="/calculators"
             className="inline-flex items-center gap-2 border border-gold/40 text-gold-dim dark:text-gold font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full hover:bg-gold/10 transition-colors"
           >
             <span>Open Calculators</span>
-            <ArrowRight size={14} />
-          </a>
+          </Link>
           <a
             href={SITE_CONFIG.investNowUrl}
             target="_blank"
@@ -405,7 +441,6 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug, onNaviga
             className="inline-flex items-center gap-2 bg-gold text-stone-950 font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full hover:bg-gold-light transition-colors"
           >
             <span>Start Investing</span>
-            <ExternalLink size={14} />
           </a>
         </div>
       </div>

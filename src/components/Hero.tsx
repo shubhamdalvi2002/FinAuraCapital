@@ -1,162 +1,191 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { HeroBackground } from './HeroBackground';
 import { motion } from 'motion/react';
 import { FinauraLogo } from './FinauraLogo';
 import { SITE_CONFIG } from '../config/site';
-import { ActivePage, NavigateOptions } from '../App';
 import { SERVICE_VERTICALS, ServiceVerticalSlug } from '../data/servicesData';
 import { VerticalIcon } from './VerticalIcon';
 
-interface HeroProps {
-  onNavigate?: (page: ActivePage, options?: NavigateOptions) => void;
-}
+const SUPPORTING_SERVICE_CUES: Record<ServiceVerticalSlug, string> = {
+  investments: 'Mutual Funds & SIP',
+  insurance: 'Term & Health Cover',
+  banking: 'FDs & Emergency Buffer',
+  loans: 'Home & LAMF Credit',
+  'taxation-gst-accounting': 'ITR & GST Compliance',
+  'pf-epfo': 'UAN, Transfer & Claims',
+};
 
-export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
-  const go = (
-    e: React.MouseEvent<HTMLAnchorElement>,
-    page: ActivePage,
-    options?: NavigateOptions
-  ) => {
-    if (!onNavigate || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    onNavigate(page, options);
-  };
+export const Hero: React.FC = () => {
+  const supportingVerticals = SERVICE_VERTICALS.filter(
+    (v) => v.slug !== 'investments'
+  );
 
   return (
     <section
       id="hero"
-      className="min-h-screen flex flex-col items-center justify-center text-center px-6 pt-32 pb-20 relative overflow-hidden"
+      className="flex flex-col items-center justify-center text-center px-6 pt-28 md:pt-32 pb-16 md:pb-20 relative overflow-hidden"
     >
       <HeroBackground />
 
       <div className="relative z-10 max-w-4xl mx-auto flex flex-col items-center">
         <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
+          initial={{ opacity: 0, scale: 0.92 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.6, ease: 'easeOut' }}
+          transition={{ duration: 0.55, ease: 'easeOut' }}
           className="flex justify-center mb-6"
         >
           <FinauraLogo
             variant="full"
-            className="w-28 h-28 md:w-36 md:h-36 drop-shadow-[0_0_30px_rgba(201,168,76,0.28)]"
+            className="w-24 h-24 md:w-32 md:h-32 drop-shadow-[0_0_30px_rgba(201,168,76,0.28)]"
           />
         </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
+        <motion.p
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="inline-block border border-gold/30 text-gold-dim dark:text-gold text-[0.72rem] tracking-[0.12em] uppercase font-bold px-5 py-1.5 rounded-full bg-gold/10 mb-7"
+          transition={{ duration: 0.45, delay: 0.1 }}
+          className="text-gold-dim dark:text-gold text-xs tracking-[0.18em] uppercase font-bold mb-5"
         >
-          Integrated Financial Platform &bull; AMFI {SITE_CONFIG.amfiArn}
-        </motion.div>
+          Mutual Funds &amp; Goal-Based Wealth Planning &bull; AMFI {SITE_CONFIG.amfiArn}
+        </motion.p>
 
         <motion.h1
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55, delay: 0.2 }}
-          className="font-serif text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-black leading-[1.12] mb-6 text-stone-900 dark:text-white"
+          transition={{ duration: 0.55, delay: 0.18 }}
+          className="font-serif text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-black leading-[1.1] mb-6 text-stone-900 dark:text-white"
         >
           <span className="block">
-            Grow With <span className="text-gold-dim dark:text-gold">Clarity,</span>
+            Goal-Focused <span className="text-gold-dim dark:text-gold">Mutual Funds,</span>
           </span>
-          <span className="block">Invest With Confidence</span>
+          <span className="block">Invest With Clarity</span>
         </motion.h1>
 
         <motion.p
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55, delay: 0.3 }}
-          className="text-muted-foreground text-base md:text-xl max-w-2xl mx-auto mb-10 font-light leading-relaxed"
+          transition={{ duration: 0.55, delay: 0.26 }}
+          className="text-muted-foreground text-base md:text-xl max-w-2xl mx-auto mb-9 font-light leading-relaxed"
         >
-          Your integrated partner for <strong className="text-stone-900 dark:text-white font-semibold">Investments</strong>,{' '}
-          <strong className="text-stone-900 dark:text-white font-semibold">Insurance</strong>,{' '}
-          <strong className="text-stone-900 dark:text-white font-semibold">Banking</strong>,{' '}
-          <strong className="text-stone-900 dark:text-white font-semibold">Loans</strong>,{' '}
-          <strong className="text-stone-900 dark:text-white font-semibold">Tax &amp; GST</strong>, and{' '}
-          <strong className="text-stone-900 dark:text-white font-semibold">PF/EPFO</strong> &mdash; backed by NJ Wealth execution and transparent planning tools.
+          Build disciplined long-term wealth through{' '}
+          <strong className="text-stone-900 dark:text-white font-semibold">
+            Mutual Fund SIPs, STP, SWP &amp; Goal-Aligned Portfolios
+          </strong>{' '}
+          executed digitally via NJ Wealth — paired with integrated protection, tax, credit, and EPFO support.
         </motion.p>
 
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55, delay: 0.4 }}
+          transition={{ duration: 0.55, delay: 0.34 }}
           className="flex flex-col items-center gap-4"
         >
-          <div className="flex flex-wrap justify-center gap-4">
+          <div className="flex flex-wrap justify-center gap-3.5">
             <a
               href={SITE_CONFIG.investNowUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="bg-gold text-stone-950 px-8 py-3.5 rounded-full font-bold hover:bg-gold-light hover:-translate-y-0.5 hover:shadow-xl hover:shadow-gold/25 transition-all"
             >
-              Start Investing Now
+              Start Mutual Fund SIP
             </a>
+            <Link
+              to="/calculators/goal"
+              className="border border-gold/40 bg-surface-card text-stone-900 dark:text-white px-7 py-3.5 rounded-full font-bold hover:border-gold hover:text-gold-dim dark:hover:text-gold transition-colors"
+            >
+              Plan Your Financial Goal
+            </Link>
           </div>
-          <div className="flex flex-wrap justify-center gap-3">
-            <a
-              href="#services"
-              onClick={(e) => go(e, 'services')}
-              className="border border-gold/30 text-stone-900 dark:text-white px-6 py-2.5 rounded-full hover:border-gold hover:text-gold-dim dark:hover:text-gold transition-colors text-xs uppercase tracking-wider font-bold"
+          <div className="flex flex-wrap justify-center items-center gap-5 pt-1 text-xs uppercase tracking-wider font-bold">
+            <Link
+              to="/services/investments"
+              className="inline-flex items-center gap-1.5 text-gold-dim dark:text-gold hover:underline"
             >
-              Explore 6 Verticals
-            </a>
-            <a
-              href="#calculators"
-              onClick={(e) => go(e, 'calculators')}
-              className="border border-gold/30 text-stone-900 dark:text-white px-6 py-2.5 rounded-full hover:border-gold hover:text-gold-dim dark:hover:text-gold transition-colors text-xs uppercase tracking-wider font-bold"
+              Explore Mutual Fund Solutions
+            </Link>
+            <span className="text-gold/30" aria-hidden="true">|</span>
+            <Link
+              to="/calculators"
+              className="text-muted-foreground hover:text-stone-900 dark:hover:text-white transition-colors"
             >
-              Open Calculators
-            </a>
+              10 Planning Calculators
+            </Link>
           </div>
         </motion.div>
       </div>
 
-      {/* Six-Vertical Quick Launch Strip */}
+      {/* Supporting Services Strip */}
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.55, delay: 0.5 }}
-        className="mt-16 pt-8 border-t border-gold/15 w-full max-w-5xl relative z-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"
+        transition={{ duration: 0.55, delay: 0.44 }}
+        className="mt-14 pt-8 border-t border-gold/15 w-full max-w-5xl relative z-10"
       >
-        {SERVICE_VERTICALS.map((v) => (
-          <VerticalPill
-            key={v.slug}
-            slug={v.slug}
-            number={v.number}
-            label={v.shortName}
-            onClick={(e) => go(e, 'services', { serviceSlug: v.slug })}
-          />
-        ))}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4 text-left">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+            Supporting Services Alongside Your Portfolio
+          </p>
+          <Link
+            to="/services"
+            className="text-xs font-semibold text-gold-dim dark:text-gold hover:underline inline-flex items-center gap-1"
+          >
+            View all 6 verticals
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          {supportingVerticals.map((v, idx) => (
+            <SupportingServiceCard
+              key={v.slug}
+              slug={v.slug}
+              label={v.shortName}
+              cue={SUPPORTING_SERVICE_CUES[v.slug]}
+              index={idx}
+            />
+          ))}
+        </div>
       </motion.div>
     </section>
   );
 };
 
-interface VerticalPillProps {
+interface SupportingServiceCardProps {
   slug: ServiceVerticalSlug;
-  number: string;
   label: string;
-  onClick: (e: React.MouseEvent<HTMLAnchorElement>) => void;
+  cue: string;
+  index: number;
 }
 
-const VerticalPill: React.FC<VerticalPillProps> = ({
+const SupportingServiceCard: React.FC<SupportingServiceCardProps> = ({
   slug,
-  number,
   label,
-  onClick,
+  cue,
+  index,
 }) => (
-  <a
-    href={`#services/${slug}`}
-    onClick={onClick}
-    className="flex flex-col items-center justify-center p-3.5 rounded-2xl bg-surface-card border border-gold/15 hover:border-gold/50 hover:bg-gold/5 transition-all group"
+  <motion.div
+    initial={{ opacity: 0, y: 12 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{
+      duration: 0.4,
+      delay: 0.48 + index * 0.05,
+      ease: [0.22, 1, 0.36, 1],
+    }}
+    whileHover={{ y: -3 }}
   >
-    <div className="flex items-center gap-1.5 text-gold-dim dark:text-gold mb-1.5">
-      <VerticalIcon slug={slug} className="w-4 h-4 group-hover:scale-110 transition-transform" />
-      <span className="font-mono text-[10px] font-bold opacity-80">{number}</span>
-    </div>
-    <div className="text-[11px] font-bold text-stone-900 dark:text-white tracking-wide text-center leading-tight">
-      {label}
-    </div>
-  </a>
+    <Link
+      to={`/services/${slug}`}
+      className="h-full flex flex-col items-start justify-between p-3.5 rounded-xl bg-surface-card border border-gold/15 hover:border-gold/50 hover:bg-gold/5 transition-colors group text-left"
+    >
+      <div className="flex items-center gap-2 text-gold-dim dark:text-gold mb-1.5">
+        <VerticalIcon slug={slug} className="w-4 h-4 group-hover:scale-110 transition-transform" />
+        <span className="text-xs font-bold text-stone-900 dark:text-white tracking-wide leading-tight">
+          {label}
+        </span>
+      </div>
+      <span className="text-[11px] text-muted-foreground leading-snug">
+        {cue}
+      </span>
+    </Link>
+  </motion.div>
 );
+

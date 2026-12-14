@@ -4,6 +4,13 @@ dist/
 coverage/
 .DS_Store
 *.log
+logs/
+*.tmp
+*.temp
 .env*
 !.env.example
 .private-backup/
+.aistudio/
+.aistudio/artifacts/
+.tempmediaStorage/
+.system_generated/

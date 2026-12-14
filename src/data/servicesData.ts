@@ -132,6 +132,8 @@ export const SERVICE_VERTICALS: ServiceVertical[] = [
       'Mutual Fund investments are subject to market risks. Read all scheme-related documents carefully. Distributed under AMFI Registration ARN-353581 (NJ Wealth Partner Code 103924).',
     relatedCalculators: [
       { tab: 'sip', label: 'SIP Calculator' },
+      { tab: 'lumpsum', label: 'Lumpsum Calculator' },
+      { tab: 'elss', label: 'ELSS Tax-Saver' },
       { tab: 'swp', label: 'SWP Calculator' },
       { tab: 'stp', label: 'STP Calculator' },
       { tab: 'retirement', label: 'Retirement Planner' },
@@ -627,7 +629,7 @@ export const SERVICE_VERTICALS: ServiceVertical[] = [
       'Tax computations and calculators are illustrative based on prevailing Indian Income Tax & GST frameworks. Statutory filings and audit opinions are subject to verification of underlying records and applicable laws.',
     relatedCalculators: [
       { tab: 'tax', label: 'Income Tax Estimator' },
-      { tab: 'sip', label: 'ELSS SIP Planner' },
+      { tab: 'elss', label: 'ELSS Tax-Saver Calculator' },
     ],
     contactServiceValue: 'Taxation, GST & Accounting',
     assistantPrompt: 'Which Taxation, GST, or Accounting service do you need help with?',

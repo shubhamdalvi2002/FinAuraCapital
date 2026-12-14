@@ -1,0 +1,997 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import {
+  PieChart,
+  Pie,
+  Cell,
+  Sector,
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  LineChart,
+  Line,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip as RechartsTooltip,
+} from 'recharts';
+import type { PieSectorShapeProps } from 'recharts';
+import { formatCurrency, formatCurrencyShort } from '../lib/utils';
+import type { TaxBracketComparisonPoint } from '../lib/calculatorMath';
+import {
+  computeSafeCornerRadius,
+  sanitizeSliceData,
+  stepScalarExponential,
+  stepVectorExponential,
+} from '../lib/donutMotion';
+
+const SERIES_PRIMARY = '#5367FF';
+const SERIES_SECONDARY = '#00B386';
+const SERIES_TERTIARY = '#F59E0B';
+
+function legendBgClass(hex?: string): string {
+  if (hex === SERIES_PRIMARY) return 'bg-[#5367FF]';
+  if (hex === SERIES_TERTIARY) return 'bg-amber-500';
+  return 'bg-[#00B386]';
+}
+
+const CustomTooltip = ({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: Array<{ name: string; value: number; stroke?: string; color?: string }>;
+  label?: string;
+}) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="bg-white dark:bg-[#181A20] border border-stone-200 dark:border-zinc-700 p-3 rounded-lg shadow-lg text-xs">
+        <p className="font-semibold text-stone-900 dark:text-white mb-1.5">{label}</p>
+        <div className="space-y-1">
+          {payload.map((p) => (
+            <div key={p.name} className="flex items-center justify-between gap-5">
+              <span className="text-stone-600 dark:text-stone-400">{p.name}</span>
+              <span className="font-semibold tabular-nums text-stone-900 dark:text-white">
+                {formatCurrency(p.value)}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  return null;
+};
+
+export interface GrowthChartProps {
+  data: Array<Record<string, string | number>>;
+  keys: string[];
+  colors: string[];
+  title: string;
+  description?: string;
+  chartType?: 'area' | 'line';
+  onChartTypeChange?: (type: 'area' | 'line') => void;
+}
+
+export const GrowthChart: React.FC<GrowthChartProps> = ({
+  data,
+  keys,
+  colors,
+  title,
+  description,
+  chartType: controlledChartType,
+  onChartTypeChange,
+}) => {
+  const prefersReducedMotion = useReducedMotion();
+  const [internalChartType, setInternalChartType] = useState<'area' | 'line'>('area');
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+  const [lockedKey, setLockedKey] = useState<string | null>(null);
+  const chartType = controlledChartType ?? internalChartType;
+
+  const activeSeriesKey =
+    hoveredKey && keys.includes(hoveredKey)
+      ? hoveredKey
+      : lockedKey && keys.includes(lockedKey)
+        ? lockedKey
+        : null;
+
+  useEffect(() => {
+    if (lockedKey && !keys.includes(lockedKey)) {
+      setLockedKey(null);
+    }
+  }, [keys, lockedKey]);
+
+  const handleChartTypeChange = (type: 'area' | 'line') => {
+    setInternalChartType(type);
+    onChartTypeChange?.(type);
+  };
+
+  return (
+    <motion.div
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+      className="border-t border-stone-200 dark:border-zinc-800 p-6 sm:p-8 bg-stone-50/50 dark:bg-[#111317]"
+    >
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+        <div>
+          <h3 className="text-base font-semibold text-stone-900 dark:text-white">{title}</h3>
+          {description && <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">{description}</p>}
+        </div>
+        <div className="inline-flex bg-stone-200/70 dark:bg-zinc-800 p-0.5 rounded-lg self-start sm:self-center">
+          {(['area', 'line'] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => handleChartTypeChange(t)}
+              className={`px-3 py-1 rounded-md text-xs font-medium capitalize transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                chartType === t
+                  ? 'bg-white dark:bg-zinc-700 text-stone-900 dark:text-white shadow-xs'
+                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="h-64 w-full select-none">
+        <ResponsiveContainer width="100%" height="100%">
+          {chartType === 'area' ? (
+            <AreaChart data={data} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
+              <defs>
+                {keys.map((key, i) => {
+                  const isActive = activeSeriesKey === key;
+                  const isDimmed = activeSeriesKey !== null && !isActive;
+                  return (
+                    <linearGradient
+                      id={`groww-grad-${key.replace(/\s+/g, '-')}`}
+                      key={key}
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="1"
+                    >
+                      <stop
+                        offset="5%"
+                        stopColor={colors[i] || SERIES_SECONDARY}
+                        stopOpacity={isDimmed ? 0.06 : isActive ? 0.34 : 0.22}
+                      />
+                      <stop offset="95%" stopColor={colors[i] || SERIES_SECONDARY} stopOpacity={0.0} />
+                    </linearGradient>
+                  );
+                })}
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.2)" vertical={false} />
+              <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} dy={6} />
+              <YAxis
+                stroke="#94a3b8"
+                fontSize={11}
+                tickLine={false}
+                axisLine={false}
+                tickFormatter={(v) => formatCurrencyShort(v)}
+              />
+              <RechartsTooltip content={<CustomTooltip />} />
+              {keys.map((key, i) => {
+                const isActive = activeSeriesKey === key;
+                const isDimmed = activeSeriesKey !== null && !isActive;
+                return (
+                  <Area
+                    key={key}
+                    type="monotone"
+                    dataKey={key}
+                    stroke={colors[i] || SERIES_SECONDARY}
+                    strokeWidth={isActive ? 2.75 : 2}
+                    strokeOpacity={isDimmed ? 0.24 : 1}
+                    fillOpacity={1}
+                    fill={`url(#groww-grad-${key.replace(/\s+/g, '-')})`}
+                    animationDuration={320}
+                  />
+                );
+              })}
+            </AreaChart>
+          ) : (
+            <LineChart data={data} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.2)" vertical={false} />
+              <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} dy={6} />
+              <YAxis
+                stroke="#94a3b8"
+                fontSize={11}
+                tickLine={false}
+                axisLine={false}
+                tickFormatter={(v) => formatCurrencyShort(v)}
+              />
+              <RechartsTooltip content={<CustomTooltip />} />
+              {keys.map((key, i) => {
+                const isActive = activeSeriesKey === key;
+                const isDimmed = activeSeriesKey !== null && !isActive;
+                return (
+                  <Line
+                    key={key}
+                    type="monotone"
+                    dataKey={key}
+                    stroke={colors[i] || SERIES_SECONDARY}
+                    strokeWidth={isActive ? 2.75 : 2}
+                    strokeOpacity={isDimmed ? 0.24 : 1}
+                    dot={isDimmed ? false : { r: isActive ? 3.2 : 2.5 }}
+                    activeDot={isDimmed ? false : { r: 5 }}
+                    animationDuration={320}
+                  />
+                );
+              })}
+            </LineChart>
+          )}
+        </ResponsiveContainer>
+      </div>
+
+      <div className="flex flex-wrap gap-2.5 justify-center mt-4">
+        {keys.map((key, i) => {
+          const isActive = activeSeriesKey === key;
+          const isDimmed = activeSeriesKey !== null && !isActive;
+          const isLocked = lockedKey === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={isLocked}
+              onMouseEnter={() => setHoveredKey(key)}
+              onMouseLeave={() => setHoveredKey(null)}
+              onFocus={() => setHoveredKey(key)}
+              onBlur={() => setHoveredKey(null)}
+              onClick={() => setLockedKey((prev) => (prev === key ? null : key))}
+              className={`inline-flex items-center gap-2 px-3 py-1 rounded-lg border text-xs transition-all cursor-pointer ${
+                isActive
+                  ? 'bg-white dark:bg-zinc-800 border-stone-300 dark:border-zinc-600 text-stone-900 dark:text-white font-semibold shadow-xs'
+                  : isDimmed
+                    ? 'border-transparent text-stone-400 dark:text-stone-500 opacity-60 hover:opacity-100'
+                    : 'border-transparent text-stone-600 dark:text-stone-400 hover:bg-white/80 dark:hover:bg-zinc-800/60 hover:border-stone-200 dark:hover:border-zinc-700 hover:text-stone-900 dark:hover:text-white'
+              }`}
+            >
+              <span
+                className={`w-3 h-1.5 rounded-full transition-transform ${
+                  isActive ? 'scale-125' : ''
+                } ${legendBgClass(colors[i])}`}
+              />
+              <span>{key}</span>
+            </button>
+          );
+        })}
+      </div>
+    </motion.div>
+  );
+};
+
+export interface DonutSummaryProps {
+  data: Array<{ name: string; value: number; color: string }>;
+  centerValue: string;
+  centerLabel: string;
+}
+
+const PieBreakdownTooltip = ({
+  active,
+  payload,
+  total,
+}: {
+  active?: boolean;
+  payload?: Array<{
+    name?: string;
+    value?: number;
+    payload?: { name: string; value: number; actualValue?: number; color: string };
+  }>;
+  total: number;
+}) => {
+  if (!active || !payload || !payload.length) return null;
+  const item = payload[0].payload;
+  if (!item) return null;
+  const displayValue = item.actualValue ?? item.value;
+  if (displayValue <= 0) return null;
+  const pct = total > 0 ? (displayValue / total) * 100 : 0;
+
+  return (
+    <div className="bg-white dark:bg-[#181A20] border border-stone-200 dark:border-zinc-700 px-3 py-2.5 rounded-lg shadow-lg text-xs min-w-[175px]">
+      <div className="flex items-center gap-2 mb-1">
+        <span className={`w-2.5 h-2 rounded-xs ${legendBgClass(item.color)}`} />
+        <span className="font-semibold text-stone-900 dark:text-white">{item.name}</span>
+      </div>
+      <div className="flex items-center justify-between gap-4 tabular-nums">
+        <span className="font-bold text-stone-900 dark:text-white">
+          {formatCurrency(displayValue)}
+        </span>
+        <span className="text-stone-500 dark:text-stone-400 font-medium">
+          {pct.toFixed(1)}%
+        </span>
+      </div>
+    </div>
+  );
+};
+
+interface DonutMotionSnapshot {
+  values: number[];
+  innerRatio: number;
+  popOffsets: number[];
+  sweepProgress: number;
+}
+
+export const DonutSummary: React.FC<DonutSummaryProps> = ({
+  data,
+  centerValue,
+  centerLabel,
+}) => {
+  const prefersReducedMotion = useReducedMotion();
+  const [chartVariant, setChartVariant] = useState<'donut' | 'pie'>('donut');
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [lockedIndex, setLockedIndex] = useState<number | null>(null);
+
+  const { items: sanitizedData, total } = useMemo(() => sanitizeSliceData(data), [data]);
+
+  const rawActiveIndex =
+    hoveredIndex !== null && hoveredIndex < sanitizedData.length
+      ? hoveredIndex
+      : lockedIndex !== null && lockedIndex < sanitizedData.length
+        ? lockedIndex
+        : null;
+
+  const activeIndex =
+    rawActiveIndex !== null && (sanitizedData[rawActiveIndex]?.value ?? 0) > 0
+      ? rawActiveIndex
+      : null;
+
+  const activeItem = activeIndex !== null ? sanitizedData[activeIndex] : null;
+  const activePct = activeItem && total > 0 ? (activeItem.value / total) * 100 : 0;
+
+  useEffect(() => {
+    if (
+      lockedIndex !== null &&
+      (lockedIndex >= sanitizedData.length || (sanitizedData[lockedIndex]?.value ?? 0) <= 0)
+    ) {
+      setLockedIndex(null);
+    }
+  }, [lockedIndex, sanitizedData]);
+
+  const targetValues = useMemo(() => sanitizedData.map((d) => d.value), [sanitizedData]);
+  const targetInnerRatio = chartVariant === 'donut' ? 0.62 : 0;
+  const targetPopOffsets = useMemo(
+    () => sanitizedData.map((d, i) => (activeIndex === i && d.value > 0 ? 6 : 0)),
+    [sanitizedData, activeIndex]
+  );
+
+  const initialReduced =
+    prefersReducedMotion ||
+    (typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  const [motionState, setMotionState] = useState<DonutMotionSnapshot>(() => ({
+    values: targetValues,
+    innerRatio: targetInnerRatio,
+    popOffsets: targetPopOffsets,
+    sweepProgress: initialReduced || total <= 0 ? 1 : 0.08,
+  }));
+
+  const animRef = useRef<DonutMotionSnapshot>({
+    values: targetValues,
+    innerRatio: targetInnerRatio,
+    popOffsets: targetPopOffsets,
+    sweepProgress: initialReduced || total <= 0 ? 1 : 0.08,
+  });
+  const targetRef = useRef<{
+    values: number[];
+    innerRatio: number;
+    popOffsets: number[];
+    sweepProgress: number;
+  }>({
+    values: targetValues,
+    innerRatio: targetInnerRatio,
+    popOffsets: targetPopOffsets,
+    sweepProgress: 1,
+  });
+  const rafIdRef = useRef<number | null>(null);
+  const lastTimeRef = useRef<number | null>(null);
+  const prevTotalRef = useRef<number>(total);
+
+  targetRef.current = {
+    values: targetValues,
+    innerRatio: targetInnerRatio,
+    popOffsets: targetPopOffsets,
+    sweepProgress: 1,
+  };
+
+  useEffect(() => {
+    const reduced =
+      prefersReducedMotion ||
+      (typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    const prevTotal = prevTotalRef.current;
+    prevTotalRef.current = total;
+
+    const lengthChanged = animRef.current.values.length !== targetValues.length;
+    const recoveredFromZero = prevTotal <= 0 && total > 0;
+
+    if (reduced || total <= 0 || lengthChanged || recoveredFromZero) {
+      if (rafIdRef.current !== null && typeof window !== 'undefined') {
+        window.cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+      lastTimeRef.current = null;
+      const snapped: DonutMotionSnapshot = {
+        values: [...targetValues],
+        innerRatio: targetInnerRatio,
+        popOffsets: [...targetPopOffsets],
+        sweepProgress: 1,
+      };
+      animRef.current = snapped;
+      setMotionState(snapped);
+      return;
+    }
+
+    if (rafIdRef.current !== null || typeof window === 'undefined') {
+      return;
+    }
+
+    const cur = animRef.current;
+    const alreadySettled =
+      cur.values.length === targetValues.length &&
+      cur.values.every((v, i) => Math.abs(v - targetValues[i]) <= 1e-6) &&
+      Math.abs(cur.innerRatio - targetInnerRatio) <= 1e-4 &&
+      Math.abs(cur.sweepProgress - 1) <= 1e-3 &&
+      cur.popOffsets.length === targetPopOffsets.length &&
+      cur.popOffsets.every((p, i) => Math.abs(p - targetPopOffsets[i]) <= 1e-3);
+
+    if (alreadySettled) {
+      return;
+    }
+
+    const tick = (now: number) => {
+      const dt = lastTimeRef.current === null ? 0.016 : (now - lastTimeRef.current) / 1000;
+      lastTimeRef.current = now;
+
+      const curSnap = animRef.current;
+      const tgt = targetRef.current;
+
+      const valStep = stepVectorExponential(curSnap.values, tgt.values, dt, 16, 1e-4);
+      const innerStep = stepScalarExponential(curSnap.innerRatio, tgt.innerRatio, dt, 18, 0.002);
+      const sweepStep = stepScalarExponential(curSnap.sweepProgress, 1, dt, 11, 0.002);
+
+      let popSettled = curSnap.popOffsets.length === tgt.popOffsets.length;
+      const nextPops = tgt.popOffsets.map((tPop, idx) => {
+        const res = stepScalarExponential(curSnap.popOffsets[idx] ?? tPop, tPop, dt, 22, 0.08);
+        if (!res.settled) popSettled = false;
+        return res.next;
+      });
+
+      const nextSnapshot: DonutMotionSnapshot = {
+        values: valStep.next,
+        innerRatio: innerStep.next,
+        popOffsets: nextPops,
+        sweepProgress: sweepStep.next,
+      };
+      animRef.current = nextSnapshot;
+      setMotionState(nextSnapshot);
+
+      if (valStep.settled && innerStep.settled && sweepStep.settled && popSettled) {
+        rafIdRef.current = null;
+        lastTimeRef.current = null;
+        return;
+      }
+
+      rafIdRef.current = window.requestAnimationFrame(tick);
+    };
+
+    rafIdRef.current = window.requestAnimationFrame(tick);
+  }, [prefersReducedMotion, targetValues, targetInnerRatio, targetPopOffsets, total]);
+
+  useEffect(() => {
+    return () => {
+      if (rafIdRef.current !== null && typeof window !== 'undefined') {
+        window.cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+    };
+  }, []);
+
+  const pieData = sanitizedData.map((d, i) => ({
+    ...d,
+    value:
+      motionState.values.length === sanitizedData.length
+        ? Math.max(0, motionState.values[i] ?? d.value)
+        : d.value,
+    actualValue: d.value,
+  }));
+
+  const displayNonZeroCount = pieData.filter((d) => d.value > 1e-4).length;
+  const innerRadiusProp =
+    motionState.innerRatio > 0.005 ? `${(motionState.innerRatio * 100).toFixed(2)}%` : 0;
+  const baseCornerRadius = Math.max(0, (motionState.innerRatio / 0.62) * 3);
+  const currentEndAngle = 90 - 360 * Math.max(0.05, Math.min(1, motionState.sweepProgress));
+
+  return (
+    <motion.div
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+      className="w-full flex flex-col items-center"
+    >
+      <div className="w-full flex items-center justify-between gap-2 mb-2">
+        <span className="text-xs font-medium text-stone-500 dark:text-stone-400 truncate">
+          {chartVariant === 'pie'
+            ? activeItem
+              ? `${activeItem.name}: ${formatCurrencyShort(activeItem.value)} (${activePct.toFixed(1)}%)`
+              : `${centerLabel}: ${centerValue}`
+            : 'Maturity split'}
+        </span>
+        <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-0.5 rounded-lg shrink-0">
+          {(
+            [
+              { id: 'donut', label: 'Donut' },
+              { id: 'pie', label: 'Pie' },
+            ] as const
+          ).map((variant) => (
+            <button
+              key={variant.id}
+              type="button"
+              onClick={() => setChartVariant(variant.id)}
+              className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                chartVariant === variant.id
+                  ? 'bg-white dark:bg-zinc-700 text-stone-900 dark:text-white shadow-xs'
+                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+              }`}
+            >
+              {variant.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <motion.div
+        initial={prefersReducedMotion ? false : { scale: 0.94, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+        className="w-full h-[215px] relative select-none"
+      >
+        {total > 0 ? (
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={pieData}
+                isAnimationActive={false}
+                startAngle={90}
+                endAngle={currentEndAngle}
+                innerRadius={innerRadiusProp}
+                outerRadius="82%"
+                paddingAngle={displayNonZeroCount > 1 ? 2 : 0}
+                dataKey="value"
+                stroke="none"
+                cx="50%"
+                cy="50%"
+                onMouseEnter={(_, index) => {
+                  if ((sanitizedData[index]?.value ?? 0) > 0) {
+                    setHoveredIndex(index);
+                  }
+                }}
+                onMouseLeave={() => setHoveredIndex(null)}
+                onClick={(_, index) => {
+                  if ((sanitizedData[index]?.value ?? 0) > 0) {
+                    setLockedIndex((prev) => (prev === index ? null : index));
+                  }
+                }}
+                shape={(props: PieSectorShapeProps, index: number) => {
+                  const hasValue = (sanitizedData[index]?.value ?? 0) > 0;
+                  const isSelected = hasValue && (activeIndex === index || props.isActive);
+                  const hasFocus = activeIndex !== null;
+                  const baseOuter = Number.isFinite(props.outerRadius) ? props.outerRadius : 0;
+                  const popOffset = hasValue ? (motionState.popOffsets[index] ?? 0) : 0;
+                  const cornerRadius = computeSafeCornerRadius(
+                    baseCornerRadius,
+                    props.startAngle,
+                    props.endAngle
+                  );
+
+                  return (
+                    <Sector
+                      cx={props.cx}
+                      cy={props.cy}
+                      innerRadius={props.innerRadius}
+                      outerRadius={baseOuter + popOffset}
+                      startAngle={props.startAngle}
+                      endAngle={props.endAngle}
+                      fill={sanitizedData[index]?.color ?? SERIES_SECONDARY}
+                      opacity={hasFocus && !isSelected ? 0.42 : 1}
+                      cornerRadius={cornerRadius}
+                      className="cursor-pointer transition-opacity duration-150"
+                    />
+                  );
+                }}
+              >
+                {pieData.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={entry.color} />
+                ))}
+              </Pie>
+              <RechartsTooltip content={<PieBreakdownTooltip total={total} />} />
+            </PieChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className="w-full h-full flex items-center justify-center">
+            <div className="w-36 h-36 rounded-full border-[14px] border-stone-200 dark:border-zinc-800 flex items-center justify-center">
+              <span className="text-xs text-stone-400">No data</span>
+            </div>
+          </div>
+        )}
+
+        {motionState.innerRatio > 0.34 && (
+          <div
+            className={`absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-8 text-center transition-opacity duration-150 ${
+              chartVariant === 'donut' ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            <div className="text-lg font-bold tabular-nums text-stone-900 dark:text-white leading-tight">
+              {activeItem ? formatCurrencyShort(activeItem.value) : centerValue}
+            </div>
+            <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 truncate max-w-[125px]">
+              {activeItem
+                ? `${activeItem.name} (${activePct.toFixed(0)}%)`
+                : centerLabel}
+            </div>
+          </div>
+        )}
+      </motion.div>
+
+      <div className="w-full space-y-1.5 mt-2">
+        {sanitizedData.map((d, index) => {
+          const pct = total > 0 ? (d.value / total) * 100 : 0;
+          const canFocus = d.value > 0;
+          const isSelected = canFocus && activeIndex === index;
+          const isDimmed = canFocus && activeIndex !== null && !isSelected;
+          const isLocked = canFocus && lockedIndex === index;
+          return (
+            <button
+              key={d.name}
+              type="button"
+              aria-pressed={isLocked}
+              onMouseEnter={() => {
+                if (canFocus) setHoveredIndex(index);
+              }}
+              onMouseLeave={() => setHoveredIndex(null)}
+              onFocus={() => {
+                if (canFocus) setHoveredIndex(index);
+              }}
+              onBlur={() => setHoveredIndex(null)}
+              onClick={() => {
+                if (canFocus) setLockedIndex((prev) => (prev === index ? null : index));
+              }}
+              className={`w-full flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg border text-xs transition-all ${
+                canFocus ? 'cursor-pointer' : 'cursor-default opacity-65'
+              } ${
+                isSelected
+                  ? 'bg-stone-100/90 dark:bg-zinc-800/90 border-stone-200 dark:border-zinc-700 text-stone-900 dark:text-white shadow-xs'
+                  : isDimmed
+                    ? 'border-transparent text-stone-400 dark:text-stone-500 opacity-70 hover:opacity-100'
+                    : 'border-transparent text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-zinc-800/40'
+              }`}
+            >
+              <span className="inline-flex items-center gap-2 min-w-0">
+                <span
+                  className={`w-2.5 h-2 rounded-xs shrink-0 transition-transform ${
+                    isSelected ? 'scale-125' : ''
+                  } ${legendBgClass(d.color)}`}
+                />
+                <span className="truncate">{d.name}</span>
+              </span>
+              <span className="inline-flex items-center gap-2 tabular-nums shrink-0">
+                <span className="font-semibold text-stone-900 dark:text-white">
+                  {formatCurrencyShort(d.value)}
+                </span>
+                <span className="text-[11px] text-stone-500 dark:text-stone-400 w-10 text-right">
+                  {pct.toFixed(1)}%
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </motion.div>
+  );
+};
+
+const BracketTooltip = ({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload: TaxBracketComparisonPoint }>;
+}) => {
+  if (!active || !payload || !payload.length) return null;
+  const pt = payload[0].payload;
+  const advantageText =
+    pt.recommendedRegime === 'new'
+      ? `New Regime saves ${formatCurrency(pt.taxSavings)}`
+      : pt.recommendedRegime === 'old'
+        ? `Old Regime saves ${formatCurrency(pt.taxSavings)}`
+        : 'Both regimes yield equal tax';
+
+  return (
+    <div className="bg-white dark:bg-[#181A20] border border-stone-200 dark:border-zinc-700 p-3 rounded-lg shadow-lg text-xs min-w-[205px]">
+      <p className="font-semibold text-stone-900 dark:text-white mb-2">
+        {pt.name} Gross Income
+      </p>
+      <div className="space-y-1">
+        <div className="flex items-center justify-between gap-4">
+          <span className="inline-flex items-center gap-1.5 text-stone-600 dark:text-stone-400">
+            <span className="w-2.5 h-2 rounded-xs bg-[#5367FF]" />
+            Old Regime
+          </span>
+          <span className="font-semibold tabular-nums text-stone-900 dark:text-white">
+            {formatCurrency(pt['Old Regime'])}
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <span className="inline-flex items-center gap-1.5 text-stone-600 dark:text-stone-400">
+            <span className="w-2.5 h-2 rounded-xs bg-[#00B386]" />
+            New Regime
+          </span>
+          <span className="font-semibold tabular-nums text-stone-900 dark:text-white">
+            {formatCurrency(pt['New Regime'])}
+          </span>
+        </div>
+      </div>
+      <div className="mt-2 pt-2 border-t border-stone-100 dark:border-zinc-800 text-[11px] font-medium text-[#008A68] dark:text-[#00D09C]">
+        {advantageText}
+      </div>
+    </div>
+  );
+};
+
+export interface TaxComparisonChartProps {
+  data: Array<Record<string, string | number>>;
+  bracketData: TaxBracketComparisonPoint[];
+  totalDeductions?: number;
+  isSalaried?: boolean;
+}
+
+export const TaxComparisonChart: React.FC<TaxComparisonChartProps> = ({
+  data,
+  bracketData,
+  totalDeductions = 0,
+  isSalaried = true,
+}) => {
+  const prefersReducedMotion = useReducedMotion();
+  const [viewMode, setViewMode] = useState<'brackets' | 'breakdown'>('brackets');
+  const [hoveredRegime, setHoveredRegime] = useState<'Old Regime' | 'New Regime' | null>(null);
+  const [lockedRegime, setLockedRegime] = useState<'Old Regime' | 'New Regime' | null>(null);
+
+  const activeRegime = hoveredRegime ?? lockedRegime;
+  const oldOpacity = activeRegime === 'New Regime' ? 0.24 : 1;
+  const newOpacity = activeRegime === 'Old Regime' ? 0.24 : 1;
+
+  return (
+    <motion.div
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+      className="border-t border-stone-200 dark:border-zinc-800 p-6 sm:p-8 bg-stone-50/50 dark:bg-[#111317]"
+    >
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+        <div>
+          <h3 className="text-base font-semibold text-stone-900 dark:text-white">
+            {viewMode === 'brackets'
+              ? 'Old vs. New Regime Across Income Brackets'
+              : 'Old vs. New Regime Breakdown'}
+          </h3>
+          <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+            {viewMode === 'brackets'
+              ? `Side-by-side estimated tax (incl. 4% cess) for ${isSalaried ? 'salaried' : 'self-employed'} taxpayers with ${formatCurrency(totalDeductions)} Chapter VI-A deductions.`
+              : 'Side-by-side comparison of taxable income, estimated tax liability, and net take-home.'}
+          </p>
+        </div>
+
+        <div className="inline-flex bg-stone-200/70 dark:bg-zinc-800 p-0.5 rounded-lg self-start sm:self-center">
+          {(
+            [
+              { id: 'brackets', label: 'Income Brackets' },
+              { id: 'breakdown', label: 'Current Income' },
+            ] as const
+          ).map((mode) => (
+            <button
+              key={mode.id}
+              type="button"
+              onClick={() => setViewMode(mode.id)}
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                viewMode === mode.id
+                  ? 'bg-white dark:bg-zinc-700 text-stone-900 dark:text-white shadow-xs'
+                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+              }`}
+            >
+              {mode.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="h-64 w-full select-none">
+        <ResponsiveContainer width="100%" height="100%">
+          {viewMode === 'brackets' ? (
+            <BarChart data={bracketData} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.2)" vertical={false} />
+              <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} dy={6} />
+              <YAxis
+                stroke="#94a3b8"
+                fontSize={11}
+                tickLine={false}
+                axisLine={false}
+                tickFormatter={(v) => formatCurrencyShort(v)}
+              />
+              <RechartsTooltip content={<BracketTooltip />} />
+              <Bar
+                dataKey="Old Regime"
+                fill={SERIES_PRIMARY}
+                fillOpacity={oldOpacity}
+                radius={[4, 4, 0, 0]}
+                animationDuration={320}
+              />
+              <Bar
+                dataKey="New Regime"
+                fill={SERIES_SECONDARY}
+                fillOpacity={newOpacity}
+                radius={[4, 4, 0, 0]}
+                animationDuration={320}
+              />
+            </BarChart>
+          ) : (
+            <BarChart data={data} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.2)" vertical={false} />
+              <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} dy={6} />
+              <YAxis
+                stroke="#94a3b8"
+                fontSize={11}
+                tickLine={false}
+                axisLine={false}
+                tickFormatter={(v) => formatCurrencyShort(v)}
+              />
+              <RechartsTooltip content={<CustomTooltip />} />
+              <Bar
+                dataKey="Old Regime"
+                fill={SERIES_PRIMARY}
+                fillOpacity={oldOpacity}
+                radius={[4, 4, 0, 0]}
+                animationDuration={320}
+              />
+              <Bar
+                dataKey="New Regime"
+                fill={SERIES_SECONDARY}
+                fillOpacity={newOpacity}
+                radius={[4, 4, 0, 0]}
+                animationDuration={320}
+              />
+            </BarChart>
+          )}
+        </ResponsiveContainer>
+      </div>
+
+      <div className="flex flex-wrap gap-2.5 justify-center mt-4">
+        {(
+          [
+            { key: 'Old Regime', color: SERIES_PRIMARY },
+            { key: 'New Regime', color: SERIES_SECONDARY },
+          ] as const
+        ).map((item) => {
+          const isActive = activeRegime === item.key;
+          const isDimmed = activeRegime !== null && !isActive;
+          const isLocked = lockedRegime === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              aria-pressed={isLocked}
+              onMouseEnter={() => setHoveredRegime(item.key)}
+              onMouseLeave={() => setHoveredRegime(null)}
+              onFocus={() => setHoveredRegime(item.key)}
+              onBlur={() => setHoveredRegime(null)}
+              onClick={() => setLockedRegime((prev) => (prev === item.key ? null : item.key))}
+              className={`inline-flex items-center gap-2 px-3 py-1 rounded-lg border text-xs transition-all cursor-pointer ${
+                isActive
+                  ? 'bg-white dark:bg-zinc-800 border-stone-300 dark:border-zinc-600 text-stone-900 dark:text-white font-semibold shadow-xs'
+                  : isDimmed
+                    ? 'border-transparent text-stone-400 dark:text-stone-500 opacity-60 hover:opacity-100'
+                    : 'border-transparent text-stone-600 dark:text-stone-400 hover:bg-white/80 dark:hover:bg-zinc-800/60 hover:border-stone-200 dark:hover:border-zinc-700 hover:text-stone-900 dark:hover:text-white'
+              }`}
+            >
+              <span
+                className={`w-3 h-2 rounded-xs transition-transform ${
+                  isActive ? 'scale-125' : ''
+                } ${legendBgClass(item.color)}`}
+              />
+              <span>{item.key}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {viewMode === 'brackets' && bracketData.length > 0 && (
+        <div className="mt-5 overflow-x-auto border border-stone-200 dark:border-zinc-800 rounded-xl bg-white dark:bg-[#14161A]">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead className="bg-stone-50 dark:bg-zinc-900/60 border-b border-stone-200 dark:border-zinc-800 text-stone-600 dark:text-stone-400">
+              <tr>
+                <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Gross Income</th>
+                <th
+                  className={`py-2.5 px-3 font-semibold text-right whitespace-nowrap transition-opacity ${
+                    activeRegime === 'New Regime'
+                      ? 'opacity-45'
+                      : activeRegime === 'Old Regime'
+                        ? 'text-[#5367FF] dark:text-[#8191FF]'
+                        : ''
+                  }`}
+                >
+                  Old Regime Tax
+                </th>
+                <th
+                  className={`py-2.5 px-3 font-semibold text-right whitespace-nowrap transition-opacity ${
+                    activeRegime === 'Old Regime'
+                      ? 'opacity-45'
+                      : activeRegime === 'New Regime'
+                        ? 'text-[#008A68] dark:text-[#00D09C]'
+                        : ''
+                  }`}
+                >
+                  New Regime Tax
+                </th>
+                <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Better Option</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100 dark:divide-zinc-800">
+              {bracketData.map((row) => (
+                <tr
+                  key={row.grossIncome}
+                  className="hover:bg-stone-50/80 dark:hover:bg-zinc-800/30 transition-colors"
+                >
+                  <td className="py-2 px-3 font-medium text-stone-900 dark:text-stone-100 tabular-nums whitespace-nowrap">
+                    {row.name}
+                  </td>
+                  <td
+                    className={`py-2 px-3 text-right tabular-nums whitespace-nowrap transition-opacity ${
+                      activeRegime === 'New Regime'
+                        ? 'opacity-40 text-stone-500 dark:text-stone-500'
+                        : activeRegime === 'Old Regime'
+                          ? 'font-semibold text-stone-900 dark:text-white'
+                          : 'text-stone-700 dark:text-stone-300'
+                    }`}
+                  >
+                    {formatCurrency(row['Old Regime'])}
+                  </td>
+                  <td
+                    className={`py-2 px-3 text-right tabular-nums whitespace-nowrap transition-opacity ${
+                      activeRegime === 'Old Regime'
+                        ? 'opacity-40 text-stone-500 dark:text-stone-500'
+                        : activeRegime === 'New Regime'
+                          ? 'font-semibold text-stone-900 dark:text-white'
+                          : 'text-stone-700 dark:text-stone-300'
+                    }`}
+                  >
+                    {formatCurrency(row['New Regime'])}
+                  </td>
+                  <td className="py-2 px-3 text-right tabular-nums font-semibold whitespace-nowrap">
+                    {row.recommendedRegime === 'new' ? (
+                      <span className="text-[#008A68] dark:text-[#00D09C]">
+                        New (-{formatCurrency(row.taxSavings)})
+                      </span>
+                    ) : row.recommendedRegime === 'old' ? (
+                      <span className="text-[#5367FF] dark:text-[#8191FF]">
+                        Old (-{formatCurrency(row.taxSavings)})
+                      </span>
+                    ) : (
+                      <span className="text-stone-500 dark:text-stone-400">Equal</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </motion.div>
+  );
+};

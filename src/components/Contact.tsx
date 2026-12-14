@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Phone, MessageCircle, Mail, Instagram, ExternalLink, Facebook, Linkedin } from 'lucide-react';
+import { Phone, MessageCircle, Mail, Instagram, Globe, Facebook, Linkedin } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
 import { SERVICE_VERTICALS } from '../data/servicesData';
 
@@ -15,7 +15,11 @@ export const Contact: React.FC<ContactProps> = ({ preselectedService }) => {
     service: preselectedService || '',
     message: '',
   });
-  const [status, setStatus] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
+  const [status, setStatus] = useState<{
+    type: 'success' | 'error';
+    msg: string;
+    whatsappUrl?: string;
+  } | null>(null);
 
   useEffect(() => {
     if (preselectedService) {
@@ -25,30 +29,30 @@ export const Contact: React.FC<ContactProps> = ({ preselectedService }) => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name || !formData.phone || !formData.service) {
+    if (!formData.name.trim() || !formData.phone.trim() || !formData.service) {
       setStatus({ type: 'error', msg: 'Please fill in all required fields (*)' });
       return;
     }
 
     const text =
       `*New Financial Enquiry - ${SITE_CONFIG.brandName}*\n\n` +
-      `Name: ${formData.name}\n` +
-      `Phone: ${formData.phone}\n` +
-      `Email: ${formData.email || 'Not provided'}\n` +
+      `Name: ${formData.name.trim()}\n` +
+      `Phone: ${formData.phone.trim()}\n` +
+      `Email: ${formData.email.trim() || 'Not provided'}\n` +
       `Service Vertical: ${formData.service}\n` +
-      `Message: ${formData.message || 'No additional message'}\n\n` +
+      `Message: ${formData.message.trim() || 'No additional message'}\n\n` +
       `_Submitted via website form_`;
 
     const encodedText = encodeURIComponent(text);
     const whatsappUrl = `https://wa.me/${SITE_CONFIG.whatsappDigits}?text=${encodedText}`;
 
-    setStatus({ type: 'success', msg: 'Redirecting to WhatsApp to send your enquiry...' });
-
-    setTimeout(() => {
-      window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
-      setFormData({ name: '', phone: '', email: '', service: '', message: '' });
-      setStatus(null);
-    }, 1500);
+    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    setStatus({
+      type: 'success',
+      msg: 'WhatsApp enquiry prepared. If a new tab did not open automatically, use the direct link below:',
+      whatsappUrl,
+    });
+    setFormData({ name: '', phone: '', email: '', service: '', message: '' });
   };
 
   return (
@@ -86,9 +90,9 @@ export const Contact: React.FC<ContactProps> = ({ preselectedService }) => {
             href={SITE_CONFIG.emailHref}
           />
           <ContactItem
-            icon={<ExternalLink size={18} />}
+            icon={<Globe size={18} />}
             label="Start Investing (NJ Wealth)"
-            value="Open your mutual fund account now →"
+            value="Open your mutual fund account now"
             href={SITE_CONFIG.investNowUrl}
           />
 
@@ -219,13 +223,23 @@ export const Contact: React.FC<ContactProps> = ({ preselectedService }) => {
 
           {status && (
             <div
-              className={`p-3 rounded-lg border text-center text-sm ${
+              className={`p-3 rounded-lg border text-center text-sm space-y-1.5 ${
                 status.type === 'success'
                   ? 'bg-gold/10 border-gold text-gold-dim dark:text-gold'
                   : 'bg-red-500/10 border-red-500 text-red-500'
               }`}
             >
-              {status.msg}
+              <p>{status.msg}</p>
+              {status.whatsappUrl && (
+                <a
+                  href={status.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-semibold underline hover:opacity-80"
+                >
+                  Open WhatsApp Enquiry
+                </a>
+              )}
             </div>
           )}
         </form>

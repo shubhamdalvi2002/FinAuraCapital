@@ -24,8 +24,9 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          'charts-vendor': ['recharts'],
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
           'motion-vendor': ['motion'],
+          'charts-vendor': ['recharts'],
         },
       },
     },

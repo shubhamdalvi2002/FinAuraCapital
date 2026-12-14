@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Quote, Target, Award, Lightbulb, ShieldCheck, ExternalLink, Mail } from 'lucide-react';
+import { Quote, Target, Award, Lightbulb, ShieldCheck, Globe, Mail } from 'lucide-react';
 import { FinauraLogo } from './FinauraLogo';
 import { SITE_CONFIG } from '../config/site';
 
@@ -63,7 +63,7 @@ export const About: React.FC = () => {
                     rel="noopener noreferrer"
                     className="py-2.5 px-4 rounded-xl bg-gold/10 border border-gold/25 text-gold-dim dark:text-gold hover:bg-gold hover:text-stone-950 transition-colors text-xs flex items-center gap-1.5 font-semibold"
                   >
-                    <ExternalLink size={13} />
+                    <Globe size={13} />
                     <span>Portfolio</span>
                   </a>
                   <a

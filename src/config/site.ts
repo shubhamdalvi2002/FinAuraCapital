@@ -22,8 +22,9 @@ export const SITE_CONFIG = {
   nismCertificateUrl:
     'https://drive.google.com/file/d/16VAKCq27GVd9-KcBID1b8h7cPZJPV8r3/view?usp=sharing',
   founderPortfolioUrl: 'https://shubhamdalviportfolio.vercel.app',
-  founderImagePath: '/images/founder.png',
-  logoImagePath: '/assets/aistudio/finauracapital_24375669.png',
+  founderImagePath: '/images/founder.webp',
+  logoImagePath: '/assets/aistudio/finauracapital_24375669.webp',
+  ogImagePath: '/og-image.png',
   socials: {
     instagram: 'https://www.instagram.com/finnauracapital',
     facebook: 'https://www.facebook.com/share/18ehkCsPPh/?mibextid=wwXIfr',

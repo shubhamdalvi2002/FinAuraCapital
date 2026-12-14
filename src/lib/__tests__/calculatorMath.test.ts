@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   calculateSIP,
+  calculateLumpsum,
+  calculateELSS,
+  SECTION_80C_LIMIT,
   calculateSWP,
   calculateSTP,
   calculateRetirement,
@@ -8,6 +11,7 @@ import {
   calculateGoal,
   calculateEPF,
   calculateIncomeTax,
+  calculateIncomeTaxBracketComparison,
 } from '../calculatorMath';
 import { formatCurrency, formatCurrencyShort } from '../utils';
 
@@ -62,6 +66,133 @@ describe('calculateSIP', () => {
 
     const nanRes = calculateSIP(NaN, 12, 5);
     expect(nanRes.futureValue).toBe(0);
+  });
+
+  it('applies annual step-up percentage cleanly across completed 12-month years', () => {
+    const twoYrLinear = calculateSIP(10000, 0, 2, 'beginning', 10);
+    expect(twoYrLinear.totalInvested).toBe(252000); // Yr1: 120k, Yr2: 132k
+    expect(twoYrLinear.futureValue).toBe(252000);
+    expect(twoYrLinear.finalMonthlySip).toBe(11000);
+    expect(twoYrLinear.chartData).toHaveLength(24);
+
+    const oneYrLinear = calculateSIP(10000, 0, 1, 'beginning', 15);
+    expect(oneYrLinear.totalInvested).toBe(120000);
+    expect(oneYrLinear.finalMonthlySip).toBe(10000);
+  });
+
+  it('compares beginning vs end timing accurately with annual step-up and aligns final chart point', () => {
+    const flat = calculateSIP(10000, 12, 10, 'beginning', 0);
+    const beginStep = calculateSIP(10000, 12, 10, 'beginning', 10);
+    const endStep = calculateSIP(10000, 12, 10, 'end', 10);
+
+    expect(beginStep.totalInvested).toBeGreaterThan(flat.totalInvested);
+    expect(beginStep.futureValue).toBeGreaterThan(flat.futureValue);
+    expect(beginStep.finalMonthlySip).toBeCloseTo(10000 * Math.pow(1.1, 9), 2);
+    expect(beginStep.futureValue).toBeCloseTo(endStep.futureValue * 1.01, 2);
+
+    const lastPoint = beginStep.chartData[beginStep.chartData.length - 1];
+    expect(lastPoint.Invested).toBe(Math.round(beginStep.totalInvested));
+    expect(lastPoint.Value).toBe(Math.round(beginStep.futureValue));
+  });
+
+  it('sanitizes negative or non-finite annual step-up percentages to 0%', () => {
+    const baseline = calculateSIP(10000, 12, 5, 'beginning', 0);
+    const negStep = calculateSIP(10000, 12, 5, 'beginning', -10);
+    const nanStep = calculateSIP(10000, 12, 5, 'beginning', NaN);
+
+    expect(negStep.futureValue).toBeCloseTo(baseline.futureValue, 2);
+    expect(nanStep.futureValue).toBeCloseTo(baseline.futureValue, 2);
+    expect(negStep.finalMonthlySip).toBe(10000);
+  });
+
+  it('applies custom fixed rupee annual top-up amount accurately', () => {
+    const threeYrAmount = calculateSIP(10000, 0, 3, 'beginning', 1500, 'amount');
+    // Yr1: 12*10,000 = 120,000; Yr2: 12*11,500 = 138,000; Yr3: 12*13,000 = 156,000
+    expect(threeYrAmount.totalInvested).toBe(414000);
+    expect(threeYrAmount.futureValue).toBe(414000);
+    expect(threeYrAmount.finalMonthlySip).toBe(13000);
+    expect(threeYrAmount.chartData).toHaveLength(3);
+
+    const beginAmt = calculateSIP(10000, 12, 5, 'beginning', 2000, 'amount');
+    const endAmt = calculateSIP(10000, 12, 5, 'end', 2000, 'amount');
+    expect(beginAmt.finalMonthlySip).toBe(18000);
+    expect(beginAmt.futureValue).toBeCloseTo(endAmt.futureValue * 1.01, 2);
+
+    const negAmt = calculateSIP(10000, 12, 5, 'beginning', -500, 'amount');
+    const flat = calculateSIP(10000, 12, 5, 'beginning', 0, 'amount');
+    expect(negAmt.futureValue).toBeCloseTo(flat.futureValue, 2);
+  });
+
+  it('produces complete period-by-period schedule rows matching chartData', () => {
+    const res = calculateSIP(10000, 12, 5, 'beginning', 10, 'percentage');
+    expect(res.schedule).toHaveLength(5);
+    expect(res.schedule[0].period).toBe('Yr 1');
+    expect(res.schedule[0].monthlySip).toBe(10000);
+    expect(res.schedule[1].monthlySip).toBe(11000);
+    expect(res.schedule[4].value).toBe(res.chartData[4].Value);
+  });
+});
+
+describe('calculateLumpsum', () => {
+  it('computes annual compounding and aligns schedule/chart endpoints accurately', () => {
+    const res = calculateLumpsum(500000, 12, 10);
+    expect(res.totalInvested).toBe(500000);
+    expect(res.futureValue).toBeCloseTo(500000 * Math.pow(1.12, 10), 2);
+    expect(res.estimatedReturns).toBeCloseTo(res.futureValue - 500000, 2);
+    expect(res.chartData).toHaveLength(10);
+    expect(res.schedule).toHaveLength(10);
+    expect(res.schedule[9].closingBalance).toBe(res.chartData[9].Value);
+  });
+
+  it('uses monthly granularity for <= 2 years and handles zero/invalid inputs safely', () => {
+    const shortRes = calculateLumpsum(100000, 10, 2);
+    expect(shortRes.chartData).toHaveLength(24);
+    expect(shortRes.schedule[0].period).toBe('Mo 1');
+    expect(shortRes.schedule[23].closingBalance).toBe(Math.round(shortRes.futureValue));
+
+    const zeroPrincipal = calculateLumpsum(0, 12, 5);
+    expect(zeroPrincipal.futureValue).toBe(0);
+    expect(zeroPrincipal.schedule).toHaveLength(0);
+  });
+});
+
+describe('calculateELSS', () => {
+  it('computes SIP wealth accumulation and Section 80C tax savings with 4% cess', () => {
+    const res = calculateELSS(12500, 12, 5, 'sip', 30, 0);
+    expect(res.annualContribution).toBe(150000);
+    expect(res.eligible80CAmount).toBe(SECTION_80C_LIMIT);
+    expect(res.effectiveTaxRateWithCess).toBeCloseTo(31.2, 2);
+    expect(res.annualTaxSaved).toBeCloseTo(46800, 2);
+    expect(res.totalTaxSaved).toBeCloseTo(234000, 2);
+    expect(res.totalInvested).toBe(750000);
+    expect(res.effectiveNetInvested).toBeCloseTo(750000 - 234000, 2);
+    expect(res.futureValue).toBeGreaterThan(res.totalInvested);
+    expect(res.totalValueWithTaxSavings).toBeCloseTo(res.futureValue + res.totalTaxSaved, 2);
+    expect(res.schedule).toHaveLength(5);
+    expect(res.schedule[4].cumulativeTaxSaved).toBe(Math.round(res.totalTaxSaved));
+  });
+
+  it('caps Section 80C tax benefit by remaining headroom after existing 80C deductions', () => {
+    const res = calculateELSS(150000, 12, 3, 'lumpsum', 20, 60000);
+    expect(res.remaining80CHeadroom).toBe(90000);
+    expect(res.eligible80CAmount).toBe(90000);
+    expect(res.effectiveTaxRateWithCess).toBeCloseTo(20.8, 2);
+    expect(res.annualTaxSaved).toBeCloseTo(18720, 2);
+    expect(res.totalTaxSaved).toBeCloseTo(18720, 2);
+    expect(res.futureValue).toBeCloseTo(150000 * Math.pow(1.12, 3), 2);
+  });
+
+  it('handles zero existing headroom and zero/invalid inputs cleanly', () => {
+    const maxed80C = calculateELSS(10000, 12, 3, 'sip', 30, 200000);
+    expect(maxed80C.remaining80CHeadroom).toBe(0);
+    expect(maxed80C.annualTaxSaved).toBe(0);
+    expect(maxed80C.totalTaxSaved).toBe(0);
+    expect(maxed80C.futureValue).toBeGreaterThan(360000);
+
+    const zeroAmt = calculateELSS(0, 12, 5, 'sip', 30, 0);
+    expect(zeroAmt.futureValue).toBe(0);
+    expect(zeroAmt.totalTaxSaved).toBe(0);
+    expect(zeroAmt.chartData).toHaveLength(0);
   });
 });
 
@@ -183,5 +314,25 @@ describe('calculateIncomeTax', () => {
     expect(res.oldRegime.totalTax).toBeLessThan(res.newRegime.totalTax);
     expect(res.recommendedRegime).toBe('old');
     expect(res.taxSavings).toBeGreaterThan(0);
+  });
+
+  it('computes side-by-side Old vs. New Regime tax across standard income brackets', () => {
+    const zeroDed = calculateIncomeTaxBracketComparison(0, 0, 0, true);
+    expect(zeroDed).toHaveLength(9);
+    expect(zeroDed[0].name).toBe('₹5L');
+    expect(zeroDed[3]['New Regime']).toBe(0); // ₹12L gross - ₹75k std ded <= ₹12L 87A rebate
+    expect(zeroDed[3]['Old Regime']).toBeGreaterThan(0);
+    expect(zeroDed[zeroDed.length - 1].name).toBe('₹50L');
+    expect(zeroDed.every((pt) => pt.recommendedRegime === 'new' || pt.recommendedRegime === 'equal')).toBe(
+      true
+    );
+
+    const highDed = calculateIncomeTaxBracketComparison(150000, 50000, 500000, true);
+    const fifteenLakh = highDed.find((pt) => pt.grossIncome === 1500000);
+    const twentyFiveLakh = highDed.find((pt) => pt.grossIncome === 2500000);
+    expect(fifteenLakh?.recommendedRegime).toBe('old');
+    expect(fifteenLakh?.['Old Regime']).toBeLessThan(fifteenLakh!['New Regime']);
+    expect(twentyFiveLakh?.recommendedRegime).toBe('new');
+    expect(twentyFiveLakh?.['New Regime']).toBeLessThan(twentyFiveLakh!['Old Regime']);
   });
 });

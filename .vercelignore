@@ -1,0 +1,15 @@
+node_modules/
+.git/
+.github/
+.aistudio/
+.private-backup/
+coverage/
+dist/
+build/
+*.log
+logs/
+*.tmp
+*.temp
+.env*
+!.env.example
+.DS_Store

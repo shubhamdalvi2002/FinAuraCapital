@@ -1,0 +1,969 @@
+import type { jsPDF as JsPdfInstance } from 'jspdf';
+import { SITE_CONFIG } from '../config/site';
+import {
+  CalcType,
+  ELSSMode,
+  SIPStepUpType,
+  SIPTiming,
+  calculateELSS,
+  calculateEMI,
+  calculateEPF,
+  calculateGoal,
+  calculateIncomeTax,
+  calculateLumpsum,
+  calculateRetirement,
+  calculateSIP,
+  calculateSTP,
+  calculateSWP,
+} from './calculatorMath';
+import { formatCurrency } from './utils';
+
+export interface CalculatorPlansState {
+  sip: {
+    amount: number;
+    rate: number;
+    years: number;
+    timing: SIPTiming;
+    stepUpEnabled: boolean;
+    stepUpType: SIPStepUpType;
+    stepUpPct: number;
+    stepUpAmount: number;
+  };
+  lumpsum: {
+    principal: number;
+    rate: number;
+    years: number;
+  };
+  elss: {
+    mode: ELSSMode;
+    sipAmount: number;
+    lumpsumAmount: number;
+    rate: number;
+    years: number;
+    taxSlab: number;
+    existing80C: number;
+  };
+  swp: {
+    corpus: number;
+    withdrawal: number;
+    rate: number;
+  };
+  stp: {
+    lump: number;
+    transfer: number;
+    srcRate: number;
+    tgtRate: number;
+  };
+  retirement: {
+    currentAge: number;
+    retireAge: number;
+    expenses: number;
+    inflation: number;
+    preReturn: number;
+    postReturn: number;
+    payoutYears: number;
+  };
+  emi: {
+    loanAmount: number;
+    interestRate: number;
+    tenure: number;
+  };
+  goal: {
+    target: number;
+    years: number;
+    returns: number;
+    inflationRate: number;
+  };
+  epf: {
+    basicSalary: number;
+    years: number;
+    rate: number;
+    employeePct: number;
+    employerEpfPct: number;
+    salaryGrowth: number;
+    existingBalance: number;
+  };
+  tax: {
+    grossIncome: number;
+    section80C: number;
+    section80D: number;
+    otherDeductions: number;
+    isSalaried: boolean;
+  };
+}
+
+export const DEFAULT_CALCULATOR_PLANS_STATE: CalculatorPlansState = {
+  sip: {
+    amount: 10000,
+    rate: 12,
+    years: 10,
+    timing: 'beginning',
+    stepUpEnabled: false,
+    stepUpType: 'percentage',
+    stepUpPct: 10,
+    stepUpAmount: 1000,
+  },
+  lumpsum: {
+    principal: 500000,
+    rate: 12,
+    years: 10,
+  },
+  elss: {
+    mode: 'sip',
+    sipAmount: 12500,
+    lumpsumAmount: 150000,
+    rate: 12,
+    years: 5,
+    taxSlab: 30,
+    existing80C: 0,
+  },
+  swp: {
+    corpus: 2000000,
+    withdrawal: 15000,
+    rate: 8,
+  },
+  stp: {
+    lump: 500000,
+    transfer: 25000,
+    srcRate: 6.5,
+    tgtRate: 12,
+  },
+  retirement: {
+    currentAge: 30,
+    retireAge: 60,
+    expenses: 50000,
+    inflation: 6,
+    preReturn: 12,
+    postReturn: 8,
+    payoutYears: 25,
+  },
+  emi: {
+    loanAmount: 2500000,
+    interestRate: 8.5,
+    tenure: 20,
+  },
+  goal: {
+    target: 2000000,
+    years: 10,
+    returns: 12,
+    inflationRate: 6,
+  },
+  epf: {
+    basicSalary: 45000,
+    years: 20,
+    rate: 8.25,
+    employeePct: 12,
+    employerEpfPct: 3.67,
+    salaryGrowth: 5,
+    existingBalance: 150000,
+  },
+  tax: {
+    grossIncome: 1400000,
+    section80C: 150000,
+    section80D: 25000,
+    otherDeductions: 150000,
+    isSalaried: true,
+  },
+};
+
+export interface BulkReportConfig {
+  plans: CalculatorPlansState;
+  includedTabs: CalcType[];
+  generatedAt?: Date;
+}
+
+export interface BulkCalculatorSection {
+  id: CalcType;
+  title: string;
+  category: string;
+  primaryInputSummary: string;
+  horizonSummary: string;
+  headlineLabel: string;
+  headlineValue: string;
+  assumptions: Array<{ label: string; value: string }>;
+  metrics: Array<{ label: string; value: string; highlight?: boolean }>;
+  splitBar: {
+    leftLabel: string;
+    leftValue: number;
+    rightLabel: string;
+    rightValue: number;
+  };
+  milestones: string[];
+}
+
+export interface BulkExecutiveSummary {
+  totalSections: number;
+  totalProjectedWealthCorpus: number;
+  totalWealthInvested: number;
+  totalWealthGains: number;
+  elssTaxSaved: number;
+  retirementCorpusTarget: number | null;
+  monthlyEmiOutflow: number | null;
+  recommendedTaxText: string | null;
+  sections: BulkCalculatorSection[];
+}
+
+function toPdfCurrency(amount: number): string {
+  return formatCurrency(amount).replace(/₹/g, 'Rs. ');
+}
+
+function pickMilestones(
+  rows: Array<{ label: string; val: number }>
+): string[] {
+  if (rows.length === 0) return [];
+  const indices = Array.from(
+    new Set([0, Math.floor((rows.length - 1) / 2), rows.length - 1])
+  );
+  return indices.map((idx) => `${rows[idx].label}: ${toPdfCurrency(rows[idx].val)}`);
+}
+
+export function buildBulkSummarySections(
+  config: BulkReportConfig
+): BulkExecutiveSummary {
+  const { plans, includedTabs } = config;
+  const uniqueTabs = Array.from(new Set(includedTabs));
+
+  let totalProjectedWealthCorpus = 0;
+  let totalWealthInvested = 0;
+  let elssTaxSaved = 0;
+  let retirementCorpusTarget: number | null = null;
+  let monthlyEmiOutflow: number | null = null;
+  let recommendedTaxText: string | null = null;
+
+  const sections: BulkCalculatorSection[] = [];
+
+  for (const tab of uniqueTabs) {
+    if (tab === 'sip') {
+      const s = plans.sip;
+      const stepVal = s.stepUpEnabled
+        ? s.stepUpType === 'percentage'
+          ? s.stepUpPct
+          : s.stepUpAmount
+        : 0;
+      const res = calculateSIP(s.amount, s.rate, s.years, s.timing, stepVal, s.stepUpType);
+      totalProjectedWealthCorpus += res.futureValue;
+      totalWealthInvested += res.totalInvested;
+      sections.push({
+        id: 'sip',
+        title: 'SIP Calculator',
+        category: 'Systematic Wealth Creation',
+        primaryInputSummary: `${toPdfCurrency(s.amount)}/mo`,
+        horizonSummary: `${s.years} Yrs @ ${s.rate}% p.a.`,
+        headlineLabel: 'Total Value',
+        headlineValue: toPdfCurrency(res.futureValue),
+        assumptions: [
+          { label: 'Monthly SIP', value: toPdfCurrency(s.amount) },
+          { label: 'Return & Tenure', value: `${s.rate}% p.a. / ${s.years} Yrs` },
+          {
+            label: 'Annual Step-Up',
+            value: s.stepUpEnabled
+              ? s.stepUpType === 'percentage'
+                ? `${s.stepUpPct}% / yr`
+                : `+${toPdfCurrency(s.stepUpAmount)} / yr`
+              : 'Flat SIP',
+          },
+        ],
+        metrics: [
+          { label: 'Invested Amount', value: toPdfCurrency(res.totalInvested) },
+          { label: 'Est. Returns', value: toPdfCurrency(res.estimatedReturns) },
+          { label: 'Projected Value', value: toPdfCurrency(res.futureValue), highlight: true },
+        ],
+        splitBar: {
+          leftLabel: 'Invested',
+          leftValue: Math.max(0, res.totalInvested),
+          rightLabel: 'Est. Returns',
+          rightValue: Math.max(0, res.estimatedReturns),
+        },
+        milestones: pickMilestones(
+          res.chartData.map((d) => ({ label: d.name, val: d.Value }))
+        ),
+      });
+    } else if (tab === 'lumpsum') {
+      const l = plans.lumpsum;
+      const res = calculateLumpsum(l.principal, l.rate, l.years);
+      totalProjectedWealthCorpus += res.futureValue;
+      totalWealthInvested += res.totalInvested;
+      sections.push({
+        id: 'lumpsum',
+        title: 'Lumpsum Calculator',
+        category: 'One-Time Capital Compounding',
+        primaryInputSummary: toPdfCurrency(l.principal),
+        horizonSummary: `${l.years} Yrs @ ${l.rate}% p.a.`,
+        headlineLabel: 'Total Value',
+        headlineValue: toPdfCurrency(res.futureValue),
+        assumptions: [
+          { label: 'Principal Capital', value: toPdfCurrency(l.principal) },
+          { label: 'Expected Return', value: `${l.rate.toFixed(1)}% p.a.` },
+          { label: 'Investment Horizon', value: `${l.years} Years` },
+        ],
+        metrics: [
+          { label: 'Invested Amount', value: toPdfCurrency(res.totalInvested) },
+          { label: 'Est. Returns', value: toPdfCurrency(res.estimatedReturns) },
+          { label: 'Projected Value', value: toPdfCurrency(res.futureValue), highlight: true },
+        ],
+        splitBar: {
+          leftLabel: 'Principal',
+          leftValue: Math.max(0, res.totalInvested),
+          rightLabel: 'Compounded Gain',
+          rightValue: Math.max(0, res.estimatedReturns),
+        },
+        milestones: pickMilestones(
+          res.chartData.map((d) => ({ label: d.name, val: d.Value }))
+        ),
+      });
+    } else if (tab === 'elss') {
+      const e = plans.elss;
+      const amt = e.mode === 'sip' ? e.sipAmount : e.lumpsumAmount;
+      const res = calculateELSS(amt, e.rate, e.years, e.mode, e.taxSlab, e.existing80C);
+      totalProjectedWealthCorpus += res.futureValue;
+      totalWealthInvested += res.totalInvested;
+      elssTaxSaved += res.totalTaxSaved;
+      sections.push({
+        id: 'elss',
+        title: 'ELSS (Tax Saver) Calculator',
+        category: 'Section 80C Wealth & Tax Saving',
+        primaryInputSummary:
+          e.mode === 'sip' ? `${toPdfCurrency(e.sipAmount)}/mo SIP` : `${toPdfCurrency(e.lumpsumAmount)} Lump Sum`,
+        horizonSummary: `${e.years} Yrs (${e.taxSlab}% Slab)`,
+        headlineLabel: 'ELSS Corpus',
+        headlineValue: toPdfCurrency(res.futureValue),
+        assumptions: [
+          {
+            label: e.mode === 'sip' ? 'Monthly ELSS SIP' : 'Lump Sum Amount',
+            value: toPdfCurrency(amt),
+          },
+          { label: 'Horizon (3-Yr Lock-In)', value: `${e.years} Yrs @ ${e.rate}%` },
+          {
+            label: 'Old Regime Slab',
+            value: `${e.taxSlab}% (${res.effectiveTaxRateWithCess.toFixed(1)}% w/ cess)`,
+          },
+        ],
+        metrics: [
+          { label: 'Total Invested', value: toPdfCurrency(res.totalInvested) },
+          { label: '80C Tax Saved', value: toPdfCurrency(res.totalTaxSaved) },
+          { label: 'ELSS Corpus', value: toPdfCurrency(res.futureValue), highlight: true },
+        ],
+        splitBar: {
+          leftLabel: 'Net Outlay',
+          leftValue: Math.max(0, res.effectiveNetInvested),
+          rightLabel: 'Gain + Tax Saved',
+          rightValue: Math.max(0, res.estimatedReturns + res.totalTaxSaved),
+        },
+        milestones: pickMilestones(
+          res.chartData.map((d) => ({ label: d.name, val: d.Value }))
+        ),
+      });
+    } else if (tab === 'swp') {
+      const w = plans.swp;
+      const res = calculateSWP(w.corpus, w.withdrawal, w.rate);
+      const durationDisplay = res.isSustainableIndefinitely
+        ? 'Perpetual (Yield >= Payout)'
+        : res.reachedMaxHorizon
+          ? '50+ Years'
+          : `${res.yearsActive}y ${res.remainingMonthsActive}m`;
+      sections.push({
+        id: 'swp',
+        title: 'SWP Calculator',
+        category: 'Structured Cash-Flow Payouts',
+        primaryInputSummary: `${toPdfCurrency(w.corpus)} Corpus`,
+        horizonSummary: `${toPdfCurrency(w.withdrawal)}/mo @ ${w.rate}%`,
+        headlineLabel: 'Total Withdrawn',
+        headlineValue: toPdfCurrency(res.totalWithdrawn),
+        assumptions: [
+          { label: 'Initial Corpus', value: toPdfCurrency(w.corpus) },
+          { label: 'Monthly Withdrawal', value: toPdfCurrency(w.withdrawal) },
+          { label: 'Payout Horizon', value: durationDisplay },
+        ],
+        metrics: [
+          { label: 'Total Withdrawn', value: toPdfCurrency(res.totalWithdrawn) },
+          { label: 'Final Balance', value: toPdfCurrency(res.remainingBalance), highlight: true },
+          { label: 'Active Months', value: `${res.monthsActive} mos` },
+        ],
+        splitBar: {
+          leftLabel: 'Total Withdrawn',
+          leftValue: Math.max(0, res.totalWithdrawn),
+          rightLabel: 'Final Balance',
+          rightValue: Math.max(0, res.remainingBalance),
+        },
+        milestones: pickMilestones(
+          res.chartData.map((d) => ({ label: d.name, val: d.Balance }))
+        ),
+      });
+    } else if (tab === 'stp') {
+      const t = plans.stp;
+      const res = calculateSTP(t.lump, t.transfer, t.srcRate, t.tgtRate);
+      sections.push({
+        id: 'stp',
+        title: 'STP Calculator',
+        category: 'Phased Asset Allocation',
+        primaryInputSummary: `${toPdfCurrency(t.lump)} Initial`,
+        horizonSummary: `${toPdfCurrency(t.transfer)}/mo (${res.yearsActive}y ${res.remainingMonthsActive}m)`,
+        headlineLabel: 'Target Fund Value',
+        headlineValue: toPdfCurrency(res.targetFundFinal),
+        assumptions: [
+          { label: 'Initial Lumpsum', value: toPdfCurrency(t.lump) },
+          { label: 'Monthly Transfer', value: toPdfCurrency(t.transfer) },
+          { label: 'Source / Target Rate', value: `${t.srcRate}% / ${t.tgtRate}% p.a.` },
+        ],
+        metrics: [
+          { label: 'Transfer Duration', value: `${res.yearsActive}y ${res.remainingMonthsActive}m` },
+          { label: 'Source Remaining', value: toPdfCurrency(res.sourceFundRemaining) },
+          { label: 'Target Fund Value', value: toPdfCurrency(res.targetFundFinal), highlight: true },
+        ],
+        splitBar: {
+          leftLabel: 'Source Remaining',
+          leftValue: Math.max(0, res.sourceFundRemaining),
+          rightLabel: 'Target Fund',
+          rightValue: Math.max(0, res.targetFundFinal),
+        },
+        milestones: pickMilestones(
+          res.chartData.map((d) => ({ label: d.name, val: d['Total Portfolio'] }))
+        ),
+      });
+    } else if (tab === 'retirement') {
+      const r = plans.retirement;
+      const safeRetire = Math.max(r.currentAge + 1, r.retireAge);
+      const res = calculateRetirement(
+        r.currentAge,
+        safeRetire,
+        r.expenses,
+        r.inflation,
+        r.preReturn,
+        r.postReturn,
+        r.payoutYears
+      );
+      retirementCorpusTarget = res.corpusRequired;
+      sections.push({
+        id: 'retirement',
+        title: 'Retirement Corpus Planner',
+        category: 'Long-Term Retirement Readiness',
+        primaryInputSummary: `Age ${r.currentAge} -> ${safeRetire}`,
+        horizonSummary: `${toPdfCurrency(r.expenses)}/mo today`,
+        headlineLabel: 'Target Corpus',
+        headlineValue: toPdfCurrency(res.corpusRequired),
+        assumptions: [
+          { label: 'Age Horizon', value: `${r.currentAge} to ${safeRetire} Yrs` },
+          { label: 'Current Expense', value: `${toPdfCurrency(r.expenses)} / mo` },
+          { label: 'Inflation / Returns', value: `${r.inflation}% Inf / ${r.preReturn}% Pre` },
+        ],
+        metrics: [
+          {
+            label: `Expense at Age ${safeRetire}`,
+            value: `${toPdfCurrency(res.monthlyExpensesAtRetire)}/mo`,
+          },
+          { label: 'Monthly SIP Needed', value: toPdfCurrency(res.monthlySavingsRequired) },
+          { label: 'Target Corpus', value: toPdfCurrency(res.corpusRequired), highlight: true },
+        ],
+        splitBar: {
+          leftLabel: 'Invested Capital',
+          leftValue: Math.max(0, res.investedCapital),
+          rightLabel: 'Compounded Growth',
+          rightValue: Math.max(0, res.estimatedReturnGrowth),
+        },
+        milestones: pickMilestones(
+          res.chartData.map((d) => ({ label: d.name, val: d.Value }))
+        ),
+      });
+    } else if (tab === 'emi') {
+      const m = plans.emi;
+      const res = calculateEMI(m.loanAmount, m.interestRate, m.tenure);
+      monthlyEmiOutflow = res.monthlyEMI;
+      sections.push({
+        id: 'emi',
+        title: 'Loan EMI Calculator',
+        category: 'Debt & Amortization Planning',
+        primaryInputSummary: toPdfCurrency(m.loanAmount),
+        horizonSummary: `${m.tenure} Yrs @ ${m.interestRate}%`,
+        headlineLabel: 'Monthly EMI',
+        headlineValue: toPdfCurrency(res.monthlyEMI),
+        assumptions: [
+          { label: 'Loan Principal', value: toPdfCurrency(m.loanAmount) },
+          { label: 'Interest Rate', value: `${m.interestRate.toFixed(1)}% p.a.` },
+          { label: 'Loan Tenure', value: `${m.tenure} Years (${m.tenure * 12} EMIs)` },
+        ],
+        metrics: [
+          { label: 'Monthly EMI', value: toPdfCurrency(res.monthlyEMI), highlight: true },
+          { label: 'Total Interest', value: toPdfCurrency(res.totalInterest) },
+          { label: 'Total Payable', value: toPdfCurrency(res.totalPayment) },
+        ],
+        splitBar: {
+          leftLabel: 'Principal',
+          leftValue: Math.max(0, m.loanAmount),
+          rightLabel: 'Total Interest',
+          rightValue: Math.max(0, res.totalInterest),
+        },
+        milestones: pickMilestones(
+          res.chartData.map((d) => ({ label: d.name, val: d.Balance }))
+        ),
+      });
+    } else if (tab === 'goal') {
+      const g = plans.goal;
+      const res = calculateGoal(g.target, g.years, g.returns, g.inflationRate);
+      totalProjectedWealthCorpus += res.adjustedTargetAmount;
+      totalWealthInvested += res.totalSavingsInvested;
+      sections.push({
+        id: 'goal',
+        title: 'Goal SIP Planner',
+        category: 'Inflation-Adjusted Milestone',
+        primaryInputSummary: `${toPdfCurrency(g.target)} Today`,
+        horizonSummary: `${g.years} Yrs (${g.inflationRate}% Inf)`,
+        headlineLabel: 'Monthly SIP Needed',
+        headlineValue: toPdfCurrency(res.monthlySavingsNeeded),
+        assumptions: [
+          { label: "Goal Cost Today", value: toPdfCurrency(g.target) },
+          { label: 'Time Horizon', value: `${g.years} Yrs @ ${g.returns}% p.a.` },
+          { label: 'Goal Inflation', value: `${g.inflationRate.toFixed(1)}% p.a.` },
+        ],
+        metrics: [
+          { label: 'Adjusted Target', value: toPdfCurrency(res.adjustedTargetAmount) },
+          { label: 'Total Principal', value: toPdfCurrency(res.totalSavingsInvested) },
+          { label: 'Monthly SIP Needed', value: toPdfCurrency(res.monthlySavingsNeeded), highlight: true },
+        ],
+        splitBar: {
+          leftLabel: 'Total Invested',
+          leftValue: Math.max(0, res.totalSavingsInvested),
+          rightLabel: 'Est. Growth',
+          rightValue: Math.max(0, res.estimatedGrowthReturns),
+        },
+        milestones: pickMilestones(
+          res.chartData.map((d) => ({ label: d.name, val: d.Value }))
+        ),
+      });
+    } else if (tab === 'epf') {
+      const p = plans.epf;
+      const res = calculateEPF(
+        p.basicSalary,
+        p.years,
+        p.rate,
+        p.employeePct,
+        p.employerEpfPct,
+        p.salaryGrowth,
+        p.existingBalance
+      );
+      totalProjectedWealthCorpus += res.finalCorpus;
+      totalWealthInvested += res.totalContributions;
+      sections.push({
+        id: 'epf',
+        title: 'EPF / PF Corpus Calculator',
+        category: 'Retiral Provident Fund Accumulation',
+        primaryInputSummary: `${toPdfCurrency(p.basicSalary)}/mo Basic`,
+        horizonSummary: `${p.years} Yrs @ ${p.rate}% EPF`,
+        headlineLabel: 'Projected Corpus',
+        headlineValue: toPdfCurrency(res.finalCorpus),
+        assumptions: [
+          { label: 'Basic + DA / Mo', value: toPdfCurrency(p.basicSalary) },
+          { label: 'Existing Balance', value: toPdfCurrency(p.existingBalance) },
+          { label: 'EPF Rate & Growth', value: `${p.rate}% / ${p.salaryGrowth}% sal.` },
+        ],
+        metrics: [
+          { label: 'Total Contributions', value: toPdfCurrency(res.totalContributions) },
+          { label: 'Interest Earned', value: toPdfCurrency(res.totalInterestEarned) },
+          { label: 'Projected Corpus', value: toPdfCurrency(res.finalCorpus), highlight: true },
+        ],
+        splitBar: {
+          leftLabel: 'Contributions',
+          leftValue: Math.max(0, res.totalContributions),
+          rightLabel: 'Interest Earned',
+          rightValue: Math.max(0, res.totalInterestEarned),
+        },
+        milestones: pickMilestones(
+          res.chartData.map((d) => ({ label: d.name, val: d['Total Corpus'] }))
+        ),
+      });
+    } else if (tab === 'tax') {
+      const x = plans.tax;
+      const res = calculateIncomeTax(
+        x.grossIncome,
+        x.section80C,
+        x.section80D,
+        x.otherDeductions,
+        x.isSalaried
+      );
+      recommendedTaxText =
+        res.recommendedRegime === 'new'
+          ? `New Regime (-${toPdfCurrency(res.taxSavings)})`
+          : res.recommendedRegime === 'old'
+            ? `Old Regime (-${toPdfCurrency(res.taxSavings)})`
+            : 'Equal Tax';
+      sections.push({
+        id: 'tax',
+        title: 'Income Tax Regime Estimator',
+        category: 'FY 2025-26 Old vs. New Regime',
+        primaryInputSummary: `${toPdfCurrency(x.grossIncome)} Gross`,
+        horizonSummary: `${x.isSalaried ? 'Salaried' : 'Self-Employed'} · ${toPdfCurrency(res.oldRegime.chapter6ADeductions)} Ded.`,
+        headlineLabel: 'Better Regime',
+        headlineValue: recommendedTaxText,
+        assumptions: [
+          { label: 'Gross Income', value: toPdfCurrency(x.grossIncome) },
+          { label: 'Profile', value: x.isSalaried ? 'Salaried' : 'Self-Employed' },
+          {
+            label: '80C / 80D / Other',
+            value: toPdfCurrency(res.oldRegime.chapter6ADeductions),
+          },
+        ],
+        metrics: [
+          { label: 'New Regime Tax', value: toPdfCurrency(res.newRegime.totalTax) },
+          { label: 'Old Regime Tax', value: toPdfCurrency(res.oldRegime.totalTax) },
+          { label: 'Tax Advantage', value: recommendedTaxText, highlight: true },
+        ],
+        splitBar: {
+          leftLabel: 'Old Regime Tax',
+          leftValue: Math.max(0, res.oldRegime.totalTax),
+          rightLabel: 'New Regime Tax',
+          rightValue: Math.max(0, res.newRegime.totalTax),
+        },
+        milestones: [
+          `New Taxable: ${toPdfCurrency(res.newRegime.taxableIncome)}`,
+          `Old Taxable: ${toPdfCurrency(res.oldRegime.taxableIncome)}`,
+          `New Effective: ${res.newRegime.effectiveRate.toFixed(1)}% vs Old: ${res.oldRegime.effectiveRate.toFixed(1)}%`,
+        ],
+      });
+    }
+  }
+
+  return {
+    totalSections: sections.length,
+    totalProjectedWealthCorpus,
+    totalWealthInvested,
+    totalWealthGains: Math.max(0, totalProjectedWealthCorpus - totalWealthInvested),
+    elssTaxSaved,
+    retirementCorpusTarget,
+    monthlyEmiOutflow,
+    recommendedTaxText,
+    sections,
+  };
+}
+
+export async function createBulkSummaryPdfDocument(
+  config: BulkReportConfig
+): Promise<JsPdfInstance> {
+  const { jsPDF } = await import('jspdf');
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const summary = buildBulkSummarySections(config);
+
+  const pageWidth = 210;
+  const pageHeight = 297;
+  const marginX = 14;
+  const contentW = pageWidth - marginX * 2; // 182mm
+
+  const dateObj = config.generatedAt ?? new Date();
+  const formattedDate = dateObj.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+
+  // Page 1 Header
+  let y = 16;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(17);
+  doc.setTextColor(28, 25, 23);
+  doc.text(SITE_CONFIG.brandName, marginX, y);
+
+  doc.setFontSize(11);
+  doc.setTextColor(0, 158, 117);
+  doc.text('Comprehensive Financial Planning Report', pageWidth - marginX, y, {
+    align: 'right',
+  });
+
+  y += 5.5;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(87, 83, 78);
+  doc.text(
+    'AMFI Registered Mutual Fund Distributor (ARN-353581) | NISM Series V-A | NJ Wealth Partner',
+    marginX,
+    y
+  );
+  doc.setTextColor(120, 113, 108);
+  doc.text(
+    `Generated on ${formattedDate} · ${summary.totalSections} Calculators Included`,
+    pageWidth - marginX,
+    y,
+    { align: 'right' }
+  );
+
+  y += 4.5;
+  doc.setDrawColor(231, 229, 228);
+  doc.setLineWidth(0.35);
+  doc.line(marginX, y, pageWidth - marginX, y);
+
+  // Executive Snapshot Cards
+  y += 7;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(87, 83, 78);
+  doc.text('AGGREGATED EXECUTIVE SNAPSHOT', marginX, y);
+
+  y += 3;
+  const execCards: Array<{ label: string; value: string; highlight?: boolean }> = [
+    {
+      label: 'Combined Wealth Corpus',
+      value: toPdfCurrency(summary.totalProjectedWealthCorpus),
+      highlight: true,
+    },
+    {
+      label: 'Total Wealth Invested',
+      value: toPdfCurrency(summary.totalWealthInvested),
+    },
+    {
+      label: 'Est. Compounding Gain',
+      value: toPdfCurrency(summary.totalWealthGains),
+    },
+    {
+      label:
+        summary.retirementCorpusTarget !== null
+          ? 'Retirement Target'
+          : summary.monthlyEmiOutflow !== null
+            ? 'Monthly Loan EMI'
+            : 'Active Plans Included',
+      value:
+        summary.retirementCorpusTarget !== null
+          ? toPdfCurrency(summary.retirementCorpusTarget)
+          : summary.monthlyEmiOutflow !== null
+            ? toPdfCurrency(summary.monthlyEmiOutflow)
+            : `${summary.totalSections} Modules`,
+    },
+  ];
+
+  const cGap = 3;
+  const cW = (contentW - cGap * (execCards.length - 1)) / execCards.length;
+  const cH = 16.5;
+  execCards.forEach((card, idx) => {
+    const cx = marginX + idx * (cW + cGap);
+    if (card.highlight) {
+      doc.setFillColor(235, 249, 245);
+      doc.setDrawColor(167, 243, 208);
+    } else {
+      doc.setFillColor(250, 250, 249);
+      doc.setDrawColor(231, 229, 228);
+    }
+    doc.roundedRect(cx, y, cW, cH, 2.2, 2.2, 'FD');
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
+    doc.setTextColor(card.highlight ? 0 : 87, card.highlight ? 122 : 83, card.highlight ? 92 : 78);
+    doc.text(card.label, cx + 3, y + 5.2, { maxWidth: cW - 6 });
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.8);
+    doc.setTextColor(card.highlight ? 0 : 28, card.highlight ? 122 : 25, card.highlight ? 92 : 23);
+    doc.text(card.value, cx + 3, y + 12, { maxWidth: cW - 6 });
+  });
+
+  // Summary Matrix Table
+  y += cH + 7;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(87, 83, 78);
+  doc.text('INCLUDED CALCULATOR OVERVIEW', marginX, y);
+
+  y += 3;
+  const colNameX = marginX + 3;
+  const colInputX = marginX + 64;
+  const colHorizonX = marginX + 110;
+  const colOutX = marginX + contentW - 3;
+
+  doc.setFillColor(245, 245, 244);
+  doc.setDrawColor(231, 229, 228);
+  doc.rect(marginX, y, contentW, 7, 'FD');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(87, 83, 78);
+  doc.text('Calculator Module', colNameX, y + 4.8);
+  doc.text('Primary Input', colInputX, y + 4.8);
+  doc.text('Horizon / Params', colHorizonX, y + 4.8);
+  doc.text('Headline Result', colOutX, y + 4.8, { align: 'right' });
+  y += 7;
+
+  const matrixRowH = 6.2;
+  summary.sections.forEach((sec, idx) => {
+    if (y + matrixRowH > pageHeight - 24) {
+      doc.addPage();
+      y = 18;
+    }
+    if (idx % 2 === 1) {
+      doc.setFillColor(252, 252, 251);
+      doc.rect(marginX, y, contentW, matrixRowH, 'F');
+    }
+    doc.setDrawColor(238, 237, 236);
+    doc.line(marginX, y + matrixRowH, marginX + contentW, y + matrixRowH);
+
+    const ty = y + 4.3;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.3);
+    doc.setTextColor(28, 25, 23);
+    doc.text(`${String(idx + 1).padStart(2, '0')}. ${sec.title}`, colNameX, ty, {
+      maxWidth: 58,
+    });
+
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(68, 64, 60);
+    doc.text(sec.primaryInputSummary, colInputX, ty, { maxWidth: 44 });
+    doc.text(sec.horizonSummary, colHorizonX, ty, { maxWidth: 38 });
+
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(0, 122, 92);
+    doc.text(`${sec.headlineLabel}: ${sec.headlineValue}`, colOutX, ty, {
+      align: 'right',
+    });
+
+    y += matrixRowH;
+  });
+
+  // Detailed Section Breakdowns
+  y += 9;
+  const sectionBlockH = 56;
+
+  summary.sections.forEach((sec, idx) => {
+    if (y + sectionBlockH > pageHeight - 22) {
+      doc.addPage();
+      y = 18;
+    }
+
+    // Outer container
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(226, 224, 222);
+    doc.roundedRect(marginX, y, contentW, sectionBlockH, 2.5, 2.5, 'FD');
+
+    // Top band
+    doc.setFillColor(248, 248, 247);
+    doc.rect(marginX + 0.3, y + 0.3, contentW - 0.6, 8.5, 'F');
+    doc.setDrawColor(231, 229, 228);
+    doc.line(marginX, y + 8.8, marginX + contentW, y + 8.8);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(28, 25, 23);
+    doc.text(`${String(idx + 1).padStart(2, '0')}. ${sec.title}`, marginX + 4, y + 6);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.2);
+    doc.setTextColor(120, 113, 108);
+    doc.text(sec.category, pageWidth - marginX - 4, y + 6, { align: 'right' });
+
+    // Assumptions row (3 cols)
+    const innerX = marginX + 4;
+    const innerW = contentW - 8;
+    const colW = (innerW - 6) / 3;
+    const aY = y + 11.5;
+
+    sec.assumptions.forEach((a, aIdx) => {
+      const ax = innerX + aIdx * (colW + 3);
+      doc.setFillColor(250, 250, 249);
+      doc.setDrawColor(238, 237, 236);
+      doc.roundedRect(ax, aY, colW, 11, 1.5, 1.5, 'FD');
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.8);
+      doc.setTextColor(120, 113, 108);
+      doc.text(a.label, ax + 2.5, aY + 4);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.8);
+      doc.setTextColor(41, 37, 36);
+      doc.text(a.value, ax + 2.5, aY + 8.8, { maxWidth: colW - 5 });
+    });
+
+    // Metrics row (3 cols)
+    const mY = aY + 13.5;
+    sec.metrics.forEach((m, mIdx) => {
+      const mx = innerX + mIdx * (colW + 3);
+      if (m.highlight) {
+        doc.setFillColor(235, 249, 245);
+        doc.setDrawColor(167, 243, 208);
+      } else {
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(231, 229, 228);
+      }
+      doc.roundedRect(mx, mY, colW, 13, 1.5, 1.5, 'FD');
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.8);
+      doc.setTextColor(m.highlight ? 0 : 100, m.highlight ? 122 : 95, m.highlight ? 92 : 90);
+      doc.text(m.label, mx + 2.5, mY + 4.4, { maxWidth: colW - 5 });
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.setTextColor(m.highlight ? 0 : 28, m.highlight ? 122 : 25, m.highlight ? 92 : 23);
+      doc.text(m.value, mx + 2.5, mY + 10.2, { maxWidth: colW - 5 });
+    });
+
+    // Proportional Split Bar + Milestones footer
+    const barY = mY + 16;
+    const totalSplit = sec.splitBar.leftValue + sec.splitBar.rightValue;
+    const leftRatio = totalSplit > 0 ? sec.splitBar.leftValue / totalSplit : 0.5;
+    const barW = 72;
+    const leftBarW = Math.max(1.5, Math.min(barW - 1.5, barW * leftRatio));
+
+    doc.setFillColor(83, 103, 255);
+    doc.rect(innerX, barY, leftBarW, 2.2, 'F');
+    doc.setFillColor(0, 179, 134);
+    doc.rect(innerX + leftBarW, barY, barW - leftBarW, 2.2, 'F');
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.6);
+    doc.setTextColor(87, 83, 78);
+    doc.text(
+      `${sec.splitBar.leftLabel} ${(leftRatio * 100).toFixed(0)}%  |  ${sec.splitBar.rightLabel} ${((1 - leftRatio) * 100).toFixed(0)}%`,
+      innerX,
+      barY + 5.6
+    );
+
+    if (sec.milestones.length > 0) {
+      doc.setTextColor(120, 113, 108);
+      doc.text(sec.milestones.join('  ·  '), pageWidth - marginX - 4, barY + 4.4, {
+        align: 'right',
+        maxWidth: innerW - barW - 6,
+      });
+    }
+
+    y += sectionBlockH + 4.5;
+  });
+
+  // Final Regulatory Disclosure
+  if (y > pageHeight - 28) {
+    doc.addPage();
+    y = 20;
+  } else {
+    y += 4;
+  }
+
+  doc.setDrawColor(231, 229, 228);
+  doc.line(marginX, y, pageWidth - marginX, y);
+  y += 5;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.4);
+  doc.setTextColor(120, 113, 108);
+  const disclosure =
+    'Disclosure: Mutual fund investments are subject to market risks, read all scheme-related documents carefully. Figures across SIP, Lumpsum, ELSS (3-yr lock-in, Old Regime 80C), SWP, STP, Retirement, EMI, Goal, EPF, and Income Tax (FY 2025-26) are mathematical illustrations based on user inputs and do not guarantee future performance.';
+  doc.text(doc.splitTextToSize(disclosure, contentW), marginX, y);
+
+  // Page Footers
+  const totalPages = doc.getNumberOfPages();
+  for (let p = 1; p <= totalPages; p++) {
+    doc.setPage(p);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
+    doc.setTextColor(140, 134, 128);
+    doc.text(
+      `${SITE_CONFIG.brandName} · AMFI ARN-353581 · ${SITE_CONFIG.siteUrl}`,
+      marginX,
+      pageHeight - 8
+    );
+    doc.text(`Page ${p} of ${totalPages}`, pageWidth - marginX, pageHeight - 8, {
+      align: 'right',
+    });
+  }
+
+  return doc;
+}
+
+export async function downloadBulkSummaryPdf(
+  config: BulkReportConfig
+): Promise<void> {
+  const doc = await createBulkSummaryPdfDocument(config);
+  doc.save(
+    `FinAura-Comprehensive-Financial-Plan-${config.includedTabs.length}Tabs.pdf`
+  );
+}
