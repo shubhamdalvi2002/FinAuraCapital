@@ -24,8 +24,9 @@ import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import { getVerticalBySlug } from './data/servicesData';
 import { CalcType } from './lib/calculatorMath';
 import { SITE_CONFIG } from './config/site';
+import { lazyWithRetry } from './lib/lazyWithRetry';
 
-const Calculators = React.lazy(() =>
+const Calculators = lazyWithRetry(() =>
   import('./components/Calculators').then((m) => ({ default: m.Calculators }))
 );
 
@@ -178,6 +179,45 @@ const CalculatorsFallback: React.FC = () => (
   </section>
 );
 
+class LazyErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <section className="py-20 px-4 sm:px-6 max-w-2xl mx-auto text-center">
+          <div className="rounded-2xl border border-gold/25 bg-surface-card p-8 shadow-sm space-y-4">
+            <h2 className="text-xl font-bold text-foreground">
+              Unable to load Financial Calculators
+            </h2>
+            <p className="text-sm text-foreground/70">
+              A temporary network or module refresh occurred while opening the calculators. Reload to continue.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="inline-flex items-center justify-center rounded-xl bg-gold px-5 py-2.5 text-sm font-semibold text-bg-dark hover:brightness-105 transition cursor-pointer"
+            >
+              Reload Calculators
+            </button>
+          </div>
+        </section>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const CalculatorsRoute: React.FC = () => {
   const { tab } = useParams<{ tab?: string }>();
   const [searchParams] = useSearchParams();
@@ -189,9 +229,11 @@ const CalculatorsRoute: React.FC = () => {
   }
 
   return (
-    <Suspense fallback={<CalculatorsFallback />}>
-      <Calculators initialTab={matchedTab} />
-    </Suspense>
+    <LazyErrorBoundary>
+      <Suspense fallback={<CalculatorsFallback />}>
+        <Calculators initialTab={matchedTab} />
+      </Suspense>
+    </LazyErrorBoundary>
   );
 };
 

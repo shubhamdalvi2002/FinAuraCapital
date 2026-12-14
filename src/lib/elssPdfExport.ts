@@ -1,5 +1,13 @@
 import type { jsPDF as JsPdfInstance } from 'jspdf';
-import { SITE_CONFIG } from '../config/site';
+import {
+  PDF_COLORS,
+  PDF_LAYOUT,
+  addBrandedContinuationPage,
+  formatReportDate,
+  loadCompanyLogo,
+  renderBrandedPdfHeader,
+  renderPdfFooters,
+} from './pdfBranding';
 import { computeTrajectoryGeometry } from './sipSummaryExport';
 import { ElssSummaryExportPayload } from './elssSummaryExport';
 import { formatCurrency, formatCurrencyShort } from './utils';
@@ -47,62 +55,35 @@ function drawDonutArc(
 export async function createElssSummaryPdfDocument(
   payload: ElssSummaryExportPayload
 ): Promise<JsPdfInstance> {
+  const logo = await loadCompanyLogo();
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
-  const pageWidth = 210;
-  const pageHeight = 297;
-  const marginX = 14;
-  const contentW = pageWidth - marginX * 2; // 182mm
+  const marginX = PDF_LAYOUT.marginX;
+  const contentW = PDF_LAYOUT.contentWidth;
 
-  const dateObj = payload.generatedAt ?? new Date();
-  const formattedDate = dateObj.toLocaleDateString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+  const formattedDate = formatReportDate(payload.generatedAt ?? new Date());
 
   const reportTitle =
     payload.mode === 'sip'
       ? 'ELSS SIP Tax-Saver Summary Sheet'
       : 'ELSS Lumpsum Tax-Saver Summary Sheet';
 
-  // 1. Header
-  let y = 16;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(17);
-  doc.setTextColor(28, 25, 23);
-  doc.text(SITE_CONFIG.brandName, marginX, y);
-
-  doc.setFontSize(11);
-  doc.setTextColor(0, 158, 117);
-  doc.text(reportTitle, pageWidth - marginX, y, { align: 'right' });
-
-  y += 5.5;
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(87, 83, 78);
-  doc.text(
-    'AMFI Registered Mutual Fund Distributor (ARN-353581) | NISM Series V-A | NJ Wealth Partner',
-    marginX,
-    y
-  );
-  doc.setTextColor(120, 113, 108);
-  doc.text(`Generated on ${formattedDate}`, pageWidth - marginX, y, { align: 'right' });
-
-  y += 4.5;
-  doc.setDrawColor(231, 229, 228);
-  doc.setLineWidth(0.35);
-  doc.line(marginX, y, pageWidth - marginX, y);
+  // 1. Corporate Branded Header
+  const headerLayout = renderBrandedPdfHeader(doc, {
+    reportTitle,
+    generatedDate: formattedDate,
+    logo,
+  });
 
   // 2. Input Assumptions (3x2 grid)
-  y += 7;
+  let y = headerLayout.contentStartY + 1.2;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
-  doc.setTextColor(87, 83, 78);
+  doc.setTextColor(PDF_COLORS.navy[0], PDF_COLORS.navy[1], PDF_COLORS.navy[2]);
   doc.text('INPUT ASSUMPTIONS', marginX, y);
 
-  y += 3;
+  y += 2.6;
   const assumptions = [
     {
       label: payload.mode === 'sip' ? 'Monthly ELSS SIP' : 'Lump Sum Investment',
@@ -130,37 +111,37 @@ export async function createElssSummaryPdfDocument(
   const aGap = 3;
   const aCols = 3;
   const aBoxW = (contentW - aGap * (aCols - 1)) / aCols;
-  const aBoxH = 13.5;
+  const aBoxH = 12.2;
 
   assumptions.forEach((item, idx) => {
     const col = idx % aCols;
     const row = Math.floor(idx / aCols);
     const bx = marginX + col * (aBoxW + aGap);
-    const by = y + row * (aBoxH + 2.5);
+    const by = y + row * (aBoxH + 2.0);
 
     doc.setFillColor(250, 250, 249);
-    doc.setDrawColor(231, 229, 228);
+    doc.setDrawColor(226, 232, 240);
     doc.roundedRect(bx, by, aBoxW, aBoxH, 2, 2, 'FD');
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7);
+    doc.setFontSize(6.8);
     doc.setTextColor(120, 113, 108);
-    doc.text(item.label, bx + 3, by + 4.6);
+    doc.text(item.label, bx + 3, by + 4.3);
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8.8);
+    doc.setFontSize(8.5);
     doc.setTextColor(28, 25, 23);
-    doc.text(item.value, bx + 3, by + 10.3, { maxWidth: aBoxW - 6 });
+    doc.text(item.value, bx + 3, by + 9.5, { maxWidth: aBoxW - 6 });
   });
 
   // 3. Projected Summary Cards
-  y += aBoxH * 2 + 2.5 + 7;
+  y += aBoxH * 2 + 2.0 + 4.5;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
-  doc.setTextColor(87, 83, 78);
+  doc.setTextColor(PDF_COLORS.navy[0], PDF_COLORS.navy[1], PDF_COLORS.navy[2]);
   doc.text('WEALTH & TAX-SAVING SUMMARY', marginX, y);
 
-  y += 3;
+  y += 2.6;
   const metrics: Array<{ label: string; value: string; variant?: 'highlight' | 'tax' }> = [
     { label: 'Total Invested', value: formatPdfCurrency(payload.totalInvested) },
     { label: 'Est. Wealth Gain', value: formatPdfCurrency(payload.estimatedReturns) },
@@ -178,7 +159,7 @@ export async function createElssSummaryPdfDocument(
 
   const mGap = 3;
   const mBoxW = (contentW - mGap * (metrics.length - 1)) / metrics.length;
-  const mBoxH = 17;
+  const mBoxH = 15.5;
   metrics.forEach((card, idx) => {
     const cx = marginX + idx * (mBoxW + mGap);
     if (card.variant === 'highlight') {
@@ -189,12 +170,12 @@ export async function createElssSummaryPdfDocument(
       doc.setDrawColor(253, 230, 138);
     } else {
       doc.setFillColor(255, 255, 255);
-      doc.setDrawColor(231, 229, 228);
+      doc.setDrawColor(226, 232, 240);
     }
     doc.roundedRect(cx, y, mBoxW, mBoxH, 2.5, 2.5, 'FD');
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.2);
+    doc.setFontSize(7.1);
     if (card.variant === 'highlight') {
       doc.setTextColor(0, 122, 92);
     } else if (card.variant === 'tax') {
@@ -202,10 +183,10 @@ export async function createElssSummaryPdfDocument(
     } else {
       doc.setTextColor(87, 83, 78);
     }
-    doc.text(card.label, cx + 3, y + 5.5, { maxWidth: mBoxW - 6 });
+    doc.text(card.label, cx + 3, y + 5.0, { maxWidth: mBoxW - 6 });
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10);
+    doc.setFontSize(9.8);
     if (card.variant === 'highlight') {
       doc.setTextColor(0, 122, 92);
     } else if (card.variant === 'tax') {
@@ -213,50 +194,50 @@ export async function createElssSummaryPdfDocument(
     } else {
       doc.setTextColor(28, 25, 23);
     }
-    doc.text(card.value, cx + 3, y + 12.4, { maxWidth: mBoxW - 6 });
+    doc.text(card.value, cx + 3, y + 11.6, { maxWidth: mBoxW - 6 });
   });
 
   // Net Effective Outlay & Combined Benefit line
-  y += mBoxH + 3;
+  y += mBoxH + 2.4;
   doc.setFillColor(250, 250, 249);
-  doc.setDrawColor(231, 229, 228);
-  doc.roundedRect(marginX, y, contentW, 9, 2, 2, 'FD');
+  doc.setDrawColor(226, 232, 240);
+  doc.roundedRect(marginX, y, contentW, 8.2, 2, 2, 'FD');
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
+  doc.setFontSize(7.3);
   doc.setTextColor(87, 83, 78);
   doc.text(
     `Net Effective Outlay: ${formatPdfCurrency(payload.effectiveNetInvested)}`,
     marginX + 4,
-    y + 5.8
+    y + 5.3
   );
   doc.text(
     `Projected Corpus + 80C Tax Saved: ${formatPdfCurrency(payload.totalValueWithTaxSavings)}`,
-    pageWidth - marginX - 4,
-    y + 5.8,
+    marginX + contentW - 4,
+    y + 5.3,
     { align: 'right' }
   );
 
   // 4. Charts Section (3-Slice Donut + Wealth Trajectory)
-  y += 13;
-  const chartsH = 66;
+  y += 11.5;
+  const chartsH = 57;
   const donutCardW = 60;
   const trajCardX = marginX + donutCardW + 4;
   const trajCardW = contentW - donutCardW - 4;
 
   // Donut Card
   doc.setFillColor(250, 250, 249);
-  doc.setDrawColor(231, 229, 228);
+  doc.setDrawColor(226, 232, 240);
   doc.roundedRect(marginX, y, donutCardW, chartsH, 2.5, 2.5, 'FD');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
   doc.setTextColor(28, 25, 23);
-  doc.text('Wealth & Tax Split', marginX + 4, y + 6.5);
+  doc.text('Wealth & Tax Split', marginX + 4, y + 6.2);
 
   const donutCx = marginX + donutCardW / 2;
-  const donutCy = y + 31;
-  const outerR = 17;
-  const innerR = 11;
+  const donutCy = y + 27.5;
+  const outerR = 15.5;
+  const innerR = 9.8;
 
   const netOutlayVal = Math.max(0, payload.effectiveNetInvested);
   const taxSavedVal = Math.max(0, payload.totalTaxSaved);
@@ -303,7 +284,7 @@ export async function createElssSummaryPdfDocument(
   doc.setTextColor(120, 113, 108);
   doc.text('ELSS corpus', donutCx, donutCy + 3.5, { align: 'center' });
 
-  const dLegendY = y + chartsH - 5.5;
+  const dLegendY = y + chartsH - 4.2;
   doc.setFontSize(6.5);
   doc.setTextColor(87, 83, 78);
 
@@ -321,7 +302,7 @@ export async function createElssSummaryPdfDocument(
 
   // Trajectory Card
   doc.setFillColor(250, 250, 249);
-  doc.setDrawColor(231, 229, 228);
+  doc.setDrawColor(226, 232, 240);
   doc.roundedRect(trajCardX, y, trajCardW, chartsH, 2.5, 2.5, 'FD');
 
   doc.setFont('helvetica', 'bold');
@@ -330,7 +311,7 @@ export async function createElssSummaryPdfDocument(
   doc.text(
     `${payload.mode === 'sip' ? 'ELSS SIP' : 'ELSS Lumpsum'} Trajectory (${payload.years} Yrs)`,
     trajCardX + 4,
-    y + 6.5,
+    y + 6.2,
     { maxWidth: trajCardW - 22 }
   );
 
@@ -340,15 +321,15 @@ export async function createElssSummaryPdfDocument(
   doc.text(
     payload.chartType === 'area' ? 'Area view' : 'Line view',
     trajCardX + trajCardW - 4,
-    y + 6.5,
+    y + 6.2,
     { align: 'right' }
   );
 
   const geo = computeTrajectoryGeometry(payload.chartData, 640, 230);
   const plotX = trajCardX + 19;
-  const plotY = y + 12;
+  const plotY = y + 10.2;
   const plotW = trajCardW - 24;
-  const plotH = 40;
+  const plotH = 34.5;
 
   const geoPlotW = geo.width - geo.padLeft - geo.padRight;
   const geoPlotH = geo.height - geo.padTop - geo.padBottom;
@@ -425,7 +406,7 @@ export async function createElssSummaryPdfDocument(
     doc.text(lbl.label, mapX(lbl.x), basePdfY + 4.2, { align: 'center' });
   });
 
-  const tLegendY = y + chartsH - 5.5;
+  const tLegendY = y + chartsH - 4.2;
   const tLegendMid = trajCardX + trajCardW / 2;
   doc.setFillColor(83, 103, 255);
   doc.rect(tLegendMid - 20, tLegendY - 1.8, 3.5, 1.8, 'F');
@@ -437,18 +418,18 @@ export async function createElssSummaryPdfDocument(
   doc.rect(tLegendMid + 4, tLegendY - 1.8, 3.5, 1.8, 'F');
   doc.text('Value', tLegendMid + 9, tLegendY);
 
-  // 5. Projection Schedule Table (auto-paginated)
-  y += chartsH + 8;
+  // 5. Projection Schedule Table (auto-paginated with compact continuation header)
+  y += chartsH + 5;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
-  doc.setTextColor(87, 83, 78);
+  doc.setTextColor(PDF_COLORS.navy[0], PDF_COLORS.navy[1], PDF_COLORS.navy[2]);
   doc.text(
     payload.years <= 2 ? 'MONTHLY PROJECTION SCHEDULE' : 'YEAR-BY-YEAR PROJECTION SCHEDULE',
     marginX,
     y
   );
 
-  y += 3;
+  y += 2.6;
 
   const colPeriodX = marginX + 3;
   const colInvestedX = marginX + 58;
@@ -457,14 +438,14 @@ export async function createElssSummaryPdfDocument(
   const colValueX = marginX + contentW - 3;
 
   const drawTableHeader = (topY: number) => {
-    doc.setFillColor(245, 245, 244);
-    doc.setDrawColor(231, 229, 228);
-    doc.rect(marginX, topY, contentW, 7.5, 'FD');
+    doc.setFillColor(244, 246, 250);
+    doc.setDrawColor(226, 232, 240);
+    doc.rect(marginX, topY, contentW, 6.8, 'FD');
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
-    doc.setTextColor(87, 83, 78);
-    const textY = topY + 5;
+    doc.setFontSize(7.4);
+    doc.setTextColor(PDF_COLORS.navy[0], PDF_COLORS.navy[1], PDF_COLORS.navy[2]);
+    const textY = topY + 4.6;
     doc.text('Period', colPeriodX, textY);
     doc.text('Total Invested', colInvestedX, textY, { align: 'right' });
     doc.text('Est. Wealth Gain', colReturnsX, textY, { align: 'right' });
@@ -473,27 +454,31 @@ export async function createElssSummaryPdfDocument(
   };
 
   drawTableHeader(y);
-  y += 7.5;
+  y += 6.8;
 
-  const rowH = 6.4;
+  const rowH = 5.7;
   payload.schedule.forEach((row, idx) => {
-    if (y + rowH > pageHeight - 24) {
-      doc.addPage();
-      y = 18;
+    if (y + rowH > headerLayout.maxContentY) {
+      const nextPage = addBrandedContinuationPage(doc, {
+        reportTitle,
+        generatedDate: formattedDate,
+        logo,
+      });
+      y = nextPage.contentStartY;
       drawTableHeader(y);
-      y += 7.5;
+      y += 6.8;
     }
 
     if (idx % 2 === 1) {
-      doc.setFillColor(252, 252, 251);
+      doc.setFillColor(250, 251, 253);
       doc.rect(marginX, y, contentW, rowH, 'F');
     }
-    doc.setDrawColor(238, 237, 236);
+    doc.setDrawColor(238, 240, 244);
     doc.line(marginX, y + rowH, marginX + contentW, y + rowH);
 
-    const textY = y + 4.4;
+    const textY = y + 4.0;
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
+    doc.setFontSize(7.4);
     doc.setTextColor(41, 37, 36);
     doc.text(row.period, colPeriodX, textY);
 
@@ -514,25 +499,11 @@ export async function createElssSummaryPdfDocument(
     y += rowH;
   });
 
-  // 6. Regulatory Disclosure Footer
-  if (y > pageHeight - 26) {
-    doc.addPage();
-    y = 20;
-  } else {
-    y += 8;
-  }
-
-  doc.setDrawColor(231, 229, 228);
-  doc.line(marginX, y, pageWidth - marginX, y);
-  y += 5;
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  doc.setTextColor(120, 113, 108);
-  const disclosure =
-    'Disclosure: Mutual fund investments are subject to market risks, read all scheme-related documents carefully. ELSS schemes carry a statutory 3-year lock-in period (per SIP installment or from lumpsum allotment date). Section 80C deductions (up to Rs. 1,50,000 combined limit per FY) apply under the Old Tax Regime only. Figures shown are mathematical illustrations.';
-  const wrappedDisclosure = doc.splitTextToSize(disclosure, contentW);
-  doc.text(wrappedDisclosure, marginX, y);
+  // 6. Minimal Regulatory Footer & Page Numbers
+  renderPdfFooters(doc, {
+    disclaimer:
+      'Disclosure: Mutual fund investments are subject to market risks, read all scheme-related documents carefully. ELSS schemes carry a statutory 3-year lock-in period (per SIP installment or from lumpsum allotment date). Section 80C deductions (up to Rs. 1,50,000 combined limit per FY) apply under the Old Tax Regime only. Figures shown are mathematical illustrations.',
+  });
 
   return doc;
 }

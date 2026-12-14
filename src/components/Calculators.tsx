@@ -15,19 +15,21 @@ import { downloadSipSummaryPdf } from '../lib/sipPdfExport';
 import { downloadSwpSummaryPdf } from '../lib/swpPdfExport';
 import { downloadLumpsumSummaryPdf } from '../lib/lumpsumPdfExport';
 import { downloadElssSummaryPdf } from '../lib/elssPdfExport';
+import { loadCompanyLogo } from '../lib/pdfBranding';
+import { lazyWithRetry } from '../lib/lazyWithRetry';
 import type {
   GrowthChartProps,
   DonutSummaryProps,
   TaxComparisonChartProps,
 } from './CalculatorCharts';
 
-const LazyGrowthChart = React.lazy(() =>
+const LazyGrowthChart = lazyWithRetry(() =>
   import('./CalculatorCharts').then((m) => ({ default: m.GrowthChart }))
 );
-const LazyDonutSummary = React.lazy(() =>
+const LazyDonutSummary = lazyWithRetry(() =>
   import('./CalculatorCharts').then((m) => ({ default: m.DonutSummary }))
 );
-const LazyTaxComparisonChart = React.lazy(() =>
+const LazyTaxComparisonChart = lazyWithRetry(() =>
   import('./CalculatorCharts').then((m) => ({ default: m.TaxComparisonChart }))
 );
 import {
@@ -90,6 +92,10 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
       [key]: { ...prev[key], ...patch },
     }));
   };
+
+  useEffect(() => {
+    void loadCompanyLogo();
+  }, []);
 
   useEffect(() => {
     if (initialTab) {

@@ -15,6 +15,17 @@ export default defineConfig({
     host: '0.0.0.0',
     hmr: process.env.DISABLE_HMR !== 'true',
   },
+  optimizeDeps: {
+    include: [
+      'react',
+      'react-dom',
+      'react-router-dom',
+      'lucide-react',
+      'motion/react',
+      'recharts',
+      'jspdf',
+    ],
+  },
   preview: {
     port: 3000,
     host: '0.0.0.0',

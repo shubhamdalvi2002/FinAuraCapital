@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Download, Printer, X } from 'lucide-react';
-import { SITE_CONFIG } from '../config/site';
 import { formatCurrency, formatCurrencyShort } from '../lib/utils';
 import { computeTrajectoryGeometry } from '../lib/sipSummaryExport';
 import {
@@ -9,6 +8,8 @@ import {
   downloadLumpsumSummarySheet,
 } from '../lib/lumpsumSummaryExport';
 import { downloadLumpsumSummaryPdf } from '../lib/lumpsumPdfExport';
+import { REPORT_BRAND_INFO, formatReportDate, loadCompanyLogo } from '../lib/pdfBranding';
+import { ReportHeaderPreview } from './ReportHeaderPreview';
 
 interface LumpsumSummarySheetModalProps {
   isOpen: boolean;
@@ -27,6 +28,7 @@ export const LumpsumSummarySheetModal: React.FC<LumpsumSummarySheetModalProps> =
 
   useEffect(() => {
     if (!isOpen) return;
+    void loadCompanyLogo();
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -36,11 +38,7 @@ export const LumpsumSummarySheetModal: React.FC<LumpsumSummarySheetModalProps> =
 
   if (!isOpen || typeof document === 'undefined') return null;
 
-  const generatedDate = (payload.generatedAt ?? new Date()).toLocaleDateString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+  const generatedDate = formatReportDate(payload.generatedAt ?? new Date());
 
   const invested = Math.max(0, payload.totalInvested);
   const returns = Math.max(0, payload.estimatedReturns);
@@ -136,25 +134,15 @@ export const LumpsumSummarySheetModal: React.FC<LumpsumSummarySheetModalProps> =
 
         <article
           data-print-sheet="true"
-          className="bg-white text-stone-900 border border-stone-200 rounded-2xl p-6 sm:p-9 shadow-xl space-y-6"
+          className="bg-white text-stone-900 border border-slate-200 rounded-2xl p-6 sm:p-9 shadow-xl space-y-6"
         >
-          <header className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 pb-5 border-b border-stone-200">
-            <div>
-              <h3 className="text-xl font-bold tracking-tight text-stone-900">
-                {SITE_CONFIG.brandName}
-              </h3>
-              <p className="text-xs text-stone-600 mt-1">
-                AMFI Registered Mutual Fund Distributor (ARN-353581) · NISM Series V-A Certified · NJ Wealth Partner
-              </p>
-            </div>
-            <div className="sm:text-right">
-              <p className="text-sm font-bold text-[#009E75]">Lumpsum Projection Summary Sheet</p>
-              <p className="text-xs text-stone-500 mt-0.5">Generated on {generatedDate}</p>
-            </div>
-          </header>
+          <ReportHeaderPreview
+            reportTitle="Lumpsum Projection Summary Sheet"
+            generatedDate={generatedDate}
+          />
 
           <section>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-stone-500 mb-3">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#0F2342] mb-3">
               Input Assumptions
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -180,7 +168,7 @@ export const LumpsumSummarySheetModal: React.FC<LumpsumSummarySheetModalProps> =
           </section>
 
           <section>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-stone-500 mb-3">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#0F2342] mb-3">
               Projected Summary
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -362,18 +350,18 @@ export const LumpsumSummarySheetModal: React.FC<LumpsumSummarySheetModalProps> =
           </section>
 
           <section>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-stone-500 mb-3">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#0F2342] mb-3">
               {payload.years <= 2 ? 'Monthly' : 'Year-by-Year'} Projection Schedule
             </h4>
-            <div className="overflow-x-auto border border-stone-200 rounded-xl">
+            <div className="overflow-x-auto border border-slate-200 rounded-xl">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-stone-50 border-b border-stone-200 text-stone-600">
+                <thead className="bg-[#F4F6FA] border-b border-slate-200 text-[#0F2342]">
                   <tr>
-                    <th className="py-2.5 px-3 font-semibold">Period</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">Opening Value</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">Period Growth</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">Cumulative Returns</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">Closing Value</th>
+                    <th className="py-2.5 px-3 font-bold">Period</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Opening Value</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Period Growth</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Cumulative Returns</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Closing Value</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-200">
@@ -399,8 +387,13 @@ export const LumpsumSummarySheetModal: React.FC<LumpsumSummarySheetModalProps> =
             </div>
           </section>
 
-          <footer className="pt-4 border-t border-stone-200 text-[11px] leading-relaxed text-stone-500">
-            <strong className="text-stone-700">Disclosure:</strong> Mutual fund investments are subject to market risks, read all scheme-related documents carefully. Figures shown above are mathematical illustrations based on assumed compounding rates and do not indicate or guarantee future scheme performance.
+          <footer className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 text-[11px] leading-relaxed text-slate-500">
+            <p className="flex-1">
+              <strong className="text-slate-700">Disclosure:</strong> Mutual fund investments are subject to market risks, read all scheme-related documents carefully. Figures shown above are mathematical illustrations based on assumed compounding rates and do not indicate or guarantee future scheme performance.
+            </p>
+            <span className="font-semibold text-[#0F2342] whitespace-nowrap shrink-0">
+              {REPORT_BRAND_INFO.businessName} &middot; AMFI {REPORT_BRAND_INFO.amfiArn}
+            </span>
           </footer>
         </article>
       </div>

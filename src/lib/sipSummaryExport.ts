@@ -1,6 +1,11 @@
 import { SIPScheduleRow, SIPStepUpType, SIPTiming } from './calculatorMath';
 import { formatCurrency, formatCurrencyShort } from './utils';
-import { SITE_CONFIG } from '../config/site';
+import {
+  buildHtmlBrandedHeader,
+  buildHtmlMinimalFooter,
+  formatReportDate,
+  getHtmlBrandingStyles,
+} from './pdfBranding';
 
 export interface SipSummaryExportPayload {
   monthlyAmount: number;
@@ -260,12 +265,7 @@ function buildTrajectorySvgMarkup(payload: SipSummaryExportPayload): string {
 }
 
 export function buildSipSummaryHtml(payload: SipSummaryExportPayload): string {
-  const dateObj = payload.generatedAt ?? new Date();
-  const formattedDate = dateObj.toLocaleDateString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+  const formattedDate = formatReportDate(payload.generatedAt ?? new Date());
   const stepUpLabel = getStepUpLabel(payload);
   const timingLabel = payload.timing === 'beginning' ? 'Start of Month' : 'End of Month';
 
@@ -316,45 +316,31 @@ export function buildSipSummaryHtml(payload: SipSummaryExportPayload): string {
       gap: 10px;
     }
     .print-btn {
-      background: #00B386;
+      background: #0F2342;
       color: #FFFFFF;
-      border: none;
+      border: 1px solid #C9A84C;
       border-radius: 8px;
       padding: 10px 18px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
     }
-    .print-btn:hover { background: #009E75; }
+    .print-btn:hover { background: #1E3A5F; }
     .sheet {
       max-width: 920px;
       margin: 0 auto;
       background: #FFFFFF;
-      border: 1px solid #E7E5E4;
+      border: 1px solid #E2E8F0;
       border-radius: 16px;
       padding: 36px;
     }
-    .header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 16px;
-      padding-bottom: 20px;
-      border-bottom: 1px solid #E7E5E4;
-      margin-bottom: 24px;
-    }
-    .brand { font-size: 20px; font-weight: 700; color: #1C1917; margin: 0 0 4px 0; }
-    .creds { font-size: 12px; color: #57534E; margin: 0; }
-    .report-meta { text-align: right; }
-    .report-title { font-size: 15px; font-weight: 700; color: #009E75; margin: 0 0 4px 0; }
-    .report-date { font-size: 12px; color: #78716C; margin: 0; }
+    ${getHtmlBrandingStyles()}
     .section-title {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: #57534E;
+      color: #0F2342;
       margin: 0 0 12px 0;
     }
     .assumptions-grid {
@@ -429,25 +415,17 @@ export function buildSipSummaryHtml(payload: SipSummaryExportPayload): string {
       text-align: left;
     }
     th {
-      background: #FAFAF9;
+      background: #F4F6FA;
       font-size: 11.5px;
-      font-weight: 600;
-      color: #57534E;
+      font-weight: 700;
+      color: #0F2342;
     }
     th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
     td.pos { color: #008A68; font-weight: 500; }
     td.bold { font-weight: 700; color: #1C1917; }
-    .disclaimer {
-      padding-top: 16px;
-      border-top: 1px solid #E7E5E4;
-      font-size: 11px;
-      line-height: 1.55;
-      color: #78716C;
-    }
     @media (max-width: 720px) {
       .sheet { padding: 20px; }
       .charts-grid { grid-template-columns: 1fr; }
-      .report-meta { text-align: left; }
     }
     @media print {
       body { background: #FFFFFF; padding: 0; }
@@ -461,16 +439,10 @@ export function buildSipSummaryHtml(payload: SipSummaryExportPayload): string {
     <button type="button" class="print-btn" onclick="window.print()">Print / Save as PDF</button>
   </div>
   <main class="sheet">
-    <header class="header">
-      <div>
-        <h1 class="brand">${escapeHtml(SITE_CONFIG.brandName)}</h1>
-        <p class="creds">AMFI Registered Mutual Fund Distributor (ARN-353581) &middot; NISM Series V-A Certified &middot; NJ Wealth Partner</p>
-      </div>
-      <div class="report-meta">
-        <p class="report-title">SIP Projection Summary Sheet</p>
-        <p class="report-date">Generated on ${escapeHtml(formattedDate)}</p>
-      </div>
-    </header>
+    ${buildHtmlBrandedHeader({
+      reportTitle: 'SIP Projection Summary Sheet',
+      formattedDate,
+    })}
 
     <section>
       <h2 class="section-title">Input Assumptions</h2>
@@ -556,9 +528,9 @@ export function buildSipSummaryHtml(payload: SipSummaryExportPayload): string {
       </table>
     </section>
 
-    <footer class="disclaimer">
-      <strong>Disclosure:</strong> Mutual fund investments are subject to market risks, read all scheme-related documents carefully. Figures shown above are mathematical illustrations based on assumed compounding rates and do not indicate or guarantee future scheme performance. ${escapeHtml(SITE_CONFIG.siteUrl)}
-    </footer>
+    ${buildHtmlMinimalFooter(
+      '<strong>Disclosure:</strong> Mutual fund investments are subject to market risks, read all scheme-related documents carefully. Figures shown above are mathematical illustrations based on assumed compounding rates and do not indicate or guarantee future scheme performance.'
+    )}
   </main>
 </body>
 </html>`;

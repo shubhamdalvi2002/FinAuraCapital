@@ -1,5 +1,13 @@
 import type { jsPDF as JsPdfInstance } from 'jspdf';
-import { SITE_CONFIG } from '../config/site';
+import {
+  PDF_COLORS,
+  PDF_LAYOUT,
+  addBrandedContinuationPage,
+  formatReportDate,
+  loadCompanyLogo,
+  renderBrandedPdfHeader,
+  renderPdfFooters,
+} from './pdfBranding';
 import {
   CalcType,
   ELSSMode,
@@ -637,65 +645,33 @@ export function buildBulkSummarySections(
 export async function createBulkSummaryPdfDocument(
   config: BulkReportConfig
 ): Promise<JsPdfInstance> {
+  const logo = await loadCompanyLogo();
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const summary = buildBulkSummarySections(config);
 
-  const pageWidth = 210;
-  const pageHeight = 297;
-  const marginX = 14;
-  const contentW = pageWidth - marginX * 2; // 182mm
+  const marginX = PDF_LAYOUT.marginX;
+  const contentW = PDF_LAYOUT.contentWidth;
+  const reportTitle = 'Comprehensive Financial Planning Report';
 
-  const dateObj = config.generatedAt ?? new Date();
-  const formattedDate = dateObj.toLocaleDateString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
+  const formattedDate = formatReportDate(config.generatedAt ?? new Date());
+
+  // Page 1 Corporate Branded Header
+  const headerLayout = renderBrandedPdfHeader(doc, {
+    reportTitle,
+    generatedDate: formattedDate,
+    metaRight: `Generated on ${formattedDate}  |  ${summary.totalSections} Calculators`,
+    logo,
   });
-
-  // Page 1 Header
-  let y = 16;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(17);
-  doc.setTextColor(28, 25, 23);
-  doc.text(SITE_CONFIG.brandName, marginX, y);
-
-  doc.setFontSize(11);
-  doc.setTextColor(0, 158, 117);
-  doc.text('Comprehensive Financial Planning Report', pageWidth - marginX, y, {
-    align: 'right',
-  });
-
-  y += 5.5;
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(87, 83, 78);
-  doc.text(
-    'AMFI Registered Mutual Fund Distributor (ARN-353581) | NISM Series V-A | NJ Wealth Partner',
-    marginX,
-    y
-  );
-  doc.setTextColor(120, 113, 108);
-  doc.text(
-    `Generated on ${formattedDate} · ${summary.totalSections} Calculators Included`,
-    pageWidth - marginX,
-    y,
-    { align: 'right' }
-  );
-
-  y += 4.5;
-  doc.setDrawColor(231, 229, 228);
-  doc.setLineWidth(0.35);
-  doc.line(marginX, y, pageWidth - marginX, y);
 
   // Executive Snapshot Cards
-  y += 7;
+  let y = headerLayout.contentStartY + 1.5;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
-  doc.setTextColor(87, 83, 78);
+  doc.setTextColor(PDF_COLORS.navy[0], PDF_COLORS.navy[1], PDF_COLORS.navy[2]);
   doc.text('AGGREGATED EXECUTIVE SNAPSHOT', marginX, y);
 
-  y += 3;
+  y += 2.8;
   const execCards: Array<{ label: string; value: string; highlight?: boolean }> = [
     {
       label: 'Combined Wealth Corpus',
@@ -752,44 +728,54 @@ export async function createBulkSummaryPdfDocument(
   });
 
   // Summary Matrix Table
-  y += cH + 7;
+  y += cH + 6;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
-  doc.setTextColor(87, 83, 78);
+  doc.setTextColor(PDF_COLORS.navy[0], PDF_COLORS.navy[1], PDF_COLORS.navy[2]);
   doc.text('INCLUDED CALCULATOR OVERVIEW', marginX, y);
 
-  y += 3;
+  y += 2.8;
   const colNameX = marginX + 3;
   const colInputX = marginX + 64;
   const colHorizonX = marginX + 110;
   const colOutX = marginX + contentW - 3;
 
-  doc.setFillColor(245, 245, 244);
-  doc.setDrawColor(231, 229, 228);
-  doc.rect(marginX, y, contentW, 7, 'FD');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(87, 83, 78);
-  doc.text('Calculator Module', colNameX, y + 4.8);
-  doc.text('Primary Input', colInputX, y + 4.8);
-  doc.text('Horizon / Params', colHorizonX, y + 4.8);
-  doc.text('Headline Result', colOutX, y + 4.8, { align: 'right' });
+  const drawMatrixHeader = (topY: number) => {
+    doc.setFillColor(244, 246, 250);
+    doc.setDrawColor(226, 232, 240);
+    doc.rect(marginX, topY, contentW, 7, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.4);
+    doc.setTextColor(PDF_COLORS.navy[0], PDF_COLORS.navy[1], PDF_COLORS.navy[2]);
+    doc.text('Calculator Module', colNameX, topY + 4.8);
+    doc.text('Primary Input', colInputX, topY + 4.8);
+    doc.text('Horizon / Params', colHorizonX, topY + 4.8);
+    doc.text('Headline Result', colOutX, topY + 4.8, { align: 'right' });
+  };
+
+  drawMatrixHeader(y);
   y += 7;
 
-  const matrixRowH = 6.2;
+  const matrixRowH = 6.0;
   summary.sections.forEach((sec, idx) => {
-    if (y + matrixRowH > pageHeight - 24) {
-      doc.addPage();
-      y = 18;
+    if (y + matrixRowH > headerLayout.maxContentY) {
+      const nextPage = addBrandedContinuationPage(doc, {
+        reportTitle,
+        generatedDate: formattedDate,
+        logo,
+      });
+      y = nextPage.contentStartY;
+      drawMatrixHeader(y);
+      y += 7;
     }
     if (idx % 2 === 1) {
-      doc.setFillColor(252, 252, 251);
+      doc.setFillColor(250, 251, 253);
       doc.rect(marginX, y, contentW, matrixRowH, 'F');
     }
-    doc.setDrawColor(238, 237, 236);
+    doc.setDrawColor(238, 240, 244);
     doc.line(marginX, y + matrixRowH, marginX + contentW, y + matrixRowH);
 
-    const ty = y + 4.3;
+    const ty = y + 4.2;
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.3);
     doc.setTextColor(28, 25, 23);
@@ -812,35 +798,39 @@ export async function createBulkSummaryPdfDocument(
   });
 
   // Detailed Section Breakdowns
-  y += 9;
-  const sectionBlockH = 56;
+  y += 7;
+  const sectionBlockH = 55;
 
   summary.sections.forEach((sec, idx) => {
-    if (y + sectionBlockH > pageHeight - 22) {
-      doc.addPage();
-      y = 18;
+    if (y + sectionBlockH > headerLayout.maxContentY) {
+      const nextPage = addBrandedContinuationPage(doc, {
+        reportTitle,
+        generatedDate: formattedDate,
+        logo,
+      });
+      y = nextPage.contentStartY;
     }
 
     // Outer container
     doc.setFillColor(255, 255, 255);
-    doc.setDrawColor(226, 224, 222);
+    doc.setDrawColor(226, 232, 240);
     doc.roundedRect(marginX, y, contentW, sectionBlockH, 2.5, 2.5, 'FD');
 
     // Top band
-    doc.setFillColor(248, 248, 247);
+    doc.setFillColor(244, 246, 250);
     doc.rect(marginX + 0.3, y + 0.3, contentW - 0.6, 8.5, 'F');
-    doc.setDrawColor(231, 229, 228);
+    doc.setDrawColor(226, 232, 240);
     doc.line(marginX, y + 8.8, marginX + contentW, y + 8.8);
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
-    doc.setTextColor(28, 25, 23);
+    doc.setTextColor(PDF_COLORS.navy[0], PDF_COLORS.navy[1], PDF_COLORS.navy[2]);
     doc.text(`${String(idx + 1).padStart(2, '0')}. ${sec.title}`, marginX + 4, y + 6);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.2);
     doc.setTextColor(120, 113, 108);
-    doc.text(sec.category, pageWidth - marginX - 4, y + 6, { align: 'right' });
+    doc.text(sec.category, marginX + contentW - 4, y + 6, { align: 'right' });
 
     // Assumptions row (3 cols)
     const innerX = marginX + 4;
@@ -912,49 +902,20 @@ export async function createBulkSummaryPdfDocument(
 
     if (sec.milestones.length > 0) {
       doc.setTextColor(120, 113, 108);
-      doc.text(sec.milestones.join('  ·  '), pageWidth - marginX - 4, barY + 4.4, {
+      doc.text(sec.milestones.join('  ·  '), marginX + contentW - 4, barY + 4.4, {
         align: 'right',
         maxWidth: innerW - barW - 6,
       });
     }
 
-    y += sectionBlockH + 4.5;
+    y += sectionBlockH + 4.2;
   });
 
-  // Final Regulatory Disclosure
-  if (y > pageHeight - 28) {
-    doc.addPage();
-    y = 20;
-  } else {
-    y += 4;
-  }
-
-  doc.setDrawColor(231, 229, 228);
-  doc.line(marginX, y, pageWidth - marginX, y);
-  y += 5;
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.4);
-  doc.setTextColor(120, 113, 108);
-  const disclosure =
-    'Disclosure: Mutual fund investments are subject to market risks, read all scheme-related documents carefully. Figures across SIP, Lumpsum, ELSS (3-yr lock-in, Old Regime 80C), SWP, STP, Retirement, EMI, Goal, EPF, and Income Tax (FY 2025-26) are mathematical illustrations based on user inputs and do not guarantee future performance.';
-  doc.text(doc.splitTextToSize(disclosure, contentW), marginX, y);
-
-  // Page Footers
-  const totalPages = doc.getNumberOfPages();
-  for (let p = 1; p <= totalPages; p++) {
-    doc.setPage(p);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7);
-    doc.setTextColor(140, 134, 128);
-    doc.text(
-      `${SITE_CONFIG.brandName} · AMFI ARN-353581 · ${SITE_CONFIG.siteUrl}`,
-      marginX,
-      pageHeight - 8
-    );
-    doc.text(`Page ${p} of ${totalPages}`, pageWidth - marginX, pageHeight - 8, {
-      align: 'right',
-    });
-  }
+  // Minimal Regulatory Footer & Page Numbers across every page
+  renderPdfFooters(doc, {
+    disclaimer:
+      'Disclosure: Mutual fund investments are subject to market risks, read all scheme-related documents carefully. Figures across SIP, Lumpsum, ELSS (3-yr lock-in, Old Regime 80C), SWP, STP, Retirement, EMI, Goal, EPF, and Income Tax (FY 2025-26) are mathematical illustrations based on user inputs and do not guarantee future performance.',
+  });
 
   return doc;
 }

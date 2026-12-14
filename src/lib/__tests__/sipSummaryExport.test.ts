@@ -1,5 +1,16 @@
 import { describe, it, expect } from 'vitest';
+import { jsPDF } from 'jspdf';
 import { calculateSIP, calculateSWP, calculateLumpsum, calculateELSS } from '../calculatorMath';
+import {
+  REPORT_BRAND_INFO,
+  PDF_LAYOUT,
+  calculateAvailableContentArea,
+  loadCompanyLogo,
+  renderBrandedPdfHeader,
+  renderCompactPdfHeader,
+  renderPdfFooters,
+  resetCachedCompanyLogoForTests,
+} from '../pdfBranding';
 import {
   buildSipSummaryHtml,
   computeTrajectoryGeometry,
@@ -17,6 +28,44 @@ import {
   buildBulkSummarySections,
   createBulkSummaryPdfDocument,
 } from '../bulkPdfExport';
+
+const REQUIRED_REPORT_STRINGS = [
+  'FinAura Capital',
+  'Grow With Clarity, Invest With Confidence',
+  'Shubham Dalvi',
+  'Founder & Mutual Fund Distributor',
+  'NISM Series V-A Certified',
+  'ARN-353581',
+  '+91 72189 18236',
+  '+91 94236 69236',
+  'finnauracapital@gmail.com',
+];
+
+const EXCLUDED_REPORT_STRINGS = [
+  'nj wealth',
+  '103924',
+  'njw.bz',
+  'finncap-in.vercel.app',
+  'whatsapp',
+  'instagram',
+  'facebook',
+  'linkedin',
+];
+
+function decodePdfText(doc: jsPDF): string {
+  return new TextDecoder('latin1').decode(new Uint8Array(doc.output('arraybuffer')));
+}
+
+function assertReportBrandingCompliance(content: string, format: 'pdf' | 'html' = 'pdf'): void {
+  const normalized = format === 'html' ? content.replace(/&amp;/g, '&') : content;
+  for (const required of REQUIRED_REPORT_STRINGS) {
+    expect(normalized).toContain(required);
+  }
+  const lower = normalized.toLowerCase();
+  for (const forbidden of EXCLUDED_REPORT_STRINGS) {
+    expect(lower).not.toContain(forbidden);
+  }
+}
 
 describe('SIP summary export helpers', () => {
   it('computes SVG trajectory coordinates and paths for both single and multi-point series', () => {
@@ -326,3 +375,246 @@ describe('Bulk PDF export helpers', () => {
     expect(new TextDecoder().decode(new Uint8Array(subsetBytes.slice(0, 5)))).toBe('%PDF-');
   });
 });
+
+describe('PDF branding utility and cross-report header compliance', () => {
+  it('exposes official FinAura Capital metadata, calculates header layout metrics, and handles headless logo loading safely', async () => {
+    expect(REPORT_BRAND_INFO.businessName).toBe('FinAura Capital');
+    expect(REPORT_BRAND_INFO.tagline).toBe('Grow With Clarity, Invest With Confidence');
+    expect(REPORT_BRAND_INFO.founderName).toBe('Shubham Dalvi');
+    expect(REPORT_BRAND_INFO.designation).toBe('Founder & Mutual Fund Distributor');
+    expect(REPORT_BRAND_INFO.certification).toBe('NISM Series V-A Certified');
+    expect(REPORT_BRAND_INFO.amfiArn).toBe('ARN-353581');
+    expect(REPORT_BRAND_INFO.contactNumber1).toBe('+91 72189 18236');
+    expect(REPORT_BRAND_INFO.contactNumber2).toBe('+91 94236 69236');
+    expect(REPORT_BRAND_INFO.email).toBe('finnauracapital@gmail.com');
+
+    resetCachedCompanyLogoForTests();
+    const headlessLogo = await loadCompanyLogo();
+    expect(headlessLogo).toBeNull();
+
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const fullHeader = renderBrandedPdfHeader(doc, {
+      reportTitle: 'Test Financial Report',
+      generatedDate: '14 Dec 2026',
+    });
+    expect(fullHeader.contentStartY).toBeGreaterThan(fullHeader.headerBottomY);
+    expect(fullHeader.availableContentHeight).toBe(
+      Number((PDF_LAYOUT.maxContentY - fullHeader.contentStartY).toFixed(2))
+    );
+
+    doc.addPage();
+    const compactHeader = renderCompactPdfHeader(doc, {
+      reportTitle: 'Test Financial Report',
+      generatedDate: '14 Dec 2026',
+    });
+    expect(compactHeader.contentStartY).toBeLessThan(fullHeader.contentStartY);
+
+    renderPdfFooters(doc, { disclaimer: 'Illustrative regulatory disclaimer.' });
+
+    const manualLayout = calculateAvailableContentArea(44);
+    expect(manualLayout.contentStartY).toBe(48.2);
+    expect(manualLayout.marginX).toBe(PDF_LAYOUT.marginX);
+    expect(manualLayout.contentWidth).toBe(PDF_LAYOUT.contentWidth);
+
+    const pdfText = decodePdfText(doc);
+    assertReportBrandingCompliance(pdfText);
+    expect(pdfText).toContain('Page 1 of 2');
+    expect(pdfText).toContain('Page 2 of 2');
+  });
+
+  it('enforces required business info and strict exclusions across all HTML summary sheets', () => {
+    const date = new Date('2026-12-14T00:00:00Z');
+    const sip = calculateSIP(10000, 12, 10, 'beginning', 10, 'percentage');
+    const sipHtml = buildSipSummaryHtml({
+      monthlyAmount: 10000,
+      annualRate: 12,
+      years: 10,
+      timing: 'beginning',
+      stepUpEnabled: false,
+      stepUpType: 'percentage',
+      stepUpPct: 10,
+      stepUpAmount: 1000,
+      totalInvested: sip.totalInvested,
+      estimatedReturns: sip.estimatedReturns,
+      futureValue: sip.futureValue,
+      finalMonthlySip: sip.finalMonthlySip,
+      chartType: 'area',
+      chartData: sip.chartData,
+      schedule: sip.schedule,
+      generatedAt: date,
+    });
+    assertReportBrandingCompliance(sipHtml, 'html');
+
+    const swp = calculateSWP(2500000, 15000, 8);
+    const swpHtml = buildSwpSummaryHtml({
+      corpus: 2500000,
+      monthlyWithdrawal: 15000,
+      annualRate: 8,
+      remainingBalance: swp.remainingBalance,
+      totalWithdrawn: swp.totalWithdrawn,
+      monthsActive: swp.monthsActive,
+      durationDisplay: `${swp.yearsActive}y ${swp.remainingMonthsActive}m`,
+      isSustainableIndefinitely: swp.isSustainableIndefinitely,
+      reachedMaxHorizon: swp.reachedMaxHorizon,
+      chartType: 'area',
+      chartData: swp.chartData,
+      schedule: swp.schedule,
+      generatedAt: date,
+    });
+    assertReportBrandingCompliance(swpHtml, 'html');
+
+    const lump = calculateLumpsum(500000, 12, 10);
+    const lumpHtml = buildLumpsumSummaryHtml({
+      principal: 500000,
+      annualRate: 12,
+      years: 10,
+      totalInvested: lump.totalInvested,
+      estimatedReturns: lump.estimatedReturns,
+      futureValue: lump.futureValue,
+      chartType: 'area',
+      chartData: lump.chartData,
+      schedule: lump.schedule,
+      generatedAt: date,
+    });
+    assertReportBrandingCompliance(lumpHtml, 'html');
+
+    const elss = calculateELSS(12500, 12, 5, 'sip', 30, 0);
+    const elssHtml = buildElssSummaryHtml({
+      mode: 'sip',
+      investmentAmount: 12500,
+      annualRate: 12,
+      years: 5,
+      taxSlab: 30,
+      effectiveTaxRateWithCess: elss.effectiveTaxRateWithCess,
+      existing80C: 0,
+      eligible80CAmount: elss.eligible80CAmount,
+      remaining80CHeadroom: elss.remaining80CHeadroom,
+      annualTaxSaved: elss.annualTaxSaved,
+      totalTaxSaved: elss.totalTaxSaved,
+      totalInvested: elss.totalInvested,
+      estimatedReturns: elss.estimatedReturns,
+      futureValue: elss.futureValue,
+      effectiveNetInvested: elss.effectiveNetInvested,
+      totalValueWithTaxSavings: elss.totalValueWithTaxSavings,
+      lockInYears: elss.lockInYears,
+      chartType: 'area',
+      chartData: elss.chartData,
+      schedule: elss.schedule,
+      generatedAt: date,
+    });
+    assertReportBrandingCompliance(elssHtml, 'html');
+  });
+
+  it('enforces branding compliance, exclusions, single-page fit, and multipage headers across all PDF reports', async () => {
+    const date = new Date('2026-12-14T00:00:00Z');
+
+    // Standard single-page tenures stay on 1 A4 page
+    const sip10 = calculateSIP(10000, 12, 10, 'beginning', 10, 'percentage');
+    const sip10Doc = await createSipSummaryPdfDocument({
+      monthlyAmount: 10000,
+      annualRate: 12,
+      years: 10,
+      timing: 'beginning',
+      stepUpEnabled: false,
+      stepUpType: 'percentage',
+      stepUpPct: 10,
+      stepUpAmount: 1000,
+      totalInvested: sip10.totalInvested,
+      estimatedReturns: sip10.estimatedReturns,
+      futureValue: sip10.futureValue,
+      finalMonthlySip: sip10.finalMonthlySip,
+      chartType: 'area',
+      chartData: sip10.chartData,
+      schedule: sip10.schedule,
+      generatedAt: date,
+    });
+    expect(sip10Doc.getNumberOfPages()).toBe(1);
+    assertReportBrandingCompliance(decodePdfText(sip10Doc));
+
+    const lump10 = calculateLumpsum(500000, 12, 10);
+    const lump10Doc = await createLumpsumSummaryPdfDocument({
+      principal: 500000,
+      annualRate: 12,
+      years: 10,
+      totalInvested: lump10.totalInvested,
+      estimatedReturns: lump10.estimatedReturns,
+      futureValue: lump10.futureValue,
+      chartType: 'area',
+      chartData: lump10.chartData,
+      schedule: lump10.schedule,
+      generatedAt: date,
+    });
+    expect(lump10Doc.getNumberOfPages()).toBe(1);
+    assertReportBrandingCompliance(decodePdfText(lump10Doc));
+
+    const elss5 = calculateELSS(12500, 12, 5, 'sip', 30, 0);
+    const elss5Doc = await createElssSummaryPdfDocument({
+      mode: 'sip',
+      investmentAmount: 12500,
+      annualRate: 12,
+      years: 5,
+      taxSlab: 30,
+      effectiveTaxRateWithCess: elss5.effectiveTaxRateWithCess,
+      existing80C: 0,
+      eligible80CAmount: elss5.eligible80CAmount,
+      remaining80CHeadroom: elss5.remaining80CHeadroom,
+      annualTaxSaved: elss5.annualTaxSaved,
+      totalTaxSaved: elss5.totalTaxSaved,
+      totalInvested: elss5.totalInvested,
+      estimatedReturns: elss5.estimatedReturns,
+      futureValue: elss5.futureValue,
+      effectiveNetInvested: elss5.effectiveNetInvested,
+      totalValueWithTaxSavings: elss5.totalValueWithTaxSavings,
+      lockInYears: elss5.lockInYears,
+      chartType: 'area',
+      chartData: elss5.chartData,
+      schedule: elss5.schedule,
+      generatedAt: date,
+    });
+    expect(elss5Doc.getNumberOfPages()).toBe(1);
+    assertReportBrandingCompliance(decodePdfText(elss5Doc));
+
+    // SWP and Bulk PDF reports also pass full branding + exclusion checks + page numbering
+    const swp = calculateSWP(2000000, 15000, 8);
+    const swpDoc = await createSwpSummaryPdfDocument({
+      corpus: 2000000,
+      monthlyWithdrawal: 15000,
+      annualRate: 8,
+      remainingBalance: swp.remainingBalance,
+      totalWithdrawn: swp.totalWithdrawn,
+      monthsActive: swp.monthsActive,
+      durationDisplay: `${swp.yearsActive}y ${swp.remainingMonthsActive}m`,
+      isSustainableIndefinitely: swp.isSustainableIndefinitely,
+      reachedMaxHorizon: swp.reachedMaxHorizon,
+      chartType: 'area',
+      chartData: swp.chartData,
+      schedule: swp.schedule,
+      generatedAt: date,
+    });
+    const swpText = decodePdfText(swpDoc);
+    assertReportBrandingCompliance(swpText);
+    expect(swpText).toContain('Page 1 of');
+
+    const bulkDoc = await createBulkSummaryPdfDocument({
+      plans: DEFAULT_CALCULATOR_PLANS_STATE,
+      includedTabs: [
+        'sip',
+        'lumpsum',
+        'elss',
+        'swp',
+        'stp',
+        'retirement',
+        'emi',
+        'goal',
+        'epf',
+        'tax',
+      ],
+      generatedAt: date,
+    });
+    const bulkText = decodePdfText(bulkDoc);
+    assertReportBrandingCompliance(bulkText);
+    expect(bulkText).toContain(`Page 1 of ${bulkDoc.getNumberOfPages()}`);
+    expect(bulkText).toContain(`Page ${bulkDoc.getNumberOfPages()} of ${bulkDoc.getNumberOfPages()}`);
+  });
+});
+

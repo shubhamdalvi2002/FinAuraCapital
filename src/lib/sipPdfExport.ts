@@ -1,5 +1,13 @@
 import type { jsPDF as JsPdfInstance } from 'jspdf';
-import { SITE_CONFIG } from '../config/site';
+import {
+  PDF_COLORS,
+  PDF_LAYOUT,
+  addBrandedContinuationPage,
+  formatReportDate,
+  loadCompanyLogo,
+  renderBrandedPdfHeader,
+  renderPdfFooters,
+} from './pdfBranding';
 import {
   SipSummaryExportPayload,
   computeTrajectoryGeometry,
@@ -54,59 +62,33 @@ function drawDonutArc(
 export async function createSipSummaryPdfDocument(
   payload: SipSummaryExportPayload
 ): Promise<JsPdfInstance> {
+  const logo = await loadCompanyLogo();
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
-  const pageWidth = 210;
-  const pageHeight = 297;
-  const marginX = 14;
-  const contentW = pageWidth - marginX * 2; // 182mm
+  const marginX = PDF_LAYOUT.marginX;
+  const contentW = PDF_LAYOUT.contentWidth;
+  const reportTitle = 'SIP Projection Summary Sheet';
 
-  const dateObj = payload.generatedAt ?? new Date();
-  const formattedDate = dateObj.toLocaleDateString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+  const formattedDate = formatReportDate(payload.generatedAt ?? new Date());
   const stepUpLabel = getPdfStepUpLabel(payload);
   const timingLabel = payload.timing === 'beginning' ? 'Start of Month' : 'End of Month';
 
-  // 1. Header
-  let y = 16;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(17);
-  doc.setTextColor(28, 25, 23);
-  doc.text(SITE_CONFIG.brandName, marginX, y);
-
-  doc.setFontSize(11);
-  doc.setTextColor(0, 158, 117);
-  doc.text('SIP Projection Summary Sheet', pageWidth - marginX, y, { align: 'right' });
-
-  y += 5.5;
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(87, 83, 78);
-  doc.text(
-    'AMFI Registered Mutual Fund Distributor (ARN-353581) | NISM Series V-A | NJ Wealth Partner',
-    marginX,
-    y
-  );
-  doc.setTextColor(120, 113, 108);
-  doc.text(`Generated on ${formattedDate}`, pageWidth - marginX, y, { align: 'right' });
-
-  y += 4.5;
-  doc.setDrawColor(231, 229, 228);
-  doc.setLineWidth(0.35);
-  doc.line(marginX, y, pageWidth - marginX, y);
+  // 1. Corporate Branded Header
+  const headerLayout = renderBrandedPdfHeader(doc, {
+    reportTitle,
+    generatedDate: formattedDate,
+    logo,
+  });
 
   // 2. Input Assumptions
-  y += 7;
+  let y = headerLayout.contentStartY + 1.5;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
-  doc.setTextColor(87, 83, 78);
+  doc.setTextColor(PDF_COLORS.navy[0], PDF_COLORS.navy[1], PDF_COLORS.navy[2]);
   doc.text('INPUT ASSUMPTIONS', marginX, y);
 
-  y += 3;
+  y += 2.8;
   const assumptions = [
     { label: 'Starting Monthly SIP', value: formatPdfCurrency(payload.monthlyAmount) },
     { label: 'Expected Return', value: `${payload.annualRate.toFixed(1)}% p.a.` },
@@ -120,32 +102,32 @@ export async function createSipSummaryPdfDocument(
 
   const aGap = 2.5;
   const aBoxW = (contentW - aGap * (assumptions.length - 1)) / assumptions.length;
-  const aBoxH = 14;
+  const aBoxH = 13.5;
   assumptions.forEach((item, idx) => {
     const bx = marginX + idx * (aBoxW + aGap);
     doc.setFillColor(250, 250, 249);
-    doc.setDrawColor(231, 229, 228);
+    doc.setDrawColor(226, 232, 240);
     doc.roundedRect(bx, y, aBoxW, aBoxH, 2, 2, 'FD');
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7);
     doc.setTextColor(120, 113, 108);
-    doc.text(item.label, bx + 2.5, y + 4.8);
+    doc.text(item.label, bx + 2.5, y + 4.6);
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
     doc.setTextColor(28, 25, 23);
-    doc.text(item.value, bx + 2.5, y + 10.5, { maxWidth: aBoxW - 5 });
+    doc.text(item.value, bx + 2.5, y + 10.2, { maxWidth: aBoxW - 5 });
   });
 
   // 3. Projected Summary Cards
-  y += aBoxH + 7;
+  y += aBoxH + 5;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
-  doc.setTextColor(87, 83, 78);
+  doc.setTextColor(PDF_COLORS.navy[0], PDF_COLORS.navy[1], PDF_COLORS.navy[2]);
   doc.text('PROJECTED SUMMARY', marginX, y);
 
-  y += 3;
+  y += 2.8;
   const metrics: Array<{ label: string; value: string; highlight?: boolean }> = [
     { label: 'Total Invested Amount', value: formatPdfCurrency(payload.totalInvested) },
     { label: 'Estimated Returns', value: formatPdfCurrency(payload.estimatedReturns) },
@@ -164,7 +146,7 @@ export async function createSipSummaryPdfDocument(
 
   const mGap = 3;
   const mBoxW = (contentW - mGap * (metrics.length - 1)) / metrics.length;
-  const mBoxH = 17;
+  const mBoxH = 16.5;
   metrics.forEach((card, idx) => {
     const cx = marginX + idx * (mBoxW + mGap);
     if (card.highlight) {
@@ -172,31 +154,31 @@ export async function createSipSummaryPdfDocument(
       doc.setDrawColor(167, 243, 208);
     } else {
       doc.setFillColor(255, 255, 255);
-      doc.setDrawColor(231, 229, 228);
+      doc.setDrawColor(226, 232, 240);
     }
     doc.roundedRect(cx, y, mBoxW, mBoxH, 2.5, 2.5, 'FD');
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(card.highlight ? 0 : 87, card.highlight ? 122 : 83, card.highlight ? 92 : 78);
-    doc.text(card.label, cx + 3.5, y + 5.5);
+    doc.text(card.label, cx + 3.5, y + 5.2);
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(11);
+    doc.setFontSize(10.8);
     doc.setTextColor(card.highlight ? 0 : 28, card.highlight ? 122 : 25, card.highlight ? 92 : 23);
-    doc.text(card.value, cx + 3.5, y + 12.5, { maxWidth: mBoxW - 7 });
+    doc.text(card.value, cx + 3.5, y + 12.1, { maxWidth: mBoxW - 7 });
   });
 
   // 4. Charts Section (Donut + Growth Trajectory)
-  y += mBoxH + 6;
-  const chartsH = 66;
+  y += mBoxH + 5;
+  const chartsH = 60;
   const donutCardW = 58;
   const trajCardX = marginX + donutCardW + 4;
   const trajCardW = contentW - donutCardW - 4;
 
   // Donut Card
   doc.setFillColor(250, 250, 249);
-  doc.setDrawColor(231, 229, 228);
+  doc.setDrawColor(226, 232, 240);
   doc.roundedRect(marginX, y, donutCardW, chartsH, 2.5, 2.5, 'FD');
 
   doc.setFont('helvetica', 'bold');
@@ -205,9 +187,9 @@ export async function createSipSummaryPdfDocument(
   doc.text('Portfolio Split', marginX + 4, y + 6.5);
 
   const donutCx = marginX + donutCardW / 2;
-  const donutCy = y + 32;
-  const outerR = 17.5;
-  const innerR = 11.5;
+  const donutCy = y + 29;
+  const outerR = 16.5;
+  const innerR = 10.5;
 
   const investedVal = Math.max(0, payload.totalInvested);
   const returnsVal = Math.max(0, payload.estimatedReturns);
@@ -229,7 +211,7 @@ export async function createSipSummaryPdfDocument(
   }
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.5);
+  doc.setFontSize(8.2);
   doc.setTextColor(28, 25, 23);
   doc.text(formatPdfCurrencyShort(payload.futureValue), donutCx, donutCy - 0.5, {
     align: 'center',
@@ -240,7 +222,7 @@ export async function createSipSummaryPdfDocument(
   doc.text('Total value', donutCx, donutCy + 3.5, { align: 'center' });
 
   // Donut legend
-  const dLegendY = y + chartsH - 5.5;
+  const dLegendY = y + chartsH - 4.5;
   doc.setFillColor(83, 103, 255);
   doc.rect(marginX + 10, dLegendY - 2, 3, 2, 'F');
   doc.setFontSize(7.5);
@@ -253,7 +235,7 @@ export async function createSipSummaryPdfDocument(
 
   // Growth Trajectory Card
   doc.setFillColor(250, 250, 249);
-  doc.setDrawColor(231, 229, 228);
+  doc.setDrawColor(226, 232, 240);
   doc.roundedRect(trajCardX, y, trajCardW, chartsH, 2.5, 2.5, 'FD');
 
   doc.setFont('helvetica', 'bold');
@@ -275,9 +257,9 @@ export async function createSipSummaryPdfDocument(
 
   const geo = computeTrajectoryGeometry(payload.chartData, 640, 230);
   const plotX = trajCardX + 19;
-  const plotY = y + 12;
+  const plotY = y + 10.5;
   const plotW = trajCardW - 24;
-  const plotH = 40;
+  const plotH = 37;
 
   const geoPlotW = geo.width - geo.padLeft - geo.padRight;
   const geoPlotH = geo.height - geo.padTop - geo.padBottom;
@@ -360,7 +342,7 @@ export async function createSipSummaryPdfDocument(
   });
 
   // Trajectory legend
-  const tLegendY = y + chartsH - 5.5;
+  const tLegendY = y + chartsH - 4.5;
   const tLegendMid = trajCardX + trajCardW / 2;
   doc.setFillColor(83, 103, 255);
   doc.rect(tLegendMid - 20, tLegendY - 1.8, 3.5, 1.8, 'F');
@@ -372,18 +354,18 @@ export async function createSipSummaryPdfDocument(
   doc.rect(tLegendMid + 4, tLegendY - 1.8, 3.5, 1.8, 'F');
   doc.text('Value', tLegendMid + 9, tLegendY);
 
-  // 5. Projection Schedule Table (auto-paginated)
-  y += chartsH + 8;
+  // 5. Projection Schedule Table (auto-paginated with compact continuation header)
+  y += chartsH + 5.5;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
-  doc.setTextColor(87, 83, 78);
+  doc.setTextColor(PDF_COLORS.navy[0], PDF_COLORS.navy[1], PDF_COLORS.navy[2]);
   doc.text(
     payload.years <= 2 ? 'MONTHLY PROJECTION SCHEDULE' : 'YEAR-BY-YEAR PROJECTION SCHEDULE',
     marginX,
     y
   );
 
-  y += 3;
+  y += 2.8;
 
   const colPeriodX = marginX + 3;
   const colSipX = marginX + 54;
@@ -392,14 +374,14 @@ export async function createSipSummaryPdfDocument(
   const colValueX = marginX + contentW - 3;
 
   const drawTableHeader = (topY: number) => {
-    doc.setFillColor(245, 245, 244);
-    doc.setDrawColor(231, 229, 228);
-    doc.rect(marginX, topY, contentW, 7.5, 'FD');
+    doc.setFillColor(244, 246, 250);
+    doc.setDrawColor(226, 232, 240);
+    doc.rect(marginX, topY, contentW, 7, 'FD');
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
-    doc.setTextColor(87, 83, 78);
-    const textY = topY + 5;
+    doc.setFontSize(7.4);
+    doc.setTextColor(PDF_COLORS.navy[0], PDF_COLORS.navy[1], PDF_COLORS.navy[2]);
+    const textY = topY + 4.7;
     doc.text('Period', colPeriodX, textY);
     doc.text('Monthly SIP', colSipX, textY, { align: 'right' });
     doc.text('Cumulative Invested', colInvestedX, textY, { align: 'right' });
@@ -408,27 +390,31 @@ export async function createSipSummaryPdfDocument(
   };
 
   drawTableHeader(y);
-  y += 7.5;
+  y += 7;
 
-  const rowH = 6.4;
+  const rowH = 5.9;
   payload.schedule.forEach((row, idx) => {
-    if (y + rowH > pageHeight - 24) {
-      doc.addPage();
-      y = 18;
+    if (y + rowH > headerLayout.maxContentY) {
+      const nextPage = addBrandedContinuationPage(doc, {
+        reportTitle,
+        generatedDate: formattedDate,
+        logo,
+      });
+      y = nextPage.contentStartY;
       drawTableHeader(y);
-      y += 7.5;
+      y += 7;
     }
 
     if (idx % 2 === 1) {
-      doc.setFillColor(252, 252, 251);
+      doc.setFillColor(250, 251, 253);
       doc.rect(marginX, y, contentW, rowH, 'F');
     }
-    doc.setDrawColor(238, 237, 236);
+    doc.setDrawColor(238, 240, 244);
     doc.line(marginX, y + rowH, marginX + contentW, y + rowH);
 
-    const textY = y + 4.4;
+    const textY = y + 4.1;
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
+    doc.setFontSize(7.4);
     doc.setTextColor(41, 37, 36);
     doc.text(row.period, colPeriodX, textY);
 
@@ -447,25 +433,11 @@ export async function createSipSummaryPdfDocument(
     y += rowH;
   });
 
-  // 6. Regulatory Disclosure Footer
-  if (y > pageHeight - 22) {
-    doc.addPage();
-    y = 20;
-  } else {
-    y += 8;
-  }
-
-  doc.setDrawColor(231, 229, 228);
-  doc.line(marginX, y, pageWidth - marginX, y);
-  y += 5;
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  doc.setTextColor(120, 113, 108);
-  const disclosure =
-    'Disclosure: Mutual fund investments are subject to market risks, read all scheme-related documents carefully. Figures shown above are mathematical illustrations based on assumed compounding rates and do not indicate or guarantee future scheme performance.';
-  const wrappedDisclosure = doc.splitTextToSize(disclosure, contentW);
-  doc.text(wrappedDisclosure, marginX, y);
+  // 6. Minimal Regulatory Footer & Page Numbers
+  renderPdfFooters(doc, {
+    disclaimer:
+      'Disclosure: Mutual fund investments are subject to market risks, read all scheme-related documents carefully. Figures shown above are mathematical illustrations based on assumed compounding rates and do not indicate or guarantee future scheme performance.',
+  });
 
   return doc;
 }

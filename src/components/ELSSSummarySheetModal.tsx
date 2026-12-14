@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Download, Printer, X } from 'lucide-react';
-import { SITE_CONFIG } from '../config/site';
 import { formatCurrency, formatCurrencyShort } from '../lib/utils';
 import { computeTrajectoryGeometry } from '../lib/sipSummaryExport';
 import {
@@ -9,6 +8,8 @@ import {
   downloadElssSummarySheet,
 } from '../lib/elssSummaryExport';
 import { downloadElssSummaryPdf } from '../lib/elssPdfExport';
+import { REPORT_BRAND_INFO, formatReportDate, loadCompanyLogo } from '../lib/pdfBranding';
+import { ReportHeaderPreview } from './ReportHeaderPreview';
 
 interface ELSSSummarySheetModalProps {
   isOpen: boolean;
@@ -27,6 +28,7 @@ export const ELSSSummarySheetModal: React.FC<ELSSSummarySheetModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
+    void loadCompanyLogo();
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -36,11 +38,7 @@ export const ELSSSummarySheetModal: React.FC<ELSSSummarySheetModalProps> = ({
 
   if (!isOpen || typeof document === 'undefined') return null;
 
-  const generatedDate = (payload.generatedAt ?? new Date()).toLocaleDateString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+  const generatedDate = formatReportDate(payload.generatedAt ?? new Date());
 
   const netOutlay = Math.max(0, payload.effectiveNetInvested);
   const taxSaved = Math.max(0, payload.totalTaxSaved);
@@ -147,25 +145,12 @@ export const ELSSSummarySheetModal: React.FC<ELSSSummarySheetModalProps> = ({
 
         <article
           data-print-sheet="true"
-          className="bg-white text-stone-900 border border-stone-200 rounded-2xl p-6 sm:p-9 shadow-xl space-y-6"
+          className="bg-white text-stone-900 border border-slate-200 rounded-2xl p-6 sm:p-9 shadow-xl space-y-6"
         >
-          <header className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 pb-5 border-b border-stone-200">
-            <div>
-              <h3 className="text-xl font-bold tracking-tight text-stone-900">
-                {SITE_CONFIG.brandName}
-              </h3>
-              <p className="text-xs text-stone-600 mt-1">
-                AMFI Registered Mutual Fund Distributor (ARN-353581) · NISM Series V-A Certified · NJ Wealth Partner
-              </p>
-            </div>
-            <div className="sm:text-right">
-              <p className="text-sm font-bold text-[#009E75]">{modeTitle}</p>
-              <p className="text-xs text-stone-500 mt-0.5">Generated on {generatedDate}</p>
-            </div>
-          </header>
+          <ReportHeaderPreview reportTitle={modeTitle} generatedDate={generatedDate} />
 
           <section>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-stone-500 mb-3">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#0F2342] mb-3">
               Input Assumptions
             </h4>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -209,7 +194,7 @@ export const ELSSSummarySheetModal: React.FC<ELSSSummarySheetModalProps> = ({
           </section>
 
           <section className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-stone-500">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#0F2342]">
               Wealth &amp; Tax-Saving Summary
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -442,18 +427,18 @@ export const ELSSSummarySheetModal: React.FC<ELSSSummarySheetModalProps> = ({
           </section>
 
           <section>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-stone-500 mb-3">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#0F2342] mb-3">
               {payload.years <= 2 ? 'Monthly' : 'Year-by-Year'} Projection Schedule
             </h4>
-            <div className="overflow-x-auto border border-stone-200 rounded-xl">
+            <div className="overflow-x-auto border border-slate-200 rounded-xl">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-stone-50 border-b border-stone-200 text-stone-600">
+                <thead className="bg-[#F4F6FA] border-b border-slate-200 text-[#0F2342]">
                   <tr>
-                    <th className="py-2.5 px-3 font-semibold">Period</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">Total Invested</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">Est. Wealth Gain</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">Cumulative 80C Tax Saved</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">Portfolio Value</th>
+                    <th className="py-2.5 px-3 font-bold">Period</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Total Invested</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Est. Wealth Gain</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Cumulative 80C Tax Saved</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Portfolio Value</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-200">
@@ -479,8 +464,13 @@ export const ELSSSummarySheetModal: React.FC<ELSSSummarySheetModalProps> = ({
             </div>
           </section>
 
-          <footer className="pt-4 border-t border-stone-200 text-[11px] leading-relaxed text-stone-500">
-            <strong className="text-stone-700">Disclosure:</strong> Mutual fund investments are subject to market risks, read all scheme-related documents carefully. ELSS schemes carry a statutory 3-year lock-in period (applicable per SIP installment or from lumpsum allotment date). Section 80C tax deductions (up to ₹1,50,000 combined limit per financial year) apply under the Old Tax Regime only. Figures shown above are mathematical illustrations and do not guarantee future performance.
+          <footer className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 text-[11px] leading-relaxed text-slate-500">
+            <p className="flex-1">
+              <strong className="text-slate-700">Disclosure:</strong> Mutual fund investments are subject to market risks, read all scheme-related documents carefully. ELSS schemes carry a statutory 3-year lock-in period (applicable per SIP installment or from lumpsum allotment date). Section 80C tax deductions (up to ₹1,50,000 combined limit per financial year) apply under the Old Tax Regime only. Figures shown above are mathematical illustrations and do not guarantee future performance.
+            </p>
+            <span className="font-semibold text-[#0F2342] whitespace-nowrap shrink-0">
+              {REPORT_BRAND_INFO.businessName} &middot; AMFI {REPORT_BRAND_INFO.amfiArn}
+            </span>
           </footer>
         </article>
       </div>
