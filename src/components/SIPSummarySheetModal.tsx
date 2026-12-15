@@ -54,8 +54,8 @@ export const SIPSummarySheetModal: React.FC<SIPSummarySheetModalProps> = ({
 
   const geo = computeTrajectoryGeometry(payload.chartData, 640, 230);
 
-  const handleDownloadHtml = () => {
-    downloadSipSummarySheet(payload);
+  const handleDownloadHtml = async () => {
+    await downloadSipSummarySheet(payload);
     setDownloadedHtml(true);
     setTimeout(() => setDownloadedHtml(false), 2000);
   };

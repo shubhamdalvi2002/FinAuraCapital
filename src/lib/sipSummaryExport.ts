@@ -5,6 +5,7 @@ import {
   buildHtmlMinimalFooter,
   formatReportDate,
   getHtmlBrandingStyles,
+  loadCompanyLogo,
 } from './pdfBranding';
 
 export interface SipSummaryExportPayload {
@@ -430,7 +431,19 @@ export function buildSipSummaryHtml(payload: SipSummaryExportPayload): string {
     @media print {
       body { background: #FFFFFF; padding: 0; }
       .toolbar { display: none; }
-      .sheet { border: none; border-radius: 0; padding: 12px 0; max-width: 100%; }
+      .sheet { border: none; border-radius: 0; padding: 0; max-width: 100%; }
+      .section-title { font-size: 11px; margin-bottom: 6px; }
+      .assumptions-grid { gap: 8px; margin-bottom: 12px; }
+      .assumption-box { padding: 7px 10px; }
+      .assumption-val { font-size: 12px; }
+      .metrics-grid { gap: 8px; margin-bottom: 14px; }
+      .metric-card { padding: 9px 12px; }
+      .metric-value { font-size: 15px; }
+      .charts-grid { gap: 12px; margin-bottom: 14px; }
+      .chart-box { padding: 10px 12px; }
+      .chart-heading { font-size: 12px; margin-bottom: 6px; }
+      table { font-size: 11px; margin-bottom: 12px; }
+      th, td { padding: 4.5px 8px; }
     }
   </style>
 </head>
@@ -536,7 +549,10 @@ export function buildSipSummaryHtml(payload: SipSummaryExportPayload): string {
 </html>`;
 }
 
-export function downloadSipSummarySheet(payload: SipSummaryExportPayload): void {
+export async function downloadSipSummarySheet(
+  payload: SipSummaryExportPayload
+): Promise<void> {
+  await loadCompanyLogo();
   const html = buildSipSummaryHtml(payload);
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
   const url = URL.createObjectURL(blob);

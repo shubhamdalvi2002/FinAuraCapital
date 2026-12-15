@@ -51,8 +51,8 @@ export const LumpsumSummarySheetModal: React.FC<LumpsumSummarySheetModalProps> =
 
   const geo = computeTrajectoryGeometry(payload.chartData, 640, 230);
 
-  const handleDownloadHtml = () => {
-    downloadLumpsumSummarySheet(payload);
+  const handleDownloadHtml = async () => {
+    await downloadLumpsumSummarySheet(payload);
     setDownloadedHtml(true);
     setTimeout(() => setDownloadedHtml(false), 2000);
   };

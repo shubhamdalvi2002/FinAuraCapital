@@ -598,8 +598,8 @@ export function buildBulkSummarySections(
         title: 'Income Tax Regime Estimator',
         category: 'FY 2025-26 Old vs. New Regime',
         primaryInputSummary: `${toPdfCurrency(x.grossIncome)} Gross`,
-        horizonSummary: `${x.isSalaried ? 'Salaried' : 'Self-Employed'} · ${toPdfCurrency(res.oldRegime.chapter6ADeductions)} Ded.`,
-        headlineLabel: 'Better Regime',
+        horizonSummary: `${x.isSalaried ? 'Salaried' : 'Self-Emp.'} · ${toPdfCurrency(res.oldRegime.chapter6ADeductions)} Ded.`,
+        headlineLabel: 'Advantage',
         headlineValue: recommendedTaxText,
         assumptions: [
           { label: 'Gross Income', value: toPdfCurrency(x.grossIncome) },
@@ -735,10 +735,10 @@ export async function createBulkSummaryPdfDocument(
   doc.text('INCLUDED CALCULATOR OVERVIEW', marginX, y);
 
   y += 2.8;
-  const colNameX = marginX + 3;
-  const colInputX = marginX + 64;
-  const colHorizonX = marginX + 110;
-  const colOutX = marginX + contentW - 3;
+  const colNameX = marginX + 2.5;
+  const colInputX = marginX + 49;
+  const colHorizonX = marginX + 91;
+  const colOutX = marginX + contentW - 2.5;
 
   const drawMatrixHeader = (topY: number) => {
     doc.setFillColor(244, 246, 250);
@@ -777,21 +777,22 @@ export async function createBulkSummaryPdfDocument(
 
     const ty = y + 4.2;
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.3);
+    doc.setFontSize(7.2);
     doc.setTextColor(28, 25, 23);
     doc.text(`${String(idx + 1).padStart(2, '0')}. ${sec.title}`, colNameX, ty, {
-      maxWidth: 58,
+      maxWidth: 44,
     });
 
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(68, 64, 60);
-    doc.text(sec.primaryInputSummary, colInputX, ty, { maxWidth: 44 });
-    doc.text(sec.horizonSummary, colHorizonX, ty, { maxWidth: 38 });
+    doc.text(sec.primaryInputSummary, colInputX, ty, { maxWidth: 40 });
+    doc.text(sec.horizonSummary, colHorizonX, ty, { maxWidth: 41 });
 
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(0, 122, 92);
     doc.text(`${sec.headlineLabel}: ${sec.headlineValue}`, colOutX, ty, {
       align: 'right',
+      maxWidth: 50,
     });
 
     y += matrixRowH;

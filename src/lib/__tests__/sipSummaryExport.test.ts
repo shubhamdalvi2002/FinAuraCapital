@@ -42,6 +42,9 @@ const REQUIRED_REPORT_STRINGS = [
 ];
 
 const EXCLUDED_REPORT_STRINGS = [
+  'advisory contact',
+  'phone 1',
+  'phone 2',
   'nj wealth',
   '103924',
   'njw.bz',
@@ -62,6 +65,7 @@ function assertReportBrandingCompliance(content: string, format: 'pdf' | 'html' 
     expect(normalized).toContain(required);
   }
   const lower = normalized.toLowerCase();
+  expect(lower).toContain('business contact');
   for (const forbidden of EXCLUDED_REPORT_STRINGS) {
     expect(lower).not.toContain(forbidden);
   }
@@ -505,10 +509,10 @@ describe('PDF branding utility and cross-report header compliance', () => {
     assertReportBrandingCompliance(elssHtml, 'html');
   });
 
-  it('enforces branding compliance, exclusions, single-page fit, and multipage headers across all PDF reports', async () => {
+  it('verifies all 9 PDF export flows (4 single-page summary sheets, 4 multipage detailed reports, and bulk PDF)', async () => {
     const date = new Date('2026-12-14T00:00:00Z');
 
-    // Standard single-page tenures stay on 1 A4 page
+    // 1. SIP Single-Page Summary PDF (10 Yr)
     const sip10 = calculateSIP(10000, 12, 10, 'beginning', 10, 'percentage');
     const sip10Doc = await createSipSummaryPdfDocument({
       monthlyAmount: 10000,
@@ -529,8 +533,37 @@ describe('PDF branding utility and cross-report header compliance', () => {
       generatedAt: date,
     });
     expect(sip10Doc.getNumberOfPages()).toBe(1);
-    assertReportBrandingCompliance(decodePdfText(sip10Doc));
+    const sip10Text = decodePdfText(sip10Doc);
+    assertReportBrandingCompliance(sip10Text);
+    expect(sip10Text).toContain('Page 1 of 1');
 
+    // 2. SIP Multipage Detailed PDF (30 Yr)
+    const sip30 = calculateSIP(10000, 12, 30, 'beginning', 10, 'percentage');
+    const sip30Doc = await createSipSummaryPdfDocument({
+      monthlyAmount: 10000,
+      annualRate: 12,
+      years: 30,
+      timing: 'beginning',
+      stepUpEnabled: true,
+      stepUpType: 'percentage',
+      stepUpPct: 10,
+      stepUpAmount: 1000,
+      totalInvested: sip30.totalInvested,
+      estimatedReturns: sip30.estimatedReturns,
+      futureValue: sip30.futureValue,
+      finalMonthlySip: sip30.finalMonthlySip,
+      chartType: 'area',
+      chartData: sip30.chartData,
+      schedule: sip30.schedule,
+      generatedAt: date,
+    });
+    expect(sip30Doc.getNumberOfPages()).toBeGreaterThanOrEqual(2);
+    const sip30Text = decodePdfText(sip30Doc);
+    assertReportBrandingCompliance(sip30Text);
+    expect(sip30Text).toContain(`Page 1 of ${sip30Doc.getNumberOfPages()}`);
+    expect(sip30Text).toContain(`Page ${sip30Doc.getNumberOfPages()} of ${sip30Doc.getNumberOfPages()}`);
+
+    // 3. Lumpsum Single-Page Summary PDF (10 Yr)
     const lump10 = calculateLumpsum(500000, 12, 10);
     const lump10Doc = await createLumpsumSummaryPdfDocument({
       principal: 500000,
@@ -545,8 +578,30 @@ describe('PDF branding utility and cross-report header compliance', () => {
       generatedAt: date,
     });
     expect(lump10Doc.getNumberOfPages()).toBe(1);
-    assertReportBrandingCompliance(decodePdfText(lump10Doc));
+    const lump10Text = decodePdfText(lump10Doc);
+    assertReportBrandingCompliance(lump10Text);
+    expect(lump10Text).toContain('Page 1 of 1');
 
+    // 4. Lumpsum Multipage Detailed PDF (30 Yr)
+    const lump30 = calculateLumpsum(500000, 12, 30);
+    const lump30Doc = await createLumpsumSummaryPdfDocument({
+      principal: 500000,
+      annualRate: 12,
+      years: 30,
+      totalInvested: lump30.totalInvested,
+      estimatedReturns: lump30.estimatedReturns,
+      futureValue: lump30.futureValue,
+      chartType: 'area',
+      chartData: lump30.chartData,
+      schedule: lump30.schedule,
+      generatedAt: date,
+    });
+    expect(lump30Doc.getNumberOfPages()).toBeGreaterThanOrEqual(2);
+    const lump30Text = decodePdfText(lump30Doc);
+    assertReportBrandingCompliance(lump30Text);
+    expect(lump30Text).toContain(`Page 2 of ${lump30Doc.getNumberOfPages()}`);
+
+    // 5. ELSS Single-Page Summary PDF (5 Yr)
     const elss5 = calculateELSS(12500, 12, 5, 'sip', 30, 0);
     const elss5Doc = await createElssSummaryPdfDocument({
       mode: 'sip',
@@ -572,29 +627,86 @@ describe('PDF branding utility and cross-report header compliance', () => {
       generatedAt: date,
     });
     expect(elss5Doc.getNumberOfPages()).toBe(1);
-    assertReportBrandingCompliance(decodePdfText(elss5Doc));
+    const elss5Text = decodePdfText(elss5Doc);
+    assertReportBrandingCompliance(elss5Text);
+    expect(elss5Text).toContain('Page 1 of 1');
 
-    // SWP and Bulk PDF reports also pass full branding + exclusion checks + page numbering
-    const swp = calculateSWP(2000000, 15000, 8);
-    const swpDoc = await createSwpSummaryPdfDocument({
+    // 6. ELSS Multipage Detailed PDF (28 Yr)
+    const elss28 = calculateELSS(12500, 12, 28, 'sip', 30, 0);
+    const elss28Doc = await createElssSummaryPdfDocument({
+      mode: 'sip',
+      investmentAmount: 12500,
+      annualRate: 12,
+      years: 28,
+      taxSlab: 30,
+      effectiveTaxRateWithCess: elss28.effectiveTaxRateWithCess,
+      existing80C: 0,
+      eligible80CAmount: elss28.eligible80CAmount,
+      remaining80CHeadroom: elss28.remaining80CHeadroom,
+      annualTaxSaved: elss28.annualTaxSaved,
+      totalTaxSaved: elss28.totalTaxSaved,
+      totalInvested: elss28.totalInvested,
+      estimatedReturns: elss28.estimatedReturns,
+      futureValue: elss28.futureValue,
+      effectiveNetInvested: elss28.effectiveNetInvested,
+      totalValueWithTaxSavings: elss28.totalValueWithTaxSavings,
+      lockInYears: elss28.lockInYears,
+      chartType: 'area',
+      chartData: elss28.chartData,
+      schedule: elss28.schedule,
+      generatedAt: date,
+    });
+    expect(elss28Doc.getNumberOfPages()).toBeGreaterThanOrEqual(2);
+    const elss28Text = decodePdfText(elss28Doc);
+    assertReportBrandingCompliance(elss28Text);
+    expect(elss28Text).toContain(`Page 2 of ${elss28Doc.getNumberOfPages()}`);
+
+    // 7. SWP Single-Page Summary PDF (13-Yr depleting horizon)
+    const swpShort = calculateSWP(2000000, 20000, 8);
+    const swpShortDoc = await createSwpSummaryPdfDocument({
+      corpus: 2000000,
+      monthlyWithdrawal: 20000,
+      annualRate: 8,
+      remainingBalance: swpShort.remainingBalance,
+      totalWithdrawn: swpShort.totalWithdrawn,
+      monthsActive: swpShort.monthsActive,
+      durationDisplay: `${swpShort.yearsActive}y ${swpShort.remainingMonthsActive}m`,
+      isSustainableIndefinitely: swpShort.isSustainableIndefinitely,
+      reachedMaxHorizon: swpShort.reachedMaxHorizon,
+      chartType: 'area',
+      chartData: swpShort.chartData,
+      schedule: swpShort.schedule,
+      generatedAt: date,
+    });
+    expect(swpShortDoc.getNumberOfPages()).toBe(1);
+    const swpShortText = decodePdfText(swpShortDoc);
+    assertReportBrandingCompliance(swpShortText);
+    expect(swpShortText).toContain('Page 1 of 1');
+
+    // 8. SWP Multipage Detailed PDF (23-Yr horizon)
+    const swpLong = calculateSWP(2000000, 15000, 8);
+    const swpLongDoc = await createSwpSummaryPdfDocument({
       corpus: 2000000,
       monthlyWithdrawal: 15000,
       annualRate: 8,
-      remainingBalance: swp.remainingBalance,
-      totalWithdrawn: swp.totalWithdrawn,
-      monthsActive: swp.monthsActive,
-      durationDisplay: `${swp.yearsActive}y ${swp.remainingMonthsActive}m`,
-      isSustainableIndefinitely: swp.isSustainableIndefinitely,
-      reachedMaxHorizon: swp.reachedMaxHorizon,
+      remainingBalance: swpLong.remainingBalance,
+      totalWithdrawn: swpLong.totalWithdrawn,
+      monthsActive: swpLong.monthsActive,
+      durationDisplay: `${swpLong.yearsActive}y ${swpLong.remainingMonthsActive}m`,
+      isSustainableIndefinitely: swpLong.isSustainableIndefinitely,
+      reachedMaxHorizon: swpLong.reachedMaxHorizon,
       chartType: 'area',
-      chartData: swp.chartData,
-      schedule: swp.schedule,
+      chartData: swpLong.chartData,
+      schedule: swpLong.schedule,
       generatedAt: date,
     });
-    const swpText = decodePdfText(swpDoc);
-    assertReportBrandingCompliance(swpText);
-    expect(swpText).toContain('Page 1 of');
+    expect(swpLongDoc.getNumberOfPages()).toBeGreaterThanOrEqual(2);
+    const swpLongText = decodePdfText(swpLongDoc);
+    assertReportBrandingCompliance(swpLongText);
+    expect(swpLongText).toContain(`Page 1 of ${swpLongDoc.getNumberOfPages()}`);
+    expect(swpLongText).toContain(`Page 2 of ${swpLongDoc.getNumberOfPages()}`);
 
+    // 9. Bulk Comprehensive PDF Report (all 10 calculators)
     const bulkDoc = await createBulkSummaryPdfDocument({
       plans: DEFAULT_CALCULATOR_PLANS_STATE,
       includedTabs: [
@@ -611,6 +723,7 @@ describe('PDF branding utility and cross-report header compliance', () => {
       ],
       generatedAt: date,
     });
+    expect(bulkDoc.getNumberOfPages()).toBeGreaterThanOrEqual(3);
     const bulkText = decodePdfText(bulkDoc);
     assertReportBrandingCompliance(bulkText);
     expect(bulkText).toContain(`Page 1 of ${bulkDoc.getNumberOfPages()}`);

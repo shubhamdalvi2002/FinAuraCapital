@@ -62,8 +62,8 @@ export const ELSSSummarySheetModal: React.FC<ELSSSummarySheetModalProps> = ({
       ? 'ELSS SIP Tax-Saver Summary Sheet'
       : 'ELSS Lumpsum Tax-Saver Summary Sheet';
 
-  const handleDownloadHtml = () => {
-    downloadElssSummarySheet(payload);
+  const handleDownloadHtml = async () => {
+    await downloadElssSummarySheet(payload);
     setDownloadedHtml(true);
     setTimeout(() => setDownloadedHtml(false), 2000);
   };

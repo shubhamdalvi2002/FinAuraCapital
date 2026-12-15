@@ -75,11 +75,18 @@ export interface PdfFooterOptions {
 let cachedLogo: LoadedPdfLogo | null = null;
 let pendingLogoPromise: Promise<LoadedPdfLogo | null> | null = null;
 
-function decodeImageElement(src: string): Promise<HTMLImageElement> {
+function decodeImageElement(src: string, useCrossOrigin = false): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
+    if (useCrossOrigin) {
+      img.crossOrigin = 'anonymous';
+    }
+    img.onload = async () => {
+      if (typeof img.decode === 'function') {
+        await img.decode().catch(() => {});
+      }
+      resolve(img);
+    };
     img.onerror = (err) => reject(err);
     img.src = src;
   });
@@ -106,8 +113,13 @@ function rasterizeImageToPng(img: HTMLImageElement): LoadedPdfLogo | null {
   ctx.fillRect(0, 0, canvasW, canvasH);
   ctx.drawImage(img, 0, 0, canvasW, canvasH);
 
+  const dataUrl = canvas.toDataURL('image/png');
+  if (!dataUrl || !dataUrl.startsWith('data:image/png')) {
+    return null;
+  }
+
   return {
-    dataUrl: canvas.toDataURL('image/png'),
+    dataUrl,
     format: 'PNG',
     naturalWidth: natW,
     naturalHeight: natH,
@@ -138,12 +150,12 @@ export async function loadCompanyLogo(): Promise<LoadedPdfLogo | null> {
           }
           const blob = await response.blob();
           objectUrl = URL.createObjectURL(blob);
-          img = await decodeImageElement(objectUrl);
+          img = await decodeImageElement(objectUrl, false);
         } catch {
-          img = await decodeImageElement(REPORT_BRAND_INFO.logoPath);
+          img = await decodeImageElement(REPORT_BRAND_INFO.logoPath, true);
         }
       } else {
-        img = await decodeImageElement(REPORT_BRAND_INFO.logoPath);
+        img = await decodeImageElement(REPORT_BRAND_INFO.logoPath, true);
       }
 
       const rasterized = rasterizeImageToPng(img);
@@ -252,7 +264,7 @@ export function renderPdfContactBlock(
   boxX: number,
   boxY: number,
   boxW: number,
-  boxH = 20
+  boxH = 21
 ): void {
   doc.setFillColor(PDF_COLORS.goldTint[0], PDF_COLORS.goldTint[1], PDF_COLORS.goldTint[2]);
   doc.setDrawColor(PDF_COLORS.borderSoft[0], PDF_COLORS.borderSoft[1], PDF_COLORS.borderSoft[2]);
@@ -264,24 +276,36 @@ export function renderPdfContactBlock(
   doc.rect(boxX, boxY, 1.1, boxH, 'F');
 
   const padX = boxX + 3.4;
-  const textMaxW = boxW - 5.2;
+  const valueX = padX + 12.2;
+  const labelMaxW = 11.8;
+  const valueMaxW = boxX + boxW - valueX - 2.4;
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(6.2);
+  doc.setFontSize(6.6);
   doc.setTextColor(PDF_COLORS.goldDeep[0], PDF_COLORS.goldDeep[1], PDF_COLORS.goldDeep[2]);
-  doc.text('ADVISORY CONTACT', padX, boxY + 4.1, { maxWidth: textMaxW });
+  doc.text('BUSINESS CONTACT', padX, boxY + 4.3, { maxWidth: boxW - 5.2 });
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(PDF_COLORS.inkMuted[0], PDF_COLORS.inkMuted[1], PDF_COLORS.inkMuted[2]);
+  doc.text('Phone:', padX, boxY + 8.9, { maxWidth: labelMaxW });
+  doc.text('Email:', padX, boxY + 17.6, { maxWidth: labelMaxW });
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.8);
+  doc.setTextColor(PDF_COLORS.navy[0], PDF_COLORS.navy[1], PDF_COLORS.navy[2]);
+  doc.text(REPORT_BRAND_INFO.contactNumber1, valueX, boxY + 8.9, {
+    maxWidth: valueMaxW,
+  });
+  doc.text(REPORT_BRAND_INFO.contactNumber2, valueX, boxY + 13.1, {
+    maxWidth: valueMaxW,
+  });
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.4);
+  doc.setFontSize(7.6);
   doc.setTextColor(PDF_COLORS.navy[0], PDF_COLORS.navy[1], PDF_COLORS.navy[2]);
-  doc.text(`Phone 1: ${REPORT_BRAND_INFO.contactNumber1}`, padX, boxY + 8.6, {
-    maxWidth: textMaxW,
-  });
-  doc.text(`Phone 2: ${REPORT_BRAND_INFO.contactNumber2}`, padX, boxY + 12.8, {
-    maxWidth: textMaxW,
-  });
-  doc.text(`Email: ${REPORT_BRAND_INFO.email}`, padX, boxY + 17.0, {
-    maxWidth: textMaxW,
+  doc.text(REPORT_BRAND_INFO.email, valueX, boxY + 17.6, {
+    maxWidth: valueMaxW,
   });
 }
 
@@ -299,53 +323,53 @@ export function renderBrandedPdfHeader(
 
   // Logo on left (square 20x20mm container, original aspect ratio preserved)
   const logoSize = 20;
-  drawLogoMark(doc, options.logo, marginX, topY, logoSize);
+  drawLogoMark(doc, options.logo, marginX, topY + 0.5, logoSize);
 
   // Brand identity & credentials beside logo
   const infoX = marginX + logoSize + 3.5; // 37.5mm
-  const contactBoxW = 64;
-  const contactBoxX = marginX + contentW - contactBoxW; // 132mm
-  const infoMaxW = contactBoxX - infoX - 3; // ~91.5mm
+  const contactBoxW = 66;
+  const contactBoxX = marginX + contentW - contactBoxW; // 130mm
+  const infoMaxW = contactBoxX - infoX - 3; // 89.5mm
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(15);
+  doc.setFontSize(15.5);
   doc.setTextColor(PDF_COLORS.navy[0], PDF_COLORS.navy[1], PDF_COLORS.navy[2]);
-  doc.text(REPORT_BRAND_INFO.businessName, infoX, topY + 4.5, { maxWidth: infoMaxW });
+  doc.text(REPORT_BRAND_INFO.businessName, infoX, topY + 4.8, { maxWidth: infoMaxW });
 
   doc.setFont('helvetica', 'italic');
-  doc.setFontSize(8.1);
+  doc.setFontSize(8.2);
   doc.setTextColor(PDF_COLORS.goldDeep[0], PDF_COLORS.goldDeep[1], PDF_COLORS.goldDeep[2]);
-  doc.text(REPORT_BRAND_INFO.tagline, infoX, topY + 9.0, { maxWidth: infoMaxW });
+  doc.text(REPORT_BRAND_INFO.tagline, infoX, topY + 9.4, { maxWidth: infoMaxW });
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.8);
+  doc.setFontSize(8.0);
   doc.setTextColor(PDF_COLORS.inkDark[0], PDF_COLORS.inkDark[1], PDF_COLORS.inkDark[2]);
   doc.text(
     `${REPORT_BRAND_INFO.founderName}  |  ${REPORT_BRAND_INFO.designation}`,
     infoX,
-    topY + 13.8,
+    topY + 14.3,
     { maxWidth: infoMaxW }
   );
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
+  doc.setFontSize(7.7);
   doc.setTextColor(PDF_COLORS.inkMuted[0], PDF_COLORS.inkMuted[1], PDF_COLORS.inkMuted[2]);
   doc.text(
     `${REPORT_BRAND_INFO.certification}  |  AMFI Registration: ${REPORT_BRAND_INFO.amfiArn}`,
     infoX,
-    topY + 18.1,
+    topY + 18.7,
     { maxWidth: infoMaxW }
   );
 
   // Right-aligned contact card
-  renderPdfContactBlock(doc, contactBoxX, topY, contactBoxW, 20);
+  renderPdfContactBlock(doc, contactBoxX, topY, contactBoxW, 21);
 
   // Thin gold horizontal separator below complete header
-  const separatorY = topY + 22.8; // 34.8mm
+  const separatorY = topY + 23.6; // 35.6mm
   renderGoldSeparator(doc, separatorY, { lineWidth: 0.55 });
 
   // Financial report title band below gold separator
-  const titleY = separatorY + 6.0; // 40.8mm
+  const titleY = separatorY + 5.8; // 41.4mm
   doc.setFillColor(PDF_COLORS.navy[0], PDF_COLORS.navy[1], PDF_COLORS.navy[2]);
   doc.rect(marginX, titleY - 3.6, 1.4, 4.4, 'F');
 
@@ -360,7 +384,7 @@ export function renderBrandedPdfHeader(
   doc.setTextColor(PDF_COLORS.inkSubtle[0], PDF_COLORS.inkSubtle[1], PDF_COLORS.inkSubtle[2]);
   doc.text(metaText, marginX + contentW, titleY, { align: 'right' });
 
-  const headerBottomY = titleY + 3.0; // 43.8mm
+  const headerBottomY = titleY + 3.0; // 44.4mm
   doc.setDrawColor(PDF_COLORS.borderSoft[0], PDF_COLORS.borderSoft[1], PDF_COLORS.borderSoft[2]);
   doc.setLineWidth(0.2);
   doc.line(marginX, headerBottomY, marginX + contentW, headerBottomY);
@@ -543,7 +567,7 @@ export function getHtmlBrandingStyles(): string {
       border-left: 3px solid #C9A84C;
       border-radius: 8px;
       padding: 10px 14px;
-      min-width: 225px;
+      min-width: 245px;
     }
     .brand-contact-eyebrow {
       font-size: 9.5px;
@@ -551,17 +575,30 @@ export function getHtmlBrandingStyles(): string {
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: #9A7420;
-      margin: 0 0 5px 0;
+      margin: 0 0 6px 0;
     }
-    .brand-contact-row {
+    .brand-contact-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      column-gap: 10px;
+      row-gap: 3px;
+      align-items: start;
       font-size: 11px;
-      color: #0F2342;
-      margin: 2px 0;
-      font-variant-numeric: tabular-nums;
+      line-height: 1.45;
     }
     .brand-contact-label {
       color: #64748B;
       font-weight: 600;
+    }
+    .brand-contact-values {
+      color: #0F2342;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .brand-contact-email {
+      color: #0F2342;
+      font-weight: 500;
+      word-break: break-all;
     }
     .report-title-bar {
       display: flex;
@@ -614,6 +651,23 @@ export function getHtmlBrandingStyles(): string {
       .brand-contact-card { width: 100%; }
       .minimal-footer { flex-direction: column; }
     }
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 10mm;
+      }
+      .brand-header-wrap { margin-bottom: 12px; }
+      .brand-top { padding-bottom: 10px; gap: 12px; }
+      .brand-logo { width: 56px; height: 56px; }
+      .brand-name { font-size: 18px; }
+      .brand-tagline { font-size: 11px; margin-bottom: 4px; }
+      .brand-founder, .brand-creds { font-size: 10.5px; }
+      .brand-contact-card { padding: 7px 10px; min-width: 215px; }
+      .brand-contact-grid { font-size: 10px; }
+      .report-title-bar { padding: 8px 0 6px 0; }
+      .report-title-main { font-size: 14px; }
+      .minimal-footer { padding-top: 8px; font-size: 9.5px; }
+    }
   `;
 }
 
@@ -636,10 +690,16 @@ export function buildHtmlBrandedHeader(options: {
           </div>
         </div>
         <div class="brand-contact-card">
-          <p class="brand-contact-eyebrow">Advisory Contact</p>
-          <p class="brand-contact-row"><span class="brand-contact-label">Phone 1:</span> ${escapeBrandingHtml(REPORT_BRAND_INFO.contactNumber1)}</p>
-          <p class="brand-contact-row"><span class="brand-contact-label">Phone 2:</span> ${escapeBrandingHtml(REPORT_BRAND_INFO.contactNumber2)}</p>
-          <p class="brand-contact-row"><span class="brand-contact-label">Email:</span> ${escapeBrandingHtml(REPORT_BRAND_INFO.email)}</p>
+          <p class="brand-contact-eyebrow">Business Contact</p>
+          <div class="brand-contact-grid">
+            <span class="brand-contact-label">Phone:</span>
+            <div class="brand-contact-values">
+              <div>${escapeBrandingHtml(REPORT_BRAND_INFO.contactNumber1)}</div>
+              <div>${escapeBrandingHtml(REPORT_BRAND_INFO.contactNumber2)}</div>
+            </div>
+            <span class="brand-contact-label">Email:</span>
+            <div class="brand-contact-email">${escapeBrandingHtml(REPORT_BRAND_INFO.email)}</div>
+          </div>
         </div>
       </div>
       <div class="report-title-bar">

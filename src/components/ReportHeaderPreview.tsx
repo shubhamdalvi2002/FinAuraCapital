@@ -43,22 +43,21 @@ export const ReportHeaderPreview: React.FC<ReportHeaderPreviewProps> = ({
           </div>
         </div>
 
-        <div className="bg-[#FBF9F4] border border-slate-200 border-l-[3px] border-l-[#C9A84C] rounded-lg px-3.5 py-2.5 md:min-w-[232px] shrink-0">
-          <p className="text-[9.5px] font-bold uppercase tracking-wider text-[#9A7420] mb-1">
-            Advisory Contact
+        <div className="bg-[#FBF9F4] border border-slate-200 border-l-[3px] border-l-[#C9A84C] rounded-lg px-3.5 py-2.5 md:min-w-[245px] shrink-0">
+          <p className="text-[9.5px] font-bold uppercase tracking-wider text-[#9A7420] mb-1.5">
+            Business Contact
           </p>
-          <p className="text-[11px] text-[#0F2342] tabular-nums leading-relaxed">
-            <span className="font-semibold text-slate-500">Phone 1:</span>{' '}
-            {REPORT_BRAND_INFO.contactNumber1}
-          </p>
-          <p className="text-[11px] text-[#0F2342] tabular-nums leading-relaxed">
-            <span className="font-semibold text-slate-500">Phone 2:</span>{' '}
-            {REPORT_BRAND_INFO.contactNumber2}
-          </p>
-          <p className="text-[11px] text-[#0F2342] leading-relaxed break-all">
-            <span className="font-semibold text-slate-500">Email:</span>{' '}
-            {REPORT_BRAND_INFO.email}
-          </p>
+          <div className="grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-1 text-[11px] leading-snug">
+            <span className="font-semibold text-slate-500">Phone:</span>
+            <div className="font-semibold text-[#0F2342] tabular-nums space-y-0.5">
+              <div>{REPORT_BRAND_INFO.contactNumber1}</div>
+              <div>{REPORT_BRAND_INFO.contactNumber2}</div>
+            </div>
+            <span className="font-semibold text-slate-500">Email:</span>
+            <span className="font-medium text-[#0F2342] break-all">
+              {REPORT_BRAND_INFO.email}
+            </span>
+          </div>
         </div>
       </div>
 

@@ -51,8 +51,8 @@ export const SWPSummarySheetModal: React.FC<SWPSummarySheetModalProps> = ({
 
   const geo = computeSwpTrajectoryGeometry(payload.chartData, 640, 230);
 
-  const handleDownloadHtml = () => {
-    downloadSwpSummarySheet(payload);
+  const handleDownloadHtml = async () => {
+    await downloadSwpSummarySheet(payload);
     setDownloadedHtml(true);
     setTimeout(() => setDownloadedHtml(false), 2000);
   };

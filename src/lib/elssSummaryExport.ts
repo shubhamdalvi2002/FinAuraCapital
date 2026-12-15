@@ -5,6 +5,7 @@ import {
   buildHtmlMinimalFooter,
   formatReportDate,
   getHtmlBrandingStyles,
+  loadCompanyLogo,
 } from './pdfBranding';
 import { formatCurrency, formatCurrencyShort } from './utils';
 
@@ -322,7 +323,20 @@ export function buildElssSummaryHtml(payload: ElssSummaryExportPayload): string 
     @media print {
       body { background: #FFFFFF; padding: 0; }
       .toolbar { display: none; }
-      .sheet { border: none; border-radius: 0; padding: 12px 0; max-width: 100%; }
+      .sheet { border: none; border-radius: 0; padding: 0; max-width: 100%; }
+      .section-title { font-size: 11px; margin-bottom: 6px; }
+      .assumptions-grid { gap: 8px; margin-bottom: 10px; }
+      .assumption-box { padding: 7px 10px; }
+      .assumption-val { font-size: 12px; }
+      .metrics-grid { gap: 8px; margin-bottom: 10px; }
+      .metric-card { padding: 8px 10px; }
+      .metric-value { font-size: 15px; }
+      .tax-strip { gap: 8px; margin-bottom: 12px; padding: 8px 12px; }
+      .charts-grid { gap: 12px; margin-bottom: 12px; }
+      .chart-box { padding: 10px 12px; }
+      .chart-heading { font-size: 12px; margin-bottom: 6px; }
+      table { font-size: 11px; margin-bottom: 12px; }
+      th, td { padding: 4.5px 8px; }
     }
   </style>
 </head>
@@ -447,7 +461,10 @@ export function buildElssSummaryHtml(payload: ElssSummaryExportPayload): string 
 </html>`;
 }
 
-export function downloadElssSummarySheet(payload: ElssSummaryExportPayload): void {
+export async function downloadElssSummarySheet(
+  payload: ElssSummaryExportPayload
+): Promise<void> {
+  await loadCompanyLogo();
   const html = buildElssSummaryHtml(payload);
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
   const url = URL.createObjectURL(blob);
