@@ -8,6 +8,7 @@ import { ActivePage } from '../App';
 import { SITE_CONFIG } from '../config/site';
 import { SERVICE_VERTICALS, getServicesByVertical } from '../data/servicesData';
 import { VerticalIcon } from './VerticalIcon';
+import { MarketTickerBar } from './MarketTickerBar';
 
 interface NavbarProps {
   currentPage: ActivePage;
@@ -38,14 +39,16 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage }) => {
 
   return (
     <>
-      <nav
-        className={`fixed top-0 left-0 right-0 z-[200] flex items-center justify-between px-[6%] transition-all duration-300 backdrop-blur-lg border-b border-gold/10 ${
-          scrolled ? 'py-3 bg-[rgb(var(--background))]/95' : 'py-5 bg-[rgb(var(--background))]/85'
-        }`}
-      >
-        <Link to="/" className="flex items-center gap-1 hover:opacity-90 transition-opacity">
-          <FinauraLogo variant="horizontal" />
-        </Link>
+      <header className="fixed top-0 left-0 right-0 z-[200]">
+        <MarketTickerBar />
+        <nav
+          className={`flex items-center justify-between px-[6%] transition-all duration-300 backdrop-blur-lg border-b border-gold/10 ${
+            scrolled ? 'py-2.5 bg-[rgb(var(--background))]/95' : 'py-4 bg-[rgb(var(--background))]/85'
+          }`}
+        >
+          <Link to="/" className="flex items-center gap-1 hover:opacity-90 transition-opacity shrink-0">
+            <FinauraLogo variant="horizontal" />
+          </Link>
 
         <ul className="hidden md:flex items-center gap-6 lg:gap-8">
           {navLinks.map((link) => {
@@ -190,7 +193,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage }) => {
             {mobileOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>
-      </nav>
+        </nav>
+      </header>
 
       <AnimatePresence>
         {mobileOpen && (
@@ -199,7 +203,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage }) => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             className={`fixed inset-0 z-[180] bg-[rgb(var(--background))]/98 backdrop-blur-xl flex flex-col items-center justify-center gap-5 overflow-y-auto py-8 px-6 md:hidden transition-all duration-300 ${
-              scrolled ? 'top-[50px]' : 'top-[60px]'
+              scrolled ? 'top-[78px]' : 'top-[90px]'
             }`}
           >
             {navLinks.map((link) => {

@@ -12,9 +12,9 @@ export const WhatsAppButton: React.FC = () => {
       initial={{ scale: 0, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
       whileHover={{ scale: 1.08 }}
-      className="fixed bottom-6 right-5 sm:bottom-8 sm:right-8 z-[999] w-13 h-13 sm:w-14 sm:h-14 bg-[#25D366] rounded-full flex items-center justify-center shadow-2xl shadow-green-500/35 group overflow-visible"
+      className="fixed bottom-6 right-5 sm:bottom-8 sm:right-8 z-[999] w-13 h-13 sm:w-14 sm:h-14 bg-[#25D366] hover:bg-[#20BD5A] rounded-full flex items-center justify-center shadow-2xl shadow-emerald-brand/30 group overflow-visible transition-colors"
     >
-      <span className="absolute right-16 top-1/2 -translate-y-1/2 bg-slate-900 text-white text-[0.78rem] font-medium px-3 py-1.5 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity border border-white/10">
+      <span className="absolute right-16 top-1/2 -translate-y-1/2 bg-navy-deep text-white text-[0.78rem] font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity border border-gold/25 shadow-lg">
         Chat on WhatsApp
       </span>
       <svg viewBox="0 0 24 24" className="w-7 h-7 fill-white" aria-hidden="true">

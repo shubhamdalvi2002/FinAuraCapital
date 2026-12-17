@@ -26,6 +26,7 @@ import {
   getVerticalBySlug,
   searchServices,
 } from '../data/servicesData';
+import { CALCULATOR_REGISTRY } from '../lib/calculatorRegistry';
 import {
   ServiceIcon,
   VerticalIcon,
@@ -68,7 +69,7 @@ const CinematicServiceImage: React.FC<CinematicServiceImageProps> = ({
   if (failed) {
     return (
       <div
-        className={`w-full h-full flex items-center justify-center bg-gradient-to-br from-stone-900 via-stone-800 to-stone-950 ${className}`}
+        className={`w-full h-full flex items-center justify-center bg-gradient-to-br from-navy-deep via-navy to-navy-light ${className}`}
       >
         <div
           className={`w-14 h-14 rounded-2xl border flex items-center justify-center ${getVerticalAccentClasses(
@@ -149,10 +150,10 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
     <section id="services" className="py-20 px-6 max-w-7xl mx-auto">
       {/* Header */}
       <div className="text-center mb-10">
-        <div className="text-[0.72rem] tracking-[0.16em] uppercase text-gold-dim dark:text-gold font-bold mb-2">
+        <div className="text-[0.72rem] tracking-[0.16em] uppercase text-emerald-brand dark:text-gold font-bold mb-2">
           Complete Financial Service Catalogue ({SERVICE_CATALOG.length} Services)
         </div>
-        <h1 className="font-serif text-3xl md:text-5xl font-bold mb-4 text-stone-900 dark:text-white">
+        <h1 className="font-serif text-3xl md:text-5xl font-bold mb-4 text-navy dark:text-white">
           Six Specialized Financial Verticals
         </h1>
         <p className="text-muted-foreground max-w-2xl mx-auto text-sm md:text-base leading-relaxed">
@@ -165,7 +166,7 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
         <div
           role="tablist"
           aria-label="Financial service verticals"
-          className="flex overflow-x-auto no-scrollbar max-w-full border border-gold/25 rounded-2xl lg:rounded-full bg-surface-card p-1.5 gap-1 shadow-xs"
+          className="flex overflow-x-auto no-scrollbar max-w-full border border-navy/15 dark:border-gold/25 rounded-2xl lg:rounded-full bg-surface-card p-1.5 gap-1 shadow-xs"
         >
           <button
             type="button"
@@ -174,8 +175,8 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
             onClick={() => handleSelectView('all')}
             className={`px-4 py-2.5 rounded-xl lg:rounded-full text-[11px] font-bold uppercase tracking-wider flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               selectedView === 'all'
-                ? 'bg-gold text-stone-950 shadow-sm'
-                : 'text-muted-foreground hover:bg-gold/10 hover:text-gold-dim dark:hover:text-gold'
+                ? 'bg-emerald-brand text-white shadow-sm'
+                : 'text-muted-foreground hover:bg-emerald-brand/10 hover:text-emerald-brand dark:hover:text-gold'
             }`}
           >
             <LayoutGrid size={14} />
@@ -194,8 +195,8 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
                 onClick={() => handleSelectView(vertical.slug)}
                 className={`px-4 py-2.5 rounded-xl lg:rounded-full text-[11px] font-bold uppercase tracking-wider flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-gold text-stone-950 shadow-sm'
-                    : 'text-muted-foreground hover:bg-gold/10 hover:text-gold-dim dark:hover:text-gold'
+                    ? 'bg-emerald-brand text-white shadow-sm'
+                    : 'text-muted-foreground hover:bg-emerald-brand/10 hover:text-emerald-brand dark:hover:text-gold'
                 }`}
               >
                 <VerticalIcon slug={vertical.slug} className="w-3.5 h-3.5" />
@@ -209,16 +210,16 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
       </div>
 
       {/* Instant Service Search & Availability Filter Bar */}
-      <div className="mb-10 bg-surface-card border border-gold/20 rounded-2xl p-3.5 sm:p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+      <div className="mb-10 bg-surface-card border border-navy/15 dark:border-gold/20 rounded-2xl p-3.5 sm:p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 shadow-xs">
         <div className="relative flex-1 flex items-center">
-          <Search className="w-4 h-4 text-gold-dim dark:text-gold absolute left-3.5 pointer-events-none" />
+          <Search className="w-4 h-4 text-emerald-brand dark:text-gold absolute left-3.5 pointer-events-none" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             aria-label="Search individual financial services"
             placeholder="Search any service (e.g. Step-up SIP, Super Top-up, Home Loan, GSTR-2B, Date of Exit, UAN)..."
-            className="w-full bg-surface-elevated border border-gold/20 focus:border-gold rounded-xl pl-10 pr-9 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors"
+            className="w-full bg-surface-elevated border border-navy/15 dark:border-gold/20 focus:border-emerald-brand rounded-xl pl-10 pr-9 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors"
           />
           {searchQuery && (
             <button
@@ -240,10 +241,10 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
                 key={opt.value}
                 type="button"
                 onClick={() => setStatusFilter(opt.value)}
-                className={`px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
                   active
-                    ? 'bg-gold text-stone-950 border-gold'
-                    : 'bg-surface-elevated border-gold/20 text-muted-foreground hover:border-gold/50 hover:text-foreground'
+                    ? 'bg-navy dark:bg-emerald-brand text-white border-navy dark:border-emerald-brand'
+                    : 'bg-surface-elevated border-navy/12 dark:border-gold/20 text-muted-foreground hover:border-emerald-brand/45 hover:text-foreground'
                 }`}
               >
                 {opt.label}
@@ -259,7 +260,7 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
           {isFiltering ? (
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs sm:text-sm font-semibold text-stone-900 dark:text-white">
+                <p className="text-xs sm:text-sm font-semibold text-navy dark:text-white">
                   Showing <span className="text-gold-dim dark:text-gold font-bold">{matchingServices.length}</span>{' '}
                   matching service{matchingServices.length === 1 ? '' : 's'}
                 </p>
@@ -282,7 +283,7 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
                     return (
                       <article
                         key={item.id}
-                        className="bg-surface-card border border-gold/15 hover:border-gold/45 rounded-3xl p-6 flex flex-col justify-between gap-4 shadow-sm transition-colors"
+                        className="bg-surface-card border border-navy/12 dark:border-gold/18 hover:border-gold/45 rounded-3xl p-6 flex flex-col justify-between gap-4 shadow-sm transition-colors"
                       >
                         <div className="space-y-3">
                           <div className="flex items-start justify-between gap-2">
@@ -305,7 +306,7 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
                             <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-gold-dim dark:text-gold font-bold mb-1">
                               {parentVertical?.name}
                             </p>
-                            <h2 className="font-serif text-xl font-bold text-stone-900 dark:text-white leading-snug">
+                            <h2 className="font-serif text-xl font-bold text-navy dark:text-white leading-snug">
                               <Link
                                 to={`/services/${item.verticalSlug}/${item.slug}`}
                                 className="hover:text-gold-dim dark:hover:text-gold transition-colors"
@@ -339,7 +340,7 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
                   })}
                 </div>
               ) : (
-                <div className="bg-surface-card border border-gold/15 rounded-3xl p-10 text-center space-y-3">
+                <div className="bg-surface-card border border-navy/12 dark:border-gold/18 rounded-3xl p-10 text-center space-y-3">
                   <p className="text-sm text-muted-foreground">
                     No services matched your current search or scope filter.
                   </p>
@@ -369,7 +370,7 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.35, delay: idx * 0.05, ease: [0.22, 1, 0.36, 1] }}
                       whileHover={{ y: -4 }}
-                      className="group bg-surface-card border border-gold/15 rounded-3xl overflow-hidden flex flex-col justify-between shadow-sm hover:border-gold/45 transition-colors"
+                      className="group bg-surface-card border border-navy/12 dark:border-gold/18 rounded-3xl overflow-hidden flex flex-col justify-between shadow-sm hover:border-gold/45 transition-colors"
                     >
                       <div>
                         <button
@@ -429,11 +430,11 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
                         </div>
                       </div>
 
-                      <div className="px-6 py-4 border-t border-gold/10 flex flex-wrap items-center justify-between gap-2">
+                      <div className="px-6 py-4 border-t border-navy/10 dark:border-gold/12 flex flex-wrap items-center justify-between gap-2">
                         <button
                           type="button"
                           onClick={() => handleSelectView(vertical.slug)}
-                          className="inline-flex items-center gap-1.5 bg-gold text-stone-950 font-bold text-[11px] uppercase tracking-wider px-4 py-2.5 rounded-full hover:bg-gold-light transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 bg-navy hover:bg-navy-light dark:bg-emerald-brand dark:hover:bg-emerald-bright text-white font-bold text-[11px] uppercase tracking-wider px-4 py-2.5 rounded-full transition-colors cursor-pointer"
                         >
                           <span>Explore {verticalServices.length} Services</span>
                         </button>
@@ -452,12 +453,12 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
 
               {/* Complete A–Z / Vertical Service Directory Index for Direct Discovery */}
               <div className="bg-surface-card border border-gold/20 rounded-3xl p-7 md:p-9 space-y-6">
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 border-b border-gold/15 pb-4">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 border-b border-navy/12 dark:border-gold/18 pb-4">
                   <div>
                     <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-gold-dim dark:text-gold font-bold mb-1">
                       Complete Directory Index
                     </div>
-                    <h2 className="font-serif text-2xl md:text-3xl font-bold text-stone-900 dark:text-white">
+                    <h2 className="font-serif text-2xl md:text-3xl font-bold text-navy dark:text-white">
                       All {SERVICE_CATALOG.length} Financial Services &amp; Guides
                     </h2>
                   </div>
@@ -472,12 +473,12 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
                     return (
                       <div
                         key={vertical.slug}
-                        className="rounded-2xl border border-gold/15 bg-surface-elevated p-5 space-y-3"
+                        className="rounded-2xl border border-navy/12 dark:border-gold/18 bg-surface-elevated p-5 space-y-3"
                       >
                         <div className="flex items-center justify-between gap-2 border-b border-gold/10 pb-2.5">
                           <Link
                             to={`/services/${vertical.slug}`}
-                            className="flex items-center gap-2 font-serif text-lg font-bold text-stone-900 dark:text-white hover:text-gold-dim dark:hover:text-gold transition-colors"
+                            className="flex items-center gap-2 font-serif text-lg font-bold text-navy dark:text-white hover:text-gold-dim dark:hover:text-gold transition-colors"
                           >
                             <VerticalIcon slug={vertical.slug} className="w-4 h-4 text-gold-dim dark:text-gold" />
                             <span>{vertical.name}</span>
@@ -551,7 +552,7 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
                   <p className="text-xs font-semibold text-gold-dim dark:text-gold uppercase tracking-[0.14em]">
                     {activeVertical.tagline}
                   </p>
-                  <h2 className="font-serif text-2xl md:text-4xl font-bold text-stone-900 dark:text-white">
+                  <h2 className="font-serif text-2xl md:text-4xl font-bold text-navy dark:text-white">
                     {activeVertical.name}
                   </h2>
                   <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
@@ -576,8 +577,8 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
                     to={`/contact?service=${encodeURIComponent(activeVertical.contactServiceValue)}`}
                     className={`inline-flex items-center gap-2 font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full transition-colors ${
                       activeVertical.hasNjWealthActions
-                        ? 'border border-gold/30 text-stone-900 dark:text-white hover:border-gold'
-                        : 'bg-gold text-stone-950 hover:bg-gold-light'
+                        ? 'border border-gold/30 text-navy dark:text-white hover:border-gold'
+                        : 'bg-emerald-brand hover:bg-emerald-bright text-white'
                     }`}
                   >
                     <span>Enquire on Form</span>
@@ -595,7 +596,7 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
                 </div>
 
                 {activeVertical.relatedCalculators.length > 0 && (
-                  <div className="pt-5 border-t border-gold/15 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+                  <div className="pt-5 border-t border-navy/12 dark:border-gold/18 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
                     <span className="font-bold uppercase tracking-wider text-muted-foreground">
                       Related Calculators:
                     </span>
@@ -646,7 +647,7 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
           {/* Individual Discoverable Services Grid for Active Vertical */}
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-serif text-2xl font-bold text-stone-900 dark:text-white">
+              <h3 className="font-serif text-2xl font-bold text-navy dark:text-white">
                 {activeVertical.name} Directory ({activeVerticalServices.length} Service{activeVerticalServices.length === 1 ? '' : 's'})
               </h3>
               {isFiltering && (
@@ -668,7 +669,7 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
                 {activeVerticalServices.map((item) => (
                   <article
                     key={item.id}
-                    className="bg-surface-card border border-gold/15 rounded-3xl p-6 flex flex-col justify-between shadow-sm hover:border-gold/45 transition-colors gap-5"
+                    className="bg-surface-card border border-navy/12 dark:border-gold/18 rounded-3xl p-6 flex flex-col justify-between shadow-sm hover:border-gold/45 transition-colors gap-5"
                   >
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-2">
@@ -688,7 +689,7 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
                         </span>
                       </div>
 
-                      <h4 className="font-serif text-xl font-bold text-stone-900 dark:text-white leading-snug">
+                      <h4 className="font-serif text-xl font-bold text-navy dark:text-white leading-snug">
                         <Link
                           to={`/services/${item.verticalSlug}/${item.slug}`}
                           className="hover:text-gold-dim dark:hover:text-gold transition-colors"
@@ -713,10 +714,10 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
                       </ul>
                     </div>
 
-                    <div className="pt-3 border-t border-gold/10 flex flex-wrap items-center justify-between gap-2">
+                    <div className="pt-3 border-t border-navy/10 dark:border-gold/12 flex flex-wrap items-center justify-between gap-2">
                       <Link
                         to={`/services/${item.verticalSlug}/${item.slug}`}
-                        className="inline-flex items-center gap-1.5 bg-gold text-stone-950 font-bold text-[11px] uppercase tracking-wider px-4 py-2 rounded-full hover:bg-gold-light transition-colors"
+                        className="inline-flex items-center gap-1.5 bg-navy hover:bg-navy-light dark:bg-emerald-brand dark:hover:bg-emerald-bright text-white font-bold text-[11px] uppercase tracking-wider px-4 py-2 rounded-full transition-colors"
                       >
                         <span>View Full Guide</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -732,7 +733,7 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
                 ))}
               </div>
             ) : (
-              <div className="bg-surface-card border border-gold/15 rounded-3xl p-8 text-center text-sm text-muted-foreground">
+              <div className="bg-surface-card border border-navy/12 dark:border-gold/18 rounded-3xl p-8 text-center text-sm text-muted-foreground">
                 No {activeVertical.name} services matched &ldquo;{searchQuery}&rdquo;.
               </div>
             )}
@@ -740,11 +741,11 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
 
           {/* Readiness Checklist & Support Desk */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-7 bg-surface-card border border-gold/15 rounded-3xl p-7">
+            <div className="lg:col-span-7 bg-surface-card border border-navy/12 dark:border-gold/18 rounded-3xl p-7">
               <div className="text-[10px] font-mono uppercase tracking-widest text-gold-dim dark:text-gold font-bold mb-1.5">
                 Preparation Guide
               </div>
-              <h3 className="font-serif text-xl font-bold text-stone-900 dark:text-white mb-4">
+              <h3 className="font-serif text-xl font-bold text-navy dark:text-white mb-4">
                 {activeVertical.checklistTitle}
               </h3>
               <ul className="grid sm:grid-cols-2 gap-3">
@@ -765,12 +766,12 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
                 <div className="text-[10px] font-mono uppercase tracking-widest text-gold-dim dark:text-gold font-bold mb-1.5">
                   Questions on This Vertical?
                 </div>
-                <h3 className="font-serif text-xl font-bold text-stone-900 dark:text-white mb-2">
+                <h3 className="font-serif text-xl font-bold text-navy dark:text-white mb-2">
                   Speak With Our Support Desk
                 </h3>
                 <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                   Connect with{' '}
-                  <strong className="text-stone-900 dark:text-white">{SITE_CONFIG.founderName}</strong>{' '}
+                  <strong className="text-navy dark:text-white">{SITE_CONFIG.founderName}</strong>{' '}
                   (AMFI {SITE_CONFIG.amfiArn}) for mutual fund distribution queries or general educational clarity—never share OTPs or passwords.
                 </p>
               </div>
@@ -785,7 +786,7 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
                 <button
                   type="button"
                   onClick={() => handleSelectView('all')}
-                  className="inline-flex items-center gap-2 border border-gold/30 text-stone-900 dark:text-white font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-full hover:border-gold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 border border-gold/30 text-navy dark:text-white font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-full hover:border-gold transition-colors cursor-pointer"
                 >
                   <span>View All 6 Verticals</span>
                 </button>
@@ -805,19 +806,19 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
       )}
 
       {/* Bottom Calculators & NJ Wealth Banner */}
-      <div className="mt-10 bg-surface-card border border-gold/20 rounded-3xl p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+      <div className="mt-10 bg-surface-card border border-navy/15 dark:border-gold/20 rounded-3xl p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xs">
         <div className="space-y-1 text-center md:text-left">
-          <h3 className="font-serif text-2xl font-bold text-stone-900 dark:text-white">
-            Want to model SIP, Loan EMI, EPF Corpus, or Income Tax?
+          <h3 className="font-serif text-2xl font-bold text-navy dark:text-white">
+            Want to model SIP, PPF, GST, Loan EMI, EPF, or Income Tax?
           </h3>
           <p className="text-xs sm:text-sm text-muted-foreground">
-            Use our 10 illustrative financial calculators or open a Regular Plan mutual fund account externally via NJ Wealth ({SITE_CONFIG.amfiArn}; not a SEBI RIA).
+            Use our {CALCULATOR_REGISTRY.length} illustrative financial calculators or open a Regular Plan mutual fund account externally via NJ Wealth ({SITE_CONFIG.amfiArn}; not a SEBI RIA).
           </p>
         </div>
         <div className="flex flex-wrap justify-center gap-3 shrink-0">
           <Link
             to="/calculators"
-            className="inline-flex items-center gap-2 border border-gold/40 text-gold-dim dark:text-gold font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full hover:bg-gold/10 transition-colors"
+            className="inline-flex items-center gap-2 border border-navy/25 dark:border-gold/40 text-navy dark:text-gold font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full hover:border-emerald-brand hover:text-emerald-brand dark:hover:bg-gold/10 transition-colors whitespace-nowrap"
           >
             <span>Open Calculators</span>
           </Link>
@@ -826,7 +827,7 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
             target="_blank"
             rel="noopener noreferrer"
             title={`Opens external NJ Wealth partner portal (Partner Code ${SITE_CONFIG.njPartnerCode} • Regular Plans)`}
-            className="inline-flex items-center gap-2 bg-gold text-stone-950 font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full hover:bg-gold-light transition-colors"
+            className="inline-flex items-center gap-2 bg-emerald-brand hover:bg-emerald-bright text-white font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full transition-colors whitespace-nowrap"
           >
             <span>Start Investing (NJ Portal)</span>
           </a>

@@ -47,6 +47,7 @@ import {
   RDCalculator,
   StepUpSIPCalculator,
 } from './calculators/AdvancedCalculators';
+import { GoalMilestoneRoadmap } from './calculators/GoalMilestoneRoadmap';
 import {
   DonutSummary,
   GrowthChart,
@@ -143,13 +144,13 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
     <section id="calculators" className="py-16 px-4 sm:px-6 max-w-5xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
         <div>
-          <span className="inline-block text-xs font-semibold uppercase tracking-wider text-[#008A68] dark:text-[#00D09C] mb-1.5">
+          <span className="inline-block text-xs font-bold uppercase tracking-wider text-emerald-brand dark:text-emerald-glow mb-1.5">
             {CALCULATOR_REGISTRY.length} Interactive Financial Tools &middot; {CALCULATOR_CATEGORIES.length} Categories
           </span>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 dark:text-white mb-2">
+          <h1 className="font-serif text-2xl sm:text-4xl font-bold tracking-tight text-navy dark:text-white mb-2">
             Financial Calculator Hub
           </h1>
-          <p className="text-sm text-stone-600 dark:text-stone-400 max-w-2xl">
+          <p className="text-sm text-muted-foreground max-w-2xl">
             Interactive calculators for Mutual Funds (SIP, Step-up SIP, Lumpsum, ELSS, SWP, STP, CAGR), Banking (FD, RD, PPF), Insurance (HLV), Loans (EMI), Taxation (Income Tax &amp; GST), Planning (Retirement, Goal, Inflation, Emergency Fund), and EPF.
           </p>
         </div>
@@ -157,7 +158,7 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
         <button
           type="button"
           onClick={() => setShowBulkModal(true)}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/35 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-navy hover:bg-navy-light dark:bg-emerald-brand dark:hover:bg-emerald-bright text-xs font-semibold text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-sm"
         >
           <Download size={14} />
           <span>Bulk PDF Report ({CALCULATOR_REGISTRY.length})</span>
@@ -170,7 +171,7 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
           <div className="relative flex-1">
             <Search
               size={15}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-brand dark:text-gold pointer-events-none"
             />
             <input
               type="text"
@@ -178,21 +179,21 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label="Search calculators"
               placeholder="Search calculators (FD, RD, PPF, GST, CAGR, HLV, Inflation, Emergency Fund, Step-up SIP, Tax...)"
-              className="w-full pl-9 pr-9 py-2.5 rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-[#14161A] text-sm text-stone-900 dark:text-white placeholder:text-stone-400 focus:outline-none focus:border-[#00B386]"
+              className="w-full pl-9 pr-9 py-2.5 rounded-xl border border-navy/15 dark:border-gold/20 bg-surface-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-emerald-brand focus:ring-2 focus:ring-emerald-brand/15 transition-all"
             />
             {searchQuery && (
               <button
                 type="button"
                 aria-label="Clear calculator search"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-navy dark:hover:text-white cursor-pointer"
               >
                 <X size={14} />
               </button>
             )}
           </div>
 
-          <div className="text-xs font-medium text-stone-500 dark:text-stone-400 shrink-0 px-1">
+          <div className="text-xs font-medium text-muted-foreground shrink-0 px-1 tabular-nums">
             Showing {filteredCalculators.length} of {CALCULATOR_REGISTRY.length} calculators
           </div>
         </div>
@@ -207,8 +208,8 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
             onClick={() => setSelectedCategory('All')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
               selectedCategory === 'All'
-                ? 'border-[#00B386] bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#008A68] dark:text-[#00D09C]'
-                : 'border-stone-200 dark:border-zinc-800 bg-white dark:bg-[#14161A] text-stone-600 dark:text-stone-300 hover:border-stone-300'
+                ? 'border-emerald-brand bg-emerald-brand/12 text-emerald-brand dark:text-emerald-glow'
+                : 'border-navy/12 dark:border-gold/18 bg-surface-card text-muted-foreground hover:border-emerald-brand/45 hover:text-navy dark:hover:text-white'
             }`}
           >
             All ({CALCULATOR_REGISTRY.length})
@@ -229,8 +230,8 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
                 }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                   isSelected
-                    ? 'border-[#00B386] bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#008A68] dark:text-[#00D09C] font-semibold'
-                    : 'border-stone-200 dark:border-zinc-800 bg-white dark:bg-[#14161A] text-stone-600 dark:text-stone-300 hover:border-stone-300'
+                    ? 'border-emerald-brand bg-emerald-brand/12 text-emerald-brand dark:text-emerald-glow font-semibold'
+                    : 'border-navy/12 dark:border-gold/18 bg-surface-card text-muted-foreground hover:border-emerald-brand/45 hover:text-navy dark:hover:text-white'
                 }`}
               >
                 {cat} ({count})
@@ -241,7 +242,7 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
       </div>
 
       {/* Calculator Selector Tabs */}
-      <div className="border-b border-stone-200 dark:border-zinc-800 mb-6">
+      <div className="border-b border-navy/12 dark:border-gold/15 mb-6">
         {filteredCalculators.length > 0 ? (
           <div
             role="tablist"
@@ -259,8 +260,8 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
                   onClick={() => selectTab(calc.id)}
                   className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer border ${
                     isActive
-                      ? 'border-[#00B386] bg-[#00B386] text-white shadow-xs'
-                      : 'border-stone-200 dark:border-zinc-800 bg-stone-50/70 dark:bg-[#14161A] text-stone-700 dark:text-stone-300 hover:border-[#00B386]/60 hover:text-[#008A68] dark:hover:text-[#00D09C]'
+                      ? 'border-emerald-brand bg-emerald-brand text-white shadow-xs'
+                      : 'border-navy/12 dark:border-gold/18 bg-surface-card text-navy/85 dark:text-slate-300 hover:border-emerald-brand/60 hover:text-emerald-brand dark:hover:text-emerald-glow'
                   }`}
                 >
                   {calc.shortLabel}
@@ -269,7 +270,7 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
             })}
           </div>
         ) : (
-          <div className="py-4 flex items-center justify-between gap-3 text-xs text-stone-500 dark:text-stone-400">
+          <div className="py-4 flex items-center justify-between gap-3 text-xs text-muted-foreground">
             <span>No calculators matched &ldquo;{searchQuery}&rdquo; in {selectedCategory}.</span>
             <button
               type="button"
@@ -277,7 +278,7 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
                 setSearchQuery('');
                 setSelectedCategory('All');
               }}
-              className="text-[#008A68] dark:text-[#00D09C] font-semibold underline cursor-pointer"
+              className="text-emerald-brand dark:text-emerald-glow font-semibold underline cursor-pointer"
             >
               Reset filters
             </button>
@@ -289,10 +290,10 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
       <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-lg sm:text-xl font-bold text-stone-900 dark:text-white">
+            <h2 className="text-lg sm:text-xl font-bold text-navy dark:text-white">
               {activeEntry.name}
             </h2>
-            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-stone-100 dark:bg-zinc-800 text-stone-600 dark:text-stone-300">
+            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-navy/8 dark:bg-gold/15 text-navy dark:text-gold-light">
               {activeEntry.category}
             </span>
           </div>
@@ -421,8 +422,8 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
       {(relatedCalculators.length > 0 || relatedServices.length > 0) && (
         <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-5">
           {relatedCalculators.length > 0 && (
-            <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-[#14161A] p-5">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-3">
+            <div className="rounded-2xl border border-navy/12 dark:border-gold/18 bg-surface-card p-5 shadow-xs">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">
                 Related Calculators
               </h3>
               <div className="space-y-2">
@@ -431,17 +432,17 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
                     key={rel.id}
                     type="button"
                     onClick={() => selectTab(rel.id)}
-                    className="w-full flex items-center justify-between gap-3 rounded-xl border border-stone-200 dark:border-zinc-800 px-3.5 py-2.5 text-left hover:border-[#00B386] transition-colors cursor-pointer group"
+                    className="w-full flex items-center justify-between gap-3 rounded-xl border border-navy/10 dark:border-gold/15 px-3.5 py-2.5 text-left hover:border-emerald-brand transition-colors cursor-pointer group"
                   >
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-stone-900 dark:text-white group-hover:text-[#008A68] dark:group-hover:text-[#00D09C]">
+                      <div className="text-xs font-semibold text-navy dark:text-white group-hover:text-emerald-brand dark:group-hover:text-emerald-glow">
                         {rel.name}
                       </div>
-                      <div className="text-[11px] text-stone-500 dark:text-stone-400 truncate">
+                      <div className="text-[11px] text-muted-foreground truncate">
                         {rel.category}
                       </div>
                     </div>
-                    <ArrowRight size={14} className="text-stone-400 group-hover:text-[#00B386] shrink-0" />
+                    <ArrowRight size={14} className="text-muted-foreground group-hover:text-emerald-brand shrink-0" />
                   </button>
                 ))}
               </div>
@@ -449,8 +450,8 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
           )}
 
           {relatedServices.length > 0 && (
-            <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-[#14161A] p-5">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-3">
+            <div className="rounded-2xl border border-navy/12 dark:border-gold/18 bg-surface-card p-5 shadow-xs">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">
                 Related FinAura Services
               </h3>
               <div className="space-y-2">
@@ -458,28 +459,28 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
                   <Link
                     key={svc.id}
                     to={`/services/${svc.verticalSlug}/${svc.slug}`}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-stone-200 dark:border-zinc-800 px-3.5 py-2.5 hover:border-[#00B386] transition-colors group"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-navy/10 dark:border-gold/15 px-3.5 py-2.5 hover:border-emerald-brand transition-colors group"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-semibold text-stone-900 dark:text-white group-hover:text-[#008A68] dark:group-hover:text-[#00D09C] truncate">
+                        <span className="text-xs font-semibold text-navy dark:text-white group-hover:text-emerald-brand dark:group-hover:text-emerald-glow truncate">
                           {svc.name}
                         </span>
                         <span
                           className={`text-[10px] px-1.5 py-0.5 rounded font-medium shrink-0 ${
                             svc.authorization.verified
-                              ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
-                              : 'bg-stone-100 dark:bg-zinc-800 text-stone-600 dark:text-stone-400'
+                              ? 'bg-emerald-brand/12 text-emerald-brand dark:text-emerald-glow'
+                              : 'bg-navy/8 dark:bg-white/10 text-muted-foreground'
                           }`}
                         >
                           {svc.authorization.verified ? 'Verified MFD' : 'Literacy Guide'}
                         </span>
                       </div>
-                      <div className="text-[11px] text-stone-500 dark:text-stone-400 truncate mt-0.5">
+                      <div className="text-[11px] text-muted-foreground truncate mt-0.5">
                         {svc.shortDescription}
                       </div>
                     </div>
-                    <ArrowRight size={14} className="text-stone-400 group-hover:text-[#00B386] shrink-0" />
+                    <ArrowRight size={14} className="text-muted-foreground group-hover:text-emerald-brand shrink-0" />
                   </Link>
                 ))}
               </div>
@@ -488,8 +489,8 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
         </div>
       )}
 
-      <div className="mt-6 flex items-start gap-2.5 text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
-        <Info className="w-4 h-4 text-[#00B386] shrink-0 mt-0.5" />
+      <div className="mt-6 flex items-start gap-2.5 text-xs text-muted-foreground leading-relaxed">
+        <Info className="w-4 h-4 text-emerald-brand shrink-0 mt-0.5" />
         <p>
           <strong className="text-stone-700 dark:text-stone-300 font-medium">
             {activeEntry.name} — Regulatory &amp; Calculation Note:
@@ -625,9 +626,9 @@ const SIPCalculator = ({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  disabled={pdfDownloading}
+                  disabled={pdfDownloading || amount <= 0 || years <= 0}
                   onClick={handleDirectPdfDownload}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {pdfSaved ? <Check size={13} /> : <Download size={13} />}
                   <span>
@@ -636,8 +637,9 @@ const SIPCalculator = ({
                 </button>
                 <button
                   type="button"
+                  disabled={amount <= 0 || years <= 0}
                   onClick={() => setShowExportModal(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <FileText size={13} />
                   <span>Summary Sheet</span>
@@ -881,9 +883,9 @@ const LumpsumCalculator = ({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  disabled={pdfDownloading}
+                  disabled={pdfDownloading || principal <= 0 || years <= 0}
                   onClick={handleDirectPdfDownload}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {pdfSaved ? <Check size={13} /> : <Download size={13} />}
                   <span>
@@ -892,8 +894,9 @@ const LumpsumCalculator = ({
                 </button>
                 <button
                   type="button"
+                  disabled={principal <= 0 || years <= 0}
                   onClick={() => setShowExportModal(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <FileText size={13} />
                   <span>Summary Sheet</span>
@@ -1088,9 +1091,9 @@ const ELSSCalculator = ({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  disabled={pdfDownloading}
+                  disabled={pdfDownloading || activeAmount <= 0 || years <= 0}
                   onClick={handleDirectPdfDownload}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {pdfSaved ? <Check size={13} /> : <Download size={13} />}
                   <span>
@@ -1099,8 +1102,9 @@ const ELSSCalculator = ({
                 </button>
                 <button
                   type="button"
+                  disabled={activeAmount <= 0 || years <= 0}
                   onClick={() => setShowExportModal(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <FileText size={13} />
                   <span>Summary Sheet</span>
@@ -1343,9 +1347,9 @@ const SWPCalculator = ({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  disabled={pdfDownloading}
+                  disabled={pdfDownloading || corpus <= 0 || withdrawal <= 0}
                   onClick={handleDirectPdfDownload}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {pdfSaved ? <Check size={13} /> : <Download size={13} />}
                   <span>
@@ -1354,8 +1358,9 @@ const SWPCalculator = ({
                 </button>
                 <button
                   type="button"
+                  disabled={corpus <= 0 || withdrawal <= 0}
                   onClick={() => setShowExportModal(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <FileText size={13} />
                   <span>Summary Sheet</span>
@@ -1632,9 +1637,9 @@ const RetirementCalculator = ({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  disabled={pdfDownloading}
+                  disabled={pdfDownloading || expenses <= 0 || safeRetireAge <= currentAge || payoutYears <= 0}
                   onClick={handleDirectPdfDownload}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {pdfSaved ? <Check size={13} /> : <Download size={13} />}
                   <span>
@@ -2011,6 +2016,25 @@ const GoalCalculator = ({
             : 'Illustrative SIP trajectory toward your inflation-adjusted milestone assuming ₹0 existing dedicated goal savings and constant return.'
         }
       />
+
+      <GoalMilestoneRoadmap
+        activeGoal={{
+          target,
+          years,
+          returns,
+          inflationRate,
+          existingSavings,
+        }}
+        onLoadIntoCalculator={(milestone) => {
+          onChange({
+            target: milestone.costToday,
+            years: milestone.targetYears,
+            returns: milestone.expectedReturn,
+            inflationRate: milestone.inflationRate,
+            existingSavings: milestone.existingSavings,
+          });
+        }}
+      />
     </div>
   );
 };
@@ -2288,9 +2312,9 @@ const TaxCalculator = ({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  disabled={pdfDownloading}
+                  disabled={pdfDownloading || grossIncome <= 0}
                   onClick={handleDirectPdfDownload}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {pdfSaved ? <Check size={13} /> : <Download size={13} />}
                   <span>

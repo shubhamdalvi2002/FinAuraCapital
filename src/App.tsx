@@ -223,7 +223,7 @@ export default function App() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -15 }}
               transition={{ duration: 0.25 }}
-              className={currentPage === 'home' ? undefined : 'pt-16 pb-8'}
+              className={currentPage === 'home' ? undefined : 'pt-24 pb-8'}
             >
               <Routes location={location}>
                 <Route

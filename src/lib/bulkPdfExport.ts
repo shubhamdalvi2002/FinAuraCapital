@@ -151,6 +151,7 @@ export interface CalculatorPlansState {
     timing: PPFContributionTiming;
     extendWithContribution: boolean;
     openingFinancialYear: number;
+    openingMonth?: number;
   };
   gst: {
     amount: number;
@@ -297,6 +298,7 @@ export const DEFAULT_CALCULATOR_PLANS_STATE: CalculatorPlansState = {
     timing: 'before-5th',
     extendWithContribution: true,
     openingFinancialYear: PPF_DEFAULT_OPENING_FY,
+    openingMonth: 4,
   },
   gst: {
     amount: 100000,
@@ -958,7 +960,8 @@ export function buildBulkSummarySections(
         p.years,
         p.timing,
         p.extendWithContribution,
-        p.openingFinancialYear ?? PPF_DEFAULT_OPENING_FY
+        p.openingFinancialYear ?? PPF_DEFAULT_OPENING_FY,
+        p.openingMonth ?? 4
       );
       if (res.isValid) {
         totalProjectedWealthCorpus += res.maturityCorpus;
@@ -971,11 +974,14 @@ export function buildBulkSummarySections(
         primaryInputSummary: res.isValid
           ? `${toPdfCurrency(res.qualifyingAnnualDeposit)}/yr`
           : 'Invalid Input',
-        horizonSummary: `${res.openingFYLabel} -> ${res.statutoryMaturityDateLabel}`,
+        horizonSummary: `${res.openingMonthLabel} ${res.openingFYLabel} -> ${res.statutoryMaturityDateLabel}`,
         headlineLabel: res.isValid ? 'Maturity Corpus' : 'Validation Error',
         headlineValue: res.isValid ? toPdfCurrency(res.maturityCorpus) : 'Check Limits',
         assumptions: [
-          { label: 'Opening FY / Period', value: `${res.openingFYLabel} (${res.projectedPeriodsCount} FYs)` },
+          {
+            label: 'Opening Period',
+            value: `${res.openingMonthLabel} ${res.openingFYLabel} (${res.projectedPeriodsCount} FYs)`,
+          },
           {
             label: 'Qualifying / Timing',
             value: `${toPdfCurrency(res.qualifyingAnnualDeposit)}/yr · ${p.timing === 'before-5th' ? 'On/Before 5th' : 'After 5th'}`,

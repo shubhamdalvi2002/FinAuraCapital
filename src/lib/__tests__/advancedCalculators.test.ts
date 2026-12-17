@@ -221,6 +221,29 @@ describe('calculatePPF (Public Provident Fund)', () => {
     expect(withContrib.projectedWithdrawalDateLabel).toBe('01 Apr 2047');
     expect(withContrib.maturityCorpus).toBeGreaterThan(withoutContrib.maturityCorpus);
   });
+
+  it('prorates Opening FY interest accurately by openingMonth under Scheme 2019 without shifting statutory maturity', () => {
+    const aprilOpen = calculatePPF(150000, 'annual', 7.1, 15, 'before-5th', true, 2026, 4);
+    const octOpen = calculatePPF(150000, 'annual', 7.1, 15, 'before-5th', true, 2026, 10);
+    const marAfter5 = calculatePPF(150000, 'annual', 7.1, 15, 'after-5th', true, 2026, 3);
+
+    expect(octOpen.isValid).toBe(true);
+    expect(octOpen.openingFYQualifyingMonths).toBe(6);
+    expect(octOpen.openingMonthLabel).toBe('Oct');
+    expect(octOpen.statutoryMaturityDateLabel).toBe(aprilOpen.statutoryMaturityDateLabel);
+    expect(octOpen.schedule[0].interestEarned).toBe(Math.round(150000 * (0.071 / 12) * 6));
+    expect(aprilOpen.maturityCorpus).toBeGreaterThan(octOpen.maturityCorpus);
+
+    // Depositing after 5th of March earns 0 interest in Opening FY, while deposit contributes to Year 1
+    expect(marAfter5.openingFYQualifyingMonths).toBe(1);
+    expect(marAfter5.schedule[0].interestEarned).toBe(0);
+    expect(marAfter5.schedule[0].closingBalance).toBe(150000);
+
+    // Monthly contributions opened mid-year only contribute remaining months in Opening FY
+    const monthlyOct = calculatePPF(12500, 'monthly', 7.1, 15, 'before-5th', true, 2026, 10);
+    expect(monthlyOct.schedule[0].annualContribution).toBe(12500 * 6);
+    expect(monthlyOct.schedule[1].annualContribution).toBe(150000);
+  });
 });
 
 describe('calculateGST & exact 2-decimal INR formatting', () => {
@@ -275,6 +298,12 @@ describe('calculateGST & exact 2-decimal INR formatting', () => {
     const zeroAmt = calculateGST(0, 18, 'exclusive', 'intra-state');
     expect(zeroAmt.isValid).toBe(false);
     expect(zeroAmt.validationMessage).toBeTruthy();
+
+    // Sub-paise amounts that round to ₹0.00 must be rejected cleanly
+    const subPaisaAmt = calculateGST(0.004, 18, 'exclusive', 'intra-state');
+    expect(subPaisaAmt.isValid).toBe(false);
+    expect(subPaisaAmt.inputAmount).toBe(0);
+    expect(subPaisaAmt.validationMessage).toBeTruthy();
   });
 });
 
@@ -309,6 +338,12 @@ describe('calculateCAGR', () => {
 
     const invalidDur = calculateCAGR(100000, 200000, 0, 'years');
     expect(invalidDur.isValid).toBe(false);
+
+    // Extreme growth / tiny duration overflow is rejected cleanly instead of returning Infinity
+    const overflowCagr = calculateCAGR(1, 1e9, 0.02, 'years');
+    expect(overflowCagr.isValid).toBe(false);
+    expect(Number.isFinite(overflowCagr.cagrPct)).toBe(true);
+    expect(overflowCagr.validationMessage).toBeTruthy();
   });
 });
 

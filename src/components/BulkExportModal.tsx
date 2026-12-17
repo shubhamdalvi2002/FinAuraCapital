@@ -32,8 +32,6 @@ export const BulkExportModal: React.FC<BulkExportModalProps> = ({
   const [downloading, setDownloading] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
 
-  // Sync default selection whenever the modal opens:
-  // if user visited multiple calculators in this session, default to visitedTabs; otherwise include all calculators
   useEffect(() => {
     if (!isOpen) return;
     if (visitedTabs.length > 1) {
@@ -99,23 +97,23 @@ export const BulkExportModal: React.FC<BulkExportModalProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs overflow-y-auto p-4 sm:p-6 flex items-start justify-center"
+      className="fixed inset-0 z-50 bg-navy-deep/75 backdrop-blur-xs overflow-y-auto p-4 sm:p-6 flex items-start justify-center"
     >
-      <div className="w-full max-w-4xl my-auto bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl shadow-2xl overflow-hidden">
+      <div className="w-full max-w-4xl my-auto bg-white dark:bg-[#111622] border border-navy/15 dark:border-gold/20 rounded-2xl shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 px-5 sm:px-6 py-4 border-b border-stone-200 dark:border-zinc-800">
+        <div className="flex flex-wrap items-center justify-between gap-4 px-5 sm:px-6 py-4 border-b border-navy/10 dark:border-gold/15">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 text-[#009E75] dark:text-[#00D09C] flex items-center justify-center shrink-0 mt-0.5">
+            <div className="w-9 h-9 rounded-lg bg-emerald-brand/10 dark:bg-emerald-brand/15 text-emerald-brand dark:text-emerald-glow flex items-center justify-center shrink-0 mt-0.5">
               <FileSpreadsheet size={18} />
             </div>
             <div>
               <h2
                 id="bulk-export-title"
-                className="text-base font-bold text-stone-900 dark:text-white"
+                className="text-base font-bold text-navy dark:text-white"
               >
                 Comprehensive Financial Calculation Report PDF
               </h2>
-              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Combine your active calculator inputs and live projections into one multi-page PDF report.
               </p>
             </div>
@@ -125,23 +123,23 @@ export const BulkExportModal: React.FC<BulkExportModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close bulk report builder"
-            className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-stone-500 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-zinc-800 hover:text-stone-900 dark:hover:text-white transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-muted-foreground hover:bg-navy/6 dark:hover:bg-white/10 hover:text-navy dark:hover:text-white transition-colors cursor-pointer"
           >
             <X size={17} />
           </button>
         </div>
 
         {/* Scope Selector & Live Aggregated Snapshot */}
-        <div className="px-5 sm:px-6 py-4 bg-stone-50/70 dark:bg-[#111317] border-b border-stone-200 dark:border-zinc-800 space-y-4">
+        <div className="px-5 sm:px-6 py-4 bg-bg-dark-2/80 border-b border-navy/10 dark:border-gold/15 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex bg-stone-200/70 dark:bg-zinc-800 p-1 rounded-lg">
+            <div className="inline-flex bg-navy/8 dark:bg-white/8 p-1 rounded-lg">
               <button
                 type="button"
                 onClick={() => setSelectedTabs(tabOrder)}
                 className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   orderedSelected.length === tabOrder.length
-                    ? 'bg-white dark:bg-[#14161A] text-[#009E75] dark:text-[#00D09C] shadow-xs'
-                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                    ? 'bg-white dark:bg-[#171E2E] text-emerald-brand dark:text-emerald-glow shadow-xs'
+                    : 'text-muted-foreground hover:text-navy dark:hover:text-white'
                 }`}
               >
                 All Calculators ({tabOrder.length})
@@ -155,56 +153,56 @@ export const BulkExportModal: React.FC<BulkExportModalProps> = ({
                   orderedSelected.length === visitedTabs.length &&
                   orderedSelected.every((id) => visitedTabs.includes(id)) &&
                   orderedSelected.length < tabOrder.length
-                    ? 'bg-white dark:bg-[#14161A] text-[#009E75] dark:text-[#00D09C] shadow-xs'
-                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                    ? 'bg-white dark:bg-[#171E2E] text-emerald-brand dark:text-emerald-glow shadow-xs'
+                    : 'text-muted-foreground hover:text-navy dark:hover:text-white'
                 }`}
               >
                 Visited Only ({visitedTabs.length})
               </button>
             </div>
 
-            <span className="text-xs font-medium text-stone-600 dark:text-stone-400 tabular-nums">
+            <span className="text-xs font-medium text-muted-foreground tabular-nums">
               {orderedSelected.length} of {tabOrder.length} calculators selected
             </span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="rounded-xl border border-emerald-200/80 dark:border-[#00B386]/30 bg-[#EBF9F5] dark:bg-[#00B386]/10 px-3.5 py-2.5">
-              <div className="text-[11px] font-medium text-[#007A5C] dark:text-[#00D09C]">
+            <div className="rounded-xl border border-emerald-brand/30 bg-emerald-brand/10 px-3.5 py-2.5">
+              <div className="text-[11px] font-medium text-emerald-brand dark:text-emerald-glow">
                 Combined Wealth Corpus
               </div>
-              <div className="text-sm sm:text-base font-bold tabular-nums text-[#007A5C] dark:text-[#00D09C] mt-0.5">
+              <div className="text-sm sm:text-base font-bold tabular-nums text-emerald-brand dark:text-emerald-glow mt-0.5">
                 {formatCurrency(activeSummary.totalProjectedWealthCorpus)}
               </div>
             </div>
 
-            <div className="rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-[#14161A] px-3.5 py-2.5">
-              <div className="text-[11px] text-stone-500 dark:text-stone-400">
+            <div className="rounded-xl border border-navy/12 dark:border-gold/15 bg-white dark:bg-[#171E2E] px-3.5 py-2.5">
+              <div className="text-[11px] text-muted-foreground">
                 Total Wealth Invested
               </div>
-              <div className="text-sm sm:text-base font-bold tabular-nums text-stone-900 dark:text-white mt-0.5">
+              <div className="text-sm sm:text-base font-bold tabular-nums text-navy dark:text-white mt-0.5">
                 {formatCurrency(activeSummary.totalWealthInvested)}
               </div>
             </div>
 
-            <div className="rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-[#14161A] px-3.5 py-2.5">
-              <div className="text-[11px] text-stone-500 dark:text-stone-400">
+            <div className="rounded-xl border border-navy/12 dark:border-gold/15 bg-white dark:bg-[#171E2E] px-3.5 py-2.5">
+              <div className="text-[11px] text-muted-foreground">
                 Est. Compounding Gain
               </div>
-              <div className="text-sm sm:text-base font-bold tabular-nums text-stone-900 dark:text-white mt-0.5">
+              <div className="text-sm sm:text-base font-bold tabular-nums text-navy dark:text-white mt-0.5">
                 {formatCurrency(activeSummary.totalWealthGains)}
               </div>
             </div>
 
-            <div className="rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-[#14161A] px-3.5 py-2.5">
-              <div className="text-[11px] text-stone-500 dark:text-stone-400">
+            <div className="rounded-xl border border-navy/12 dark:border-gold/15 bg-white dark:bg-[#171E2E] px-3.5 py-2.5">
+              <div className="text-[11px] text-muted-foreground">
                 {activeSummary.retirementCorpusTarget !== null
                   ? 'Retirement Target'
                   : activeSummary.monthlyEmiOutflow !== null
                     ? 'Monthly Loan EMI'
                     : 'Selected Modules'}
               </div>
-              <div className="text-sm sm:text-base font-bold tabular-nums text-stone-900 dark:text-white mt-0.5">
+              <div className="text-sm sm:text-base font-bold tabular-nums text-navy dark:text-white mt-0.5">
                 {activeSummary.retirementCorpusTarget !== null
                   ? formatCurrency(activeSummary.retirementCorpusTarget)
                   : activeSummary.monthlyEmiOutflow !== null
@@ -225,37 +223,37 @@ export const BulkExportModal: React.FC<BulkExportModalProps> = ({
                 key={sec.id}
                 className={`flex items-start gap-3 rounded-xl border p-3.5 transition-colors cursor-pointer ${
                   isSelected
-                    ? 'border-[#00B386]/60 bg-[#EBF9F5]/45 dark:bg-[#00B386]/10'
-                    : 'border-stone-200 dark:border-zinc-800 bg-white dark:bg-[#14161A] opacity-75 hover:opacity-100'
+                    ? 'border-emerald-brand/55 bg-emerald-brand/8 dark:bg-emerald-brand/12'
+                    : 'border-navy/12 dark:border-gold/15 bg-white dark:bg-[#171E2E] opacity-75 hover:opacity-100'
                 }`}
               >
                 <input
                   type="checkbox"
                   checked={isSelected}
                   onChange={() => toggleTab(sec.id)}
-                  className="mt-1 h-4 w-4 rounded border-stone-300 dark:border-zinc-600 accent-[#00B386] cursor-pointer shrink-0"
+                  className="mt-1 h-4 w-4 rounded border-navy/25 dark:border-gold/30 accent-emerald-bright cursor-pointer shrink-0"
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-stone-900 dark:text-white truncate">
+                    <span className="text-sm font-semibold text-navy dark:text-white truncate">
                       {sec.title}
                     </span>
                     <span
                       className={`text-[11px] font-medium shrink-0 ${
                         isVisited
-                          ? 'text-[#009E75] dark:text-[#00D09C]'
-                          : 'text-stone-400 dark:text-stone-500'
+                          ? 'text-emerald-brand dark:text-emerald-glow'
+                          : 'text-muted-foreground'
                       }`}
                     >
                       {isVisited ? 'Active in session' : 'Default inputs'}
                     </span>
                   </div>
-                  <div className="text-xs text-stone-500 dark:text-stone-400 mt-1 truncate">
+                  <div className="text-xs text-muted-foreground mt-1 truncate">
                     {toUiRupee(sec.primaryInputSummary)} · {toUiRupee(sec.horizonSummary)}
                   </div>
-                  <div className="mt-1.5 text-xs font-semibold tabular-nums text-stone-800 dark:text-stone-200">
+                  <div className="mt-1.5 text-xs font-semibold tabular-nums text-navy dark:text-slate-200">
                     {sec.headlineLabel}:{' '}
-                    <span className="text-[#009E75] dark:text-[#00D09C]">
+                    <span className="text-emerald-brand dark:text-emerald-glow">
                       {toUiRupee(sec.headlineValue)}
                     </span>
                   </div>
@@ -266,15 +264,15 @@ export const BulkExportModal: React.FC<BulkExportModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 sm:px-6 py-4 border-t border-stone-200 dark:border-zinc-800 bg-stone-50/70 dark:bg-[#111317]">
-          <p className="text-xs text-stone-500 dark:text-stone-400">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 sm:px-6 py-4 border-t border-navy/10 dark:border-gold/15 bg-bg-dark-2/80">
+          <p className="text-xs text-muted-foreground">
             Includes Executive Snapshot, Matrix Overview, Per-Calculator Breakdowns &amp; Disclosures.
           </p>
           <div className="flex items-center gap-2.5 ml-auto">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-4 py-2 rounded-lg border border-navy/15 dark:border-gold/25 text-xs font-semibold text-navy dark:text-slate-300 hover:border-navy/35 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Cancel
             </button>
@@ -282,7 +280,7 @@ export const BulkExportModal: React.FC<BulkExportModalProps> = ({
               type="button"
               disabled={downloading || orderedSelected.length === 0}
               onClick={handleDownload}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#00B386] hover:bg-[#009E75] disabled:opacity-50 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-brand hover:bg-emerald-bright disabled:opacity-50 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {downloaded ? <Check size={14} /> : <Download size={14} />}
               <span>

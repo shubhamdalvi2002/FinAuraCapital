@@ -68,7 +68,7 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
           {vertical.name}
         </Link>
         <ChevronRight className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
-        <span className="text-stone-900 dark:text-white font-semibold" aria-current="page">
+        <span className="text-navy dark:text-white font-semibold" aria-current="page">
           {service.name}
         </span>
       </nav>
@@ -104,7 +104,7 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
                 </span>
               </div>
 
-              <h1 className="font-serif text-3xl md:text-4xl lg:text-5xl font-bold text-stone-900 dark:text-white leading-tight">
+              <h1 className="font-serif text-3xl md:text-4xl lg:text-5xl font-bold text-navy dark:text-white leading-tight">
                 {service.name}
               </h1>
               <p className="text-sm md:text-base text-muted-foreground max-w-3xl leading-relaxed">
@@ -182,7 +182,7 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
             to={`/contact?service=${encodeURIComponent(service.enquiryValue)}`}
             className={`inline-flex items-center gap-2 font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full transition-colors ${
               service.supportsNjPortal
-                ? 'border border-gold/35 text-stone-900 dark:text-white hover:border-gold'
+                ? 'border border-gold/35 text-navy dark:text-white hover:border-gold'
                 : 'bg-gold text-stone-950 hover:bg-gold-light'
             }`}
           >
@@ -212,17 +212,17 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
 
       {/* 3. Service Overview & 4. Key Features */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 bg-surface-card border border-gold/15 rounded-3xl p-7 space-y-4">
+        <div className="lg:col-span-7 bg-surface-card border border-navy/12 dark:border-gold/18 rounded-3xl p-7 space-y-4">
           <div className="text-[11px] font-mono uppercase tracking-[0.15em] text-gold-dim dark:text-gold font-bold">
             Service Overview
           </div>
-          <h2 className="font-serif text-2xl font-bold text-stone-900 dark:text-white">
+          <h2 className="font-serif text-2xl font-bold text-navy dark:text-white">
             Understanding {service.name}
           </h2>
           <p className="text-sm text-muted-foreground leading-relaxed">{service.overview}</p>
         </div>
 
-        <div className="lg:col-span-5 bg-surface-card border border-gold/15 rounded-3xl p-7 space-y-4">
+        <div className="lg:col-span-5 bg-surface-card border border-navy/12 dark:border-gold/18 rounded-3xl p-7 space-y-4">
           <div className="text-[11px] font-mono uppercase tracking-[0.15em] text-gold-dim dark:text-gold font-bold">
             Key Features &amp; Mechanics
           </div>
@@ -239,7 +239,7 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
 
       {/* 5. Who May Benefit & 6. Eligibility Considerations */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-surface-card border border-gold/15 rounded-3xl p-7 space-y-4">
+        <div className="bg-surface-card border border-navy/12 dark:border-gold/18 rounded-3xl p-7 space-y-4">
           <div className="flex items-center gap-2 text-gold-dim dark:text-gold">
             <Users className="w-4 h-4" />
             <h2 className="text-xs font-mono uppercase tracking-[0.14em] font-bold">
@@ -258,7 +258,7 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
           </ul>
         </div>
 
-        <div className="bg-surface-card border border-gold/15 rounded-3xl p-7 space-y-4">
+        <div className="bg-surface-card border border-navy/12 dark:border-gold/18 rounded-3xl p-7 space-y-4">
           <div className="flex items-center gap-2 text-gold-dim dark:text-gold">
             <ListChecks className="w-4 h-4" />
             <h2 className="text-xs font-mono uppercase tracking-[0.14em] font-bold">
@@ -280,7 +280,7 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
 
       {/* 7. Typical Document Checklist & 8. Step-by-Step Process */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 bg-surface-card border border-gold/15 rounded-3xl p-7 space-y-4">
+        <div className="lg:col-span-5 bg-surface-card border border-navy/12 dark:border-gold/18 rounded-3xl p-7 space-y-4">
           <div className="flex items-center gap-2 text-gold-dim dark:text-gold">
             <FileText className="w-4 h-4" />
             <h2 className="text-xs font-mono uppercase tracking-[0.14em] font-bold">
@@ -300,12 +300,12 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
           </ul>
         </div>
 
-        <div className="lg:col-span-7 bg-surface-card border border-gold/15 rounded-3xl p-7 space-y-5">
+        <div className="lg:col-span-7 bg-surface-card border border-navy/12 dark:border-gold/18 rounded-3xl p-7 space-y-5">
           <div className="space-y-1">
             <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-gold-dim dark:text-gold font-bold">
               Workflow Overview
             </div>
-            <h2 className="font-serif text-2xl font-bold text-stone-900 dark:text-white">
+            <h2 className="font-serif text-2xl font-bold text-navy dark:text-white">
               Step-by-Step Process
             </h2>
           </div>
@@ -325,7 +325,7 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
           </ol>
 
           {service.officialResources && service.officialResources.length > 0 && (
-            <div className="pt-3 border-t border-gold/15 flex flex-wrap items-center gap-2.5 text-xs">
+            <div className="pt-3 border-t border-navy/12 dark:border-gold/18 flex flex-wrap items-center gap-2.5 text-xs">
               <span className="font-bold uppercase tracking-wider text-muted-foreground text-[11px]">
                 Official Portals:
               </span>
@@ -376,7 +376,7 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
             <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-gold-dim dark:text-gold font-bold mb-1">
               Interactive Mathematical Estimators
             </div>
-            <h2 className="font-serif text-xl font-bold text-stone-900 dark:text-white">
+            <h2 className="font-serif text-xl font-bold text-navy dark:text-white">
               Related Financial Calculators
             </h2>
           </div>
@@ -385,7 +385,7 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
               <Link
                 key={`${calc.tab}-${calc.label}`}
                 to={`/calculators/${calc.tab}`}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-gold/30 bg-surface-elevated text-xs font-bold uppercase tracking-wider text-gold-dim dark:text-gold hover:bg-gold hover:text-stone-950 transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-navy/20 dark:border-gold/30 bg-surface-elevated text-xs font-bold uppercase tracking-wider text-navy dark:text-gold hover:bg-emerald-brand hover:border-emerald-brand hover:text-white transition-colors whitespace-nowrap"
               >
                 <Calculator className="w-3.5 h-3.5" />
                 <span>{calc.label}</span>
@@ -397,10 +397,10 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
 
       {/* 10. Frequently Asked Questions */}
       {service.faqs.length > 0 && (
-        <section className="bg-surface-card border border-gold/15 rounded-3xl p-7 space-y-4">
+        <section className="bg-surface-card border border-navy/12 dark:border-gold/18 rounded-3xl p-7 space-y-4">
           <div className="flex items-center gap-2 text-gold-dim dark:text-gold">
             <HelpCircle className="w-4 h-4" />
-            <h2 className="font-serif text-2xl font-bold text-stone-900 dark:text-white">
+            <h2 className="font-serif text-2xl font-bold text-navy dark:text-white">
               Frequently Asked Questions
             </h2>
           </div>
@@ -411,7 +411,7 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
               return (
                 <div
                   key={faq.question}
-                  className="rounded-2xl border border-gold/15 bg-surface-elevated overflow-hidden"
+                  className="rounded-2xl border border-navy/12 dark:border-gold/18 bg-surface-elevated overflow-hidden"
                 >
                   <button
                     type="button"
@@ -419,7 +419,7 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
                     onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
                     className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left cursor-pointer hover:bg-gold/5 transition-colors"
                   >
-                    <span className="text-sm font-semibold text-stone-900 dark:text-white">
+                    <span className="text-sm font-semibold text-navy dark:text-white">
                       {faq.question}
                     </span>
                     <ChevronDown
@@ -444,7 +444,7 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
       {relatedServices.length > 0 && (
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-serif text-2xl font-bold text-stone-900 dark:text-white">
+            <h2 className="font-serif text-2xl font-bold text-navy dark:text-white">
               Related Financial Services &amp; Guides
             </h2>
             <Link
@@ -459,7 +459,7 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
               <Link
                 key={rel.id}
                 to={`/services/${rel.verticalSlug}/${rel.slug}`}
-                className="group bg-surface-card border border-gold/15 hover:border-gold/45 rounded-2xl p-5 flex flex-col justify-between gap-3 transition-colors"
+                className="group bg-surface-card border border-navy/12 dark:border-gold/18 hover:border-gold/45 rounded-2xl p-5 flex flex-col justify-between gap-3 transition-colors"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
@@ -474,7 +474,7 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
                       {rel.authorization.status}
                     </span>
                   </div>
-                  <h3 className="font-serif text-lg font-bold text-stone-900 dark:text-white group-hover:text-gold-dim dark:group-hover:text-gold transition-colors">
+                  <h3 className="font-serif text-lg font-bold text-navy dark:text-white group-hover:text-gold-dim dark:group-hover:text-gold transition-colors">
                     {rel.name}
                   </h3>
                   <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
@@ -492,10 +492,10 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
       )}
 
       {/* 13. Service-Specific Regulatory Disclosure Footer */}
-      <footer className="p-5 rounded-2xl bg-surface-elevated border border-gold/15 flex items-start gap-3 text-xs text-muted-foreground leading-relaxed">
+      <footer className="p-5 rounded-2xl bg-surface-elevated border border-navy/12 dark:border-gold/18 flex items-start gap-3 text-xs text-muted-foreground leading-relaxed">
         <Info className="w-4 h-4 text-gold-dim dark:text-gold shrink-0 mt-0.5" />
         <p>
-          <strong className="text-stone-900 dark:text-white">Regulatory &amp; Scope Disclosure:</strong>{' '}
+          <strong className="text-navy dark:text-white">Regulatory &amp; Scope Disclosure:</strong>{' '}
           {service.disclosure}
         </p>
       </footer>

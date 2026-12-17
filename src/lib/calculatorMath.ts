@@ -95,7 +95,8 @@ export function calculateSIP(
       return timing === 'beginning' ? base * monthlyFactor : base;
     };
 
-    const futureValue = safeAmount * sipFactor(n);
+    const rawFutureValue = safeAmount * sipFactor(n);
+    const futureValue = Number.isFinite(rawFutureValue) ? rawFutureValue : Number.MAX_SAFE_INTEGER;
     const totalInvested = safeAmount * n;
     const estimatedReturns = futureValue - totalInvested;
 
@@ -229,7 +230,8 @@ export function calculateLumpsum(
   }
 
   const annualFactor = Math.max(0, 1 + safeRate / 100);
-  const futureValue = safePrincipal * Math.pow(annualFactor, safeYears);
+  const rawFutureValue = safePrincipal * Math.pow(annualFactor, safeYears);
+  const futureValue = Number.isFinite(rawFutureValue) ? rawFutureValue : Number.MAX_SAFE_INTEGER;
   const totalInvested = safePrincipal;
   const estimatedReturns = futureValue - totalInvested;
 
@@ -1482,11 +1484,12 @@ export function calculateFD(
   const periodRate = safeRate / 100 / k;
   const valueAtMonth = (m: number): number => {
     const t = m / 12;
-    return safePrincipal * Math.pow(1 + periodRate, k * t);
+    const val = safePrincipal * Math.pow(1 + periodRate, k * t);
+    return Number.isFinite(val) ? val : Number.MAX_SAFE_INTEGER;
   };
 
   const maturityAmount = valueAtMonth(totalMonths);
-  const totalInterest = maturityAmount - safePrincipal;
+  const totalInterest = Math.max(0, maturityAmount - safePrincipal);
   const effectiveAnnualYieldPct =
     safeRate > 0 ? (Math.pow(1 + periodRate, k) - 1) * 100 : 0;
 
@@ -1697,6 +1700,26 @@ export function formatFinancialYearLabel(startYear: number): string {
   return `FY ${safeYear}-${nextShort}`;
 }
 
+export const PPF_OPENING_MONTH_OPTIONS: ReadonlyArray<{
+  value: number;
+  label: string;
+  shortLabel: string;
+  qualifyingMonths: number;
+}> = [
+  { value: 4, label: 'April (12 mos in Opening FY)', shortLabel: 'Apr', qualifyingMonths: 12 },
+  { value: 5, label: 'May (11 mos in Opening FY)', shortLabel: 'May', qualifyingMonths: 11 },
+  { value: 6, label: 'June (10 mos in Opening FY)', shortLabel: 'Jun', qualifyingMonths: 10 },
+  { value: 7, label: 'July (9 mos in Opening FY)', shortLabel: 'Jul', qualifyingMonths: 9 },
+  { value: 8, label: 'August (8 mos in Opening FY)', shortLabel: 'Aug', qualifyingMonths: 8 },
+  { value: 9, label: 'September (7 mos in Opening FY)', shortLabel: 'Sep', qualifyingMonths: 7 },
+  { value: 10, label: 'October (6 mos in Opening FY)', shortLabel: 'Oct', qualifyingMonths: 6 },
+  { value: 11, label: 'November (5 mos in Opening FY)', shortLabel: 'Nov', qualifyingMonths: 5 },
+  { value: 12, label: 'December (4 mos in Opening FY)', shortLabel: 'Dec', qualifyingMonths: 4 },
+  { value: 1, label: 'January (3 mos in Opening FY)', shortLabel: 'Jan', qualifyingMonths: 3 },
+  { value: 2, label: 'February (2 mos in Opening FY)', shortLabel: 'Feb', qualifyingMonths: 2 },
+  { value: 3, label: 'March (1 mo in Opening FY)', shortLabel: 'Mar', qualifyingMonths: 1 },
+];
+
 export type PPFContributionMode = 'annual' | 'monthly';
 export type PPFContributionTiming = 'before-5th' | 'after-5th';
 
@@ -1722,6 +1745,9 @@ export interface PPFResult {
   contributionMode: PPFContributionMode;
   contributionTiming: PPFContributionTiming;
   openingFinancialYear: number;
+  openingMonth: number;
+  openingMonthLabel: string;
+  openingFYQualifyingMonths: number;
   openingFYLabel: string;
   statutoryMaturityFYLabel: string;
   statutoryMaturityDateLabel: string;
@@ -1752,6 +1778,8 @@ export interface PPFResult {
  * - Account maturity: 15 complete financial years from the END of the financial year in which
  *   the account was opened (i.e., Opening FY + 15 subsequent complete FYs = 16 FY periods total,
  *   maturing on April 1 after the 15th complete post-opening FY).
+ * - Opening month handling: Accounts opened mid-year (May–Mar) accrue interest only for remaining
+ *   qualifying calendar months in the Opening FY while still maturing at Opening FY + 15 complete FYs.
  * - Extension blocks: Strictly in blocks of 5 years beyond initial maturity (0, 5, 10, 15, 20...),
  *   with or without fresh contributions (Form-4 election within 1 year of maturity).
  * - Deposit floor & ceiling: Rs. 500 minimum and Rs. 1,50,000 maximum per financial year.
@@ -1767,7 +1795,8 @@ export function calculatePPF(
   years = 15,
   contributionTiming: PPFContributionTiming = 'before-5th',
   extendWithContribution = true,
-  openingFinancialYear: number = PPF_DEFAULT_OPENING_FY
+  openingFinancialYear: number = PPF_DEFAULT_OPENING_FY,
+  openingMonth = 4
 ): PPFResult {
   const safeInput =
     Number.isFinite(contributionAmount) && contributionAmount > 0 ? contributionAmount : 0;
@@ -1777,6 +1806,16 @@ export function calculatePPF(
   const safeOpeningFY = Number.isFinite(openingFinancialYear)
     ? Math.max(2000, Math.min(2060, Math.round(openingFinancialYear)))
     : PPF_DEFAULT_OPENING_FY;
+  const safeOpeningMonth =
+    Number.isFinite(openingMonth) && openingMonth >= 1 && openingMonth <= 12
+      ? Math.round(openingMonth)
+      : 4;
+  const monthMeta =
+    PPF_OPENING_MONTH_OPTIONS.find((m) => m.value === safeOpeningMonth) ??
+    PPF_OPENING_MONTH_OPTIONS[0];
+  const openingFYQualifyingMonths = monthMeta.qualifyingMonths;
+  const openingMonthLabel = monthMeta.shortLabel;
+
   const rawYears = Number.isFinite(years) ? Math.round(years) : 15;
 
   const isInvalidExtensionBlock =
@@ -1798,9 +1837,15 @@ export function calculatePPF(
 
   const intendedAnnualDeposit =
     contributionMode === 'monthly' ? safeInput * 12 : safeInput;
+  const intendedOpeningYearDeposit =
+    contributionMode === 'monthly'
+      ? safeInput * openingFYQualifyingMonths
+      : safeInput;
   const isZeroContribution = intendedAnnualDeposit === 0;
   const isBelowMinimum =
-    intendedAnnualDeposit > 0 && intendedAnnualDeposit < PPF_ANNUAL_MIN;
+    intendedAnnualDeposit > 0 &&
+    (intendedAnnualDeposit < PPF_ANNUAL_MIN ||
+      intendedOpeningYearDeposit < PPF_ANNUAL_MIN);
   const isExceedingAnnualCap = intendedAnnualDeposit > PPF_ANNUAL_MAX;
 
   let validationMessage: string | null = null;
@@ -1808,7 +1853,11 @@ export function calculatePPF(
     validationMessage =
       'Annual PPF contribution cannot be ₹0. Statutory minimum deposit is ₹500 per financial year to avoid account default (₹50/yr penalty + ₹500/yr arrear to regularize).';
   } else if (isBelowMinimum) {
-    validationMessage = `Intended annual PPF deposit (₹${Math.round(intendedAnnualDeposit).toLocaleString('en-IN')}) is below the statutory minimum of ₹${PPF_ANNUAL_MIN}/FY. Under-funded accounts are treated as discontinued until regularized.`;
+    const failedAmount =
+      intendedOpeningYearDeposit < PPF_ANNUAL_MIN
+        ? intendedOpeningYearDeposit
+        : intendedAnnualDeposit;
+    validationMessage = `Projected deposit (₹${Math.round(failedAmount).toLocaleString('en-IN')}) falls below the statutory ₹${PPF_ANNUAL_MIN}/FY minimum (including Opening FY). Under-funded accounts are treated as discontinued until regularized.`;
   } else if (isInvalidExtensionBlock) {
     validationMessage =
       'PPF initial maturity requires 15 complete financial years after the opening FY, and extensions are permitted strictly in 5-year blocks (15, 20, 25, 30, 35, or 40 post-opening years).';
@@ -1830,6 +1879,9 @@ export function calculatePPF(
       contributionMode,
       contributionTiming,
       openingFinancialYear: safeOpeningFY,
+      openingMonth: safeOpeningMonth,
+      openingMonthLabel,
+      openingFYQualifyingMonths,
       openingFYLabel,
       statutoryMaturityFYLabel,
       statutoryMaturityDateLabel,
@@ -1866,36 +1918,44 @@ export function calculatePPF(
     const isOpeningFY = i === 0;
     const isExtensionPhase = i > 15;
     const canContributeThisYear = !isExtensionPhase || extendWithContribution;
-    const yearDeposit = canContributeThisYear ? qualifyingAnnualDeposit : 0;
-    const monthlyDeposit = yearDeposit / 12;
+    const activeMonthsInFY = isOpeningFY ? openingFYQualifyingMonths : 12;
+
+    const monthlyDeposit = qualifyingAnnualDeposit / 12;
+    const yearDeposit = canContributeThisYear
+      ? contributionMode === 'monthly'
+        ? Math.min(PPF_ANNUAL_MAX, monthlyDeposit * activeMonthsInFY)
+        : qualifyingAnnualDeposit
+      : 0;
+    const perActiveMonthDeposit =
+      activeMonthsInFY > 0 ? yearDeposit / activeMonthsInFY : 0;
 
     let yearInterest = 0;
     let monthRunning = runningBalance;
 
     if (contributionMode === 'annual') {
-      // Annual lumpsum deposited in April of that FY:
-      // before-5th -> qualifies in April..March (all 12 months)
-      // after-5th -> April lowest balance excludes deposit; May..March (11 months) include deposit
+      // Annual lumpsum deposited in openingMonth (Opening FY) or April (subsequent FYs):
+      // before-5th -> qualifies across all remaining activeMonthsInFY months
+      // after-5th -> misses deposit month, qualifies across (activeMonthsInFY - 1) months
       if (contributionTiming === 'before-5th') {
         monthRunning += yearDeposit;
-        for (let m = 1; m <= 12; m++) {
+        for (let m = 1; m <= activeMonthsInFY; m++) {
           yearInterest += monthRunning * monthlyRate;
         }
       } else {
         yearInterest += monthRunning * monthlyRate;
         monthRunning += yearDeposit;
-        for (let m = 2; m <= 12; m++) {
+        for (let m = 2; m <= activeMonthsInFY; m++) {
           yearInterest += monthRunning * monthlyRate;
         }
       }
     } else {
-      for (let m = 1; m <= 12; m++) {
+      for (let m = 1; m <= activeMonthsInFY; m++) {
         if (contributionTiming === 'before-5th') {
-          monthRunning += monthlyDeposit;
+          monthRunning += perActiveMonthDeposit;
           yearInterest += monthRunning * monthlyRate;
         } else {
           yearInterest += monthRunning * monthlyRate;
-          monthRunning += monthlyDeposit;
+          monthRunning += perActiveMonthDeposit;
         }
       }
     }
@@ -1940,6 +2000,9 @@ export function calculatePPF(
     contributionMode,
     contributionTiming,
     openingFinancialYear: safeOpeningFY,
+    openingMonth: safeOpeningMonth,
+    openingMonthLabel,
+    openingFYQualifyingMonths,
     openingFYLabel,
     statutoryMaturityFYLabel,
     statutoryMaturityDateLabel,
@@ -2008,8 +2071,9 @@ export function calculateGST(
   mode: GSTMode = 'exclusive',
   supplyType: GSTSupplyType = 'intra-state'
 ): GSTResult {
-  const isValidAmount = Number.isFinite(amount) && amount > 0;
-  const safeAmount = isValidAmount ? Math.round(amount * 100) / 100 : 0;
+  const roundedPaise = Number.isFinite(amount) ? Math.round(amount * 100) : 0;
+  const isValidAmount = roundedPaise >= 1;
+  const safeAmount = isValidAmount ? roundedPaise / 100 : 0;
   const safeRate = Number.isFinite(gstRatePct) ? Math.max(0, Math.min(100, gstRatePct)) : 0;
   const isIntra = supplyType === 'intra-state';
 
@@ -2020,7 +2084,7 @@ export function calculateGST(
   if (!isValidAmount) {
     return {
       isValid: false,
-      validationMessage: 'Enter a valid amount greater than ₹0.00 to compute GST.',
+      validationMessage: 'Enter a valid amount of at least ₹0.01 (1 paisa) to compute exact GST.',
       inputAmount: 0,
       gstRatePct: safeRate,
       mode,
@@ -2038,7 +2102,7 @@ export function calculateGST(
     };
   }
 
-  const inputPaise = Math.round(safeAmount * 100);
+  const inputPaise = roundedPaise;
   let taxablePaise = inputPaise;
   let totalGstPaise = 0;
   let cgstPaise = 0;
@@ -2184,6 +2248,26 @@ export function calculateCAGR(
   const cagrPct = cagrDecimal * 100;
   const absoluteGrowth = finalValue - initialValue;
   const totalGrowthPct = (ratio - 1) * 100;
+
+  if (
+    !Number.isFinite(cagrDecimal) ||
+    !Number.isFinite(cagrPct) ||
+    cagrPct > 100000
+  ) {
+    return {
+      isValid: false,
+      validationMessage:
+        'Duration is too short or growth ratio too extreme to compute a finite annualized CAGR within safe numeric bounds.',
+      initialValue,
+      finalValue,
+      years,
+      cagrPct: 0,
+      absoluteGrowth: Number.isFinite(absoluteGrowth) ? absoluteGrowth : 0,
+      totalGrowthPct: Number.isFinite(totalGrowthPct) ? totalGrowthPct : 0,
+      chartData: [],
+      schedule: [],
+    };
+  }
 
   const chartData: Array<{ name: string; Baseline: number; Trajectory: number }> = [
     { name: 'Start', Baseline: Math.round(initialValue), Trajectory: Math.round(initialValue) },
@@ -2438,8 +2522,10 @@ export function calculateInflation(
   }
 
   const r = safeRate / 100;
-  const futureCost = safeAmount * Math.pow(1 + r, safeYears);
-  const presentPurchasingPower = safeAmount / Math.pow(1 + r, safeYears);
+  const rawFutureCost = safeAmount * Math.pow(1 + r, safeYears);
+  const futureCost = Number.isFinite(rawFutureCost) ? rawFutureCost : Number.MAX_SAFE_INTEGER;
+  const rawRealPower = safeAmount / Math.pow(1 + r, safeYears);
+  const presentPurchasingPower = Number.isFinite(rawRealPower) ? rawRealPower : 0;
   const costIncreaseAmount = futureCost - safeAmount;
   const costIncreasePct = (costIncreaseAmount / safeAmount) * 100;
   const purchasingPowerReductionPct =

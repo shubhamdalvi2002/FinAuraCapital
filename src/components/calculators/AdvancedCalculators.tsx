@@ -21,6 +21,7 @@ import {
   PPF_ANNUAL_MAX,
   PPF_ANNUAL_MIN,
   PPF_DEFAULT_OPENING_FY,
+  PPF_OPENING_MONTH_OPTIONS,
   PPF_RATE_EFFECTIVE_PERIOD,
   PPF_RATE_SOURCE,
   PPF_RATE_VERIFIED_DATE,
@@ -694,6 +695,7 @@ export interface PPFState {
   timing: PPFContributionTiming;
   extendWithContribution: boolean;
   openingFinancialYear: number;
+  openingMonth?: number;
 }
 
 export const PPFCalculator: React.FC<{
@@ -702,6 +704,7 @@ export const PPFCalculator: React.FC<{
 }> = ({ state, onChange }) => {
   const { contribution, contributionMode, annualRate, years, timing, extendWithContribution } = state;
   const openingFinancialYear = state.openingFinancialYear ?? PPF_DEFAULT_OPENING_FY;
+  const openingMonth = state.openingMonth ?? 4;
   const [chartType, setChartType] = useState<'area' | 'line'>('area');
   const [showSheet, setShowSheet] = useState(false);
 
@@ -715,7 +718,8 @@ export const PPFCalculator: React.FC<{
         years,
         timing,
         extendWithContribution,
-        openingFinancialYear
+        openingFinancialYear,
+        openingMonth
       ),
     [
       contribution,
@@ -725,6 +729,7 @@ export const PPFCalculator: React.FC<{
       timing,
       extendWithContribution,
       openingFinancialYear,
+      openingMonth,
     ]
   );
 
@@ -735,11 +740,11 @@ export const PPFCalculator: React.FC<{
       id: 'ppf',
       filename: `FinAura-PPF-Report-${res.openingFYLabel.replace(/\s+/g, '')}-${res.completePostOpeningYears}Y`,
       reportTitle: 'Public Provident Fund (PPF) Corpus Summary',
-      metaRight: `${res.openingFYLabel} -> ${res.statutoryMaturityDateLabel}`,
+      metaRight: `${res.openingMonthLabel} ${res.openingFYLabel} -> ${res.statutoryMaturityDateLabel}`,
       assumptions: [
         {
-          label: 'Opening Financial Year',
-          value: res.openingFYLabel,
+          label: 'Account Opening',
+          value: `${res.openingMonthLabel} (${res.openingFYLabel}, ${res.openingFYQualifyingMonths} mos)`,
         },
         {
           label: contributionMode === 'annual' ? 'Annual Deposit Input' : 'Monthly Deposit Input',
@@ -902,25 +907,47 @@ export const PPFCalculator: React.FC<{
 
             <div className="space-y-6">
               <div>
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  <label
-                    htmlFor="ppf-opening-fy"
-                    className="text-xs font-medium text-stone-600 dark:text-stone-400"
-                  >
-                    Account-opening Financial Year (15 complete FYs start next FY)
-                  </label>
-                  <select
-                    id="ppf-opening-fy"
-                    value={openingFinancialYear}
-                    onChange={(e) => onChange({ openingFinancialYear: Number(e.target.value) })}
-                    className="rounded-lg border border-stone-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-stone-800 dark:text-stone-100 focus:outline-none focus:border-[#00B386]"
-                  >
-                    {[2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028, 2029, 2030].map((yr) => (
-                      <option key={yr} value={yr}>
-                        {formatFinancialYearLabel(yr)}
-                      </option>
-                    ))}
-                  </select>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-2.5">
+                  <div>
+                    <label
+                      htmlFor="ppf-opening-fy"
+                      className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1"
+                    >
+                      Account-opening Financial Year
+                    </label>
+                    <select
+                      id="ppf-opening-fy"
+                      value={openingFinancialYear}
+                      onChange={(e) => onChange({ openingFinancialYear: Number(e.target.value) })}
+                      className="w-full rounded-lg border border-stone-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-stone-800 dark:text-stone-100 focus:outline-none focus:border-[#00B386]"
+                    >
+                      {[2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028, 2029, 2030].map((yr) => (
+                        <option key={yr} value={yr}>
+                          {formatFinancialYearLabel(yr)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="ppf-opening-month"
+                      className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1"
+                    >
+                      Opening Month (Opening FY Proration)
+                    </label>
+                    <select
+                      id="ppf-opening-month"
+                      value={openingMonth}
+                      onChange={(e) => onChange({ openingMonth: Number(e.target.value) })}
+                      className="w-full rounded-lg border border-stone-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-stone-800 dark:text-stone-100 focus:outline-none focus:border-[#00B386]"
+                    >
+                      {PPF_OPENING_MONTH_OPTIONS.map((m) => (
+                        <option key={m.value} value={m.value}>
+                          {m.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                   <div className="rounded-lg border border-stone-200 dark:border-zinc-800 bg-stone-50/70 dark:bg-zinc-900/40 px-3 py-2">
