@@ -454,7 +454,7 @@ export function buildElssSummaryHtml(payload: ElssSummaryExportPayload): string 
     </section>
 
     ${buildHtmlMinimalFooter(
-      '<strong>Disclosure:</strong> Mutual fund investments are subject to market risks, read all scheme-related documents carefully. ELSS schemes carry a statutory 3-year lock-in period (applicable per SIP installment or from lumpsum allotment date). Section 80C tax deductions (up to ₹1,50,000 combined limit per financial year) apply under the Old Tax Regime only. Figures shown above are mathematical illustrations and do not guarantee future performance.'
+      '<strong>Disclosure:</strong> Mutual fund investments are subject to market risks, read all scheme-related documents carefully. ELSS schemes carry a statutory 3-year lock-in period (applicable per SIP installment or from lumpsum allotment date). Section 80C tax deductions (up to ₹1,50,000 combined limit per financial year) apply under the Old Tax Regime only. Figures shown above are mathematical illustrations, do not guarantee future performance, and are not personalized tax or investment advice.'
     )}
   </main>
 </body>

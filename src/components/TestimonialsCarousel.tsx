@@ -23,26 +23,26 @@ const ILLUSTRATIVE_SCENARIOS: IllustrativeScenario[] = [
     shortLabel: 'Home Down Payment',
     scenarioProfile: 'A salaried professional saving for a home down payment',
     verticalSlug: 'investments',
-    verticalLabel: 'Mutual Funds & Goal Planning',
+    verticalLabel: 'Mutual Funds & Goal Investing',
     goalFocus: '5–7 Year Goal Horizon',
     summaryTitle: 'Structuring monthly cash flow into goal-tagged SIPs',
     description:
-      'Instead of selecting funds ad hoc each quarter, monthly surplus is first set aside to establish a 6-month liquid emergency cushion. Remaining cash flow is directed into goal-aligned equity and hybrid mutual fund SIPs via NJ Wealth with periodic progress reviews.',
-    approach: '6-month liquid reserve + stepped-up equity & hybrid SIPs',
-    executionTool: 'NJ Wealth EWA • Goal SIP Planner',
+      'Instead of selecting funds ad hoc each quarter, monthly surplus is first evaluated alongside a 6-month liquid emergency cushion. Remaining cash flow can be invested into Regular Plan equity and hybrid mutual fund SIPs via NJ Wealth.',
+    approach: '6-month liquid reserve awareness + stepped-up equity & hybrid SIPs',
+    executionTool: 'NJ Wealth EWA • Goal SIP Estimator',
   },
   {
     id: 'protection-before-compounding',
     shortLabel: 'Family Protection',
-    scenarioProfile: 'A young family balancing medical protection with education goals',
+    scenarioProfile: 'A young family evaluating medical protection alongside education goals',
     verticalSlug: 'insurance',
-    verticalLabel: 'Protection & Portfolio Alignment',
-    goalFocus: 'Family Health Shield + Child Education',
-    summaryTitle: 'Separating pure risk cover from long-term mutual fund compounding',
+    verticalLabel: 'Protection Literacy & Portfolio Alignment',
+    goalFocus: 'Protection Concept + Child Education',
+    summaryTitle: 'Separating pure risk cover concepts from mutual fund compounding',
     description:
-      'Rather than relying only on employer group cover or bundled policies, family protection is evaluated separately with term life insurance and a family floater mediclaim plus super top-up—helping ensure long-term child education SIPs are not disrupted by medical costs.',
-    approach: 'Pure term + family floater top-up alongside equity SIPs',
-    executionTool: 'Policy Gap Audit • Goal Calculator',
+      'Before locking long-term savings, households learn how term life cover and family floater mediclaim differ from investment-linked products—so medical shocks are less likely to interrupt long-term mutual fund SIPs. Licensed policies are evaluated directly with IRDAI-authorized entities.',
+    approach: 'Educational protection gap checklist alongside equity SIPs',
+    executionTool: 'Coverage Awareness • Goal SIP Calculator',
   },
   {
     id: 'phased-stp-transition',
@@ -60,27 +60,27 @@ const ILLUSTRATIVE_SCENARIOS: IllustrativeScenario[] = [
   {
     id: 'epfo-retirement-clarity',
     shortLabel: 'EPFO & Retirement',
-    scenarioProfile: 'A mid-career employee consolidating past employer PF accounts',
+    scenarioProfile: 'A mid-career employee reviewing past employer PF records',
     verticalSlug: 'pf-epfo',
-    verticalLabel: 'PF Consolidation & Retirement Planning',
-    goalFocus: 'UAN Merger & Retirement Corpus',
-    summaryTitle: 'Resolving multi-employer PF transfers alongside a retirement roadmap',
+    verticalLabel: 'PF Literacy & Retirement Readiness',
+    goalFocus: 'UAN Merger Awareness & Corpus Estimate',
+    summaryTitle: 'Organizing past PF records alongside an illustrative retirement SIP',
     description:
-      'Previous employer PF accounts delayed by KYC or missing date-of-exit records are organized through joint-declaration and Form 13 transfer workflows. Projected EPF accumulation is then combined with a supplemental mutual fund SIP for retirement.',
-    approach: 'UAN KYC cleanup + Form 13 merger + equity retirement SIP',
+      'Employees review official EPFO UAN KYC, date-of-exit, and Form 13 transfer workflows directly on the EPFO member portal (without sharing passwords or OTPs). Projected EPF balances can then be modelled beside a supplemental mutual fund SIP.',
+    approach: 'Self-service EPFO portal checklist + retirement corpus illustration',
     executionTool: 'EPF Corpus & Retirement Calculators',
   },
   {
     id: 'tax-lamf-coordination',
-    shortLabel: 'Tax & LAMF Liquidity',
-    scenarioProfile: 'An independent consultant managing tax filings and short-term cash needs',
+    shortLabel: 'Tax & Liquidity Concepts',
+    scenarioProfile: 'An independent consultant reviewing tax regimes and cash flow',
     verticalSlug: 'taxation-gst-accounting',
-    verticalLabel: 'Tax Planning & Liquidity Without Selling',
-    goalFocus: 'Regime Comparison & Working Liquidity',
-    summaryTitle: 'Coordinating tax compliance while keeping long-term funds invested',
+    verticalLabel: 'Tax Estimation & Liquidity Concepts',
+    goalFocus: 'Regime Comparison & Cash-Flow Awareness',
+    summaryTitle: 'Reviewing tax regime math while keeping long-term funds invested',
     description:
-      'When temporary liquidity is required, evaluating a Loan Against Mutual Funds overdraft helps avoid prematurely redeeming long-term holdings and triggering capital gains tax, alongside clean Old vs. New regime ITR and GST filing schedules.',
-    approach: 'Regime tax comparison + short-term LAMF overdraft review',
+      'When temporary liquidity is needed, investors often compare the cost of redeeming mutual funds (and capital gains impact) against lender-offered Loan Against Mutual Funds terms (subject to bank/NBFC KFS and LTV rules), alongside Old vs. New tax regime illustrations.',
+    approach: 'Regime tax estimation + awareness of exit loads & lender KFS terms',
     executionTool: 'Income Tax Estimator • NJ Wealth',
   },
 ];
@@ -152,7 +152,7 @@ export const TestimonialsCarousel: React.FC = () => {
         >
           <div className="max-w-2xl">
             <p className="text-gold-dim dark:text-gold text-xs tracking-[0.2em] uppercase font-bold mb-3">
-              Illustrative Planning
+              Illustrative Scenarios
             </p>
             <h2 className="font-serif text-3xl md:text-5xl font-black text-stone-900 dark:text-white leading-tight">
               How we help &mdash; example scenarios
@@ -272,7 +272,7 @@ export const TestimonialsCarousel: React.FC = () => {
                 <div className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-gold/15 pt-6 lg:pt-0 lg:pl-8 flex flex-col justify-between gap-6">
                   <div>
                     <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-muted-foreground mb-1.5">
-                      Planning Approach
+                      Illustrative Approach
                     </p>
                     <p className="text-sm font-medium text-stone-900 dark:text-white leading-relaxed">
                       {activeScenario.approach}
@@ -293,7 +293,7 @@ export const TestimonialsCarousel: React.FC = () => {
                       to="/contact"
                       className="inline-flex items-center justify-center w-full bg-gold text-stone-950 font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-full hover:bg-gold-light transition-colors"
                     >
-                      Start Your Goal Plan
+                      Start an Enquiry
                     </Link>
                   </div>
                 </div>

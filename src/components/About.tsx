@@ -53,7 +53,7 @@ export const About: React.FC = () => {
                 </p>
 
                 <p className="text-sm text-muted-foreground leading-relaxed mb-6 max-w-xs">
-                  Dedicated to helping individuals understand mutual fund investments, plan financial goals, and build long-term wealth with clarity.
+                  AMFI Registered Mutual Fund Distributor dedicated to helping investors navigate Regular Plan mutual fund execution and financial literacy with clarity.
                 </p>
 
                 <div className="flex gap-3 justify-center w-full">
@@ -113,7 +113,7 @@ export const About: React.FC = () => {
                 </div>
                 <h3 className="font-serif text-xl font-bold text-stone-900 dark:text-white mb-2">The Mission</h3>
                 <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                  Democratise financial literacy and provide transparent mutual fund distribution and goal-planning guidance.
+                  Promote financial literacy and provide transparent Regular Plan mutual fund distribution supported by illustrative calculators.
                 </p>
               </div>
 
@@ -123,7 +123,7 @@ export const About: React.FC = () => {
                 </div>
                 <h3 className="font-serif text-xl font-bold text-stone-900 dark:text-white mb-2">Our Goal</h3>
                 <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                  Deliver a responsive, privacy-first digital experience where clarity and disciplined goal planning come first.
+                  Deliver a responsive, privacy-first digital experience where transparency, risk awareness, and regulatory clarity come first.
                 </p>
               </div>
             </div>
@@ -171,12 +171,15 @@ export const About: React.FC = () => {
                       </a>
                     </div>
                     <p className="text-xs text-muted-foreground leading-relaxed mb-3">
-                      AMFI Registered Mutual Fund Distributor operating transparently under statutory distributor disclosures.
+                      AMFI Registered Mutual Fund Distributor (Regular Plans via NJ Wealth) — NOT a SEBI Registered Investment Adviser. NISM certification and AMFI ARN are separate credentials.
                     </p>
                   </div>
                   <div className="pt-2 border-t border-gold/15 text-[11px] font-mono font-bold text-gold-dim dark:text-gold space-y-0.5">
                     <div>AMFI No: {SITE_CONFIG.amfiArn}</div>
                     <div>NJ Partner Code: {SITE_CONFIG.njPartnerCode}</div>
+                    <div className="text-[10px] font-sans font-normal text-muted-foreground pt-1">
+                      EUIN &amp; renewal dates: see Legal Disclosures
+                    </div>
                   </div>
                 </div>
 

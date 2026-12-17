@@ -392,7 +392,7 @@ export function buildSwpSummaryHtml(payload: SwpSummaryExportPayload): string {
     </section>
 
     ${buildHtmlMinimalFooter(
-      '<strong>Disclosure:</strong> Mutual fund investments are subject to market risks, read all scheme-related documents carefully. Figures shown above are mathematical illustrations up to a 50-year simulation cap and do not indicate or guarantee future scheme performance.'
+      '<strong>Disclosure:</strong> Mutual fund investments are subject to market risks, read all scheme-related documents carefully. Figures shown above are mathematical illustrations up to a 50-year simulation cap (excluding exit loads and capital gains taxation) and do not indicate or guarantee future scheme performance. Not personalized investment advice.'
     )}
   </main>
 </body>

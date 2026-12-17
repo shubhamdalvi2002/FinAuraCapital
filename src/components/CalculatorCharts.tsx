@@ -19,7 +19,7 @@ import {
 } from 'recharts';
 import type { PieSectorShapeProps } from 'recharts';
 import { formatCurrency, formatCurrencyShort } from '../lib/utils';
-import type { TaxBracketComparisonPoint } from '../lib/calculatorMath';
+import type { TaxBracketComparisonPoint, TaxFinancialYear } from '../lib/calculatorMath';
 import {
   computeSafeCornerRadius,
   sanitizeSliceData,
@@ -751,6 +751,7 @@ export interface TaxComparisonChartProps {
   bracketData: TaxBracketComparisonPoint[];
   totalDeductions?: number;
   isSalaried?: boolean;
+  financialYear?: TaxFinancialYear;
 }
 
 export const TaxComparisonChart: React.FC<TaxComparisonChartProps> = ({
@@ -758,6 +759,7 @@ export const TaxComparisonChart: React.FC<TaxComparisonChartProps> = ({
   bracketData,
   totalDeductions = 0,
   isSalaried = true,
+  financialYear = '2026-27',
 }) => {
   const prefersReducedMotion = useReducedMotion();
   const [viewMode, setViewMode] = useState<'brackets' | 'breakdown'>('brackets');
@@ -779,13 +781,13 @@ export const TaxComparisonChart: React.FC<TaxComparisonChartProps> = ({
         <div>
           <h3 className="text-base font-semibold text-stone-900 dark:text-white">
             {viewMode === 'brackets'
-              ? 'Old vs. New Regime Across Income Brackets'
-              : 'Old vs. New Regime Breakdown'}
+              ? `Old vs. New Regime Across Income Brackets (FY ${financialYear})`
+              : `Old vs. New Regime Breakdown (FY ${financialYear})`}
           </h3>
           <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
             {viewMode === 'brackets'
-              ? `Side-by-side estimated tax (incl. 4% cess) for ${isSalaried ? 'salaried' : 'self-employed'} taxpayers with ${formatCurrency(totalDeductions)} Chapter VI-A deductions.`
-              : 'Side-by-side comparison of taxable income, estimated tax liability, and net take-home.'}
+              ? `Side-by-side estimated tax (incl. surcharge & 4% cess) for FY ${financialYear} (${isSalaried ? 'salaried' : 'self-employed'}) with ${formatCurrency(totalDeductions)} Chapter VI-A deductions.`
+              : `Side-by-side FY ${financialYear} comparison of taxable income, estimated tax liability, and net take-home.`}
           </p>
         </div>
 

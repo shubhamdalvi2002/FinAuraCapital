@@ -402,7 +402,7 @@ export const SWPSummarySheetModal: React.FC<SWPSummarySheetModalProps> = ({
 
           <footer className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 text-[11px] leading-relaxed text-slate-500">
             <p className="flex-1">
-              <strong className="text-slate-700">Disclosure:</strong> Mutual fund investments are subject to market risks, read all scheme-related documents carefully. Figures shown above are mathematical illustrations up to a 50-year simulation cap and do not indicate or guarantee future scheme performance.
+              <strong className="text-slate-700">Disclosure:</strong> Mutual fund investments are subject to market risks, read all scheme-related documents carefully. Figures shown above are mathematical illustrations up to a 50-year simulation cap (excluding exit loads and capital gains taxation) and do not indicate or guarantee future scheme performance. Not personalized investment advice.
             </p>
             <span className="font-semibold text-[#0F2342] whitespace-nowrap shrink-0">
               {REPORT_BRAND_INFO.businessName} &middot; AMFI {REPORT_BRAND_INFO.amfiArn}

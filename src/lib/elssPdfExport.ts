@@ -502,7 +502,7 @@ export async function createElssSummaryPdfDocument(
   // 6. Minimal Regulatory Footer & Page Numbers
   renderPdfFooters(doc, {
     disclaimer:
-      'Disclosure: Mutual fund investments are subject to market risks, read all scheme-related documents carefully. ELSS schemes carry a statutory 3-year lock-in period (per SIP installment or from lumpsum allotment date). Section 80C deductions (up to Rs. 1,50,000 combined limit per FY) apply under the Old Tax Regime only. Figures shown are mathematical illustrations.',
+      'Disclosure: Mutual fund investments are subject to market risks, read all scheme-related documents carefully. ELSS carries a 3-yr lock-in; 80C deductions (up to Rs. 1.50L) apply under Old Regime only. Figures are mathematical illustrations, not personalized advice.',
   });
 
   return doc;

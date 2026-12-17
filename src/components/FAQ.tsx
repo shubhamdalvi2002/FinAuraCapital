@@ -26,25 +26,25 @@ const FAQ_ITEMS: FaqItem[] = [
     id: 'regular-plan-compensation',
     question: 'How is FinAura Capital compensated for mutual fund distribution?',
     answer:
-      `FinAura Capital operates as an AMFI Registered Mutual Fund Distributor (${SITE_CONFIG.amfiArn}). We facilitate Regular Plan mutual fund investments and earn commission from Asset Management Companies as disclosed in scheme documents—there is no separate upfront consultation invoice for standard mutual fund onboarding.`,
+      `FinAura Capital operates as an AMFI Registered Mutual Fund Distributor (${SITE_CONFIG.amfiArn}) and is NOT a SEBI Registered Investment Adviser. We facilitate Regular Plan mutual fund investments (not Direct Plans) and receive trail commissions from Asset Management Companies out of scheme expense ratios as disclosed in scheme documents. Investors remain free to invest in Direct Plans via AMC/RTA portals or seek fee-only advice from a SEBI-registered RIA.`,
   },
   {
     id: 'supporting-services',
-    question: 'How do Insurance, Banking, Loans, Tax, and EPFO fit with Mutual Funds?',
+    question: 'What is the scope of Insurance, Banking, Loans, Tax, and EPFO sections?',
     answer:
-      'Long-term compounding works best when short-term surprises do not force premature redemptions. Alongside mutual fund goal planning, we support your family with term and health cover, emergency liquidity structuring, home or LAMF credit guidance, capital-gains ITR/GST filing, and EPFO UAN/claim resolution.',
+      'Only Mutual Fund Distribution (AMFI ARN-353581) is an active statutory distribution registration displayed on this site. Protection/Insurance, Banking liquidity, Credit/Loan readiness, Income Tax/GST record preparation, and PF/EPFO sections are shared for educational literacy and general preparation only—we are not an IRDAI-licensed insurer/broker, bank/NBFC, CA firm, or EPFO office.',
   },
   {
     id: 'calculators-free',
     question: 'Can I estimate my SIP, Retirement, EPF, or Tax numbers before reaching out?',
     answer:
-      'Yes. Our interactive Calculators section gives instant projections for SIP, Lumpsum, ELSS (Section 80C), SWP, STP, Retirement Corpus, Goal SIP, Loan EMI, EPF accumulation, and Old vs. New Income Tax comparisons with zero sign-up required.',
+      'Yes. Our interactive Calculators section gives mathematical illustrations for SIP, Lumpsum, ELSS (Section 80C), SWP, STP, Retirement Corpus, Goal SIP, Loan EMI, EPF accumulation, and Old vs. New Income Tax comparisons for educational clarity—without requiring sign-up.',
   },
   {
     id: 'verify-credentials',
     question: 'Where can I verify your AMFI registration and NISM certification?',
     answer:
-      `FinAura Capital is registered with AMFI under ${SITE_CONFIG.amfiArn} and led by ${SITE_CONFIG.founderFullName}, a NISM Series V-A certified Mutual Fund Distributor. You can inspect full disclosures, regulatory notes, and grievance channels on our Legal page or verify the NISM certificate directly from the trust strip above.`,
+      `FinAura Capital lists AMFI Registration Number ${SITE_CONFIG.amfiArn} and Founder ${SITE_CONFIG.founderFullName}’s NISM Series V-A certification. Note that NISM Series V-A is the qualifying exam while AMFI ARN governs distributor registration (both are separate credentials). Full disclosures, verification links, and SEBI SCORES grievance details are available on our Legal page.`,
   },
 ];
 
@@ -69,7 +69,7 @@ export const FAQ: React.FC = () => {
             Clear Answers Before You Invest
           </h2>
           <p className="text-sm md:text-base text-muted-foreground leading-relaxed mb-6">
-            Straightforward details on mutual fund onboarding, goal planning, distributor disclosures, and how our supporting verticals work together.
+            Straightforward details on Regular Plan mutual fund onboarding, distributor disclosures, and the educational scope of our other verticals.
           </p>
           <div className="flex flex-wrap items-center gap-4 text-sm font-semibold">
             <Link

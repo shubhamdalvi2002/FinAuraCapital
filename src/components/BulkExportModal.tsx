@@ -113,7 +113,7 @@ export const BulkExportModal: React.FC<BulkExportModalProps> = ({
                 id="bulk-export-title"
                 className="text-base font-bold text-stone-900 dark:text-white"
               >
-                Comprehensive Financial Plan PDF
+                Comprehensive Financial Calculation Report PDF
               </h2>
               <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
                 Combine your active calculator inputs and live projections into one multi-page PDF report.

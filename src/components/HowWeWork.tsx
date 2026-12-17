@@ -15,34 +15,34 @@ interface WorkStep {
 const WORK_STEPS: WorkStep[] = [
   {
     number: '01',
-    title: 'Consult',
+    title: 'Discuss',
     summary: 'Clarify cash flow, horizon, and priorities',
     detail:
-      'We start with a structured conversation around your monthly surplus, existing investments, protection gaps, and upcoming milestones.',
+      'We start with a structured conversation around your monthly surplus, liquidity needs, horizon, and mutual fund distribution preferences.',
     icon: MessageSquare,
   },
   {
     number: '02',
-    title: 'Plan',
-    summary: 'Map each life goal to an asset mix',
+    title: 'Estimate',
+    summary: 'Model target corpus and monthly SIP needs',
     detail:
-      'Model target amounts and monthly SIP requirements using transparent calculators while keeping emergency buffers and tax efficiency intact.',
+      'Use transparent mathematical calculators to illustrate SIP, STP, or SWP numbers alongside basic emergency-buffer awareness.',
     icon: Compass,
   },
   {
     number: '03',
     title: 'Invest',
-    summary: 'Paperless execution via NJ Wealth',
+    summary: 'Regular Plan execution via NJ Wealth',
     detail:
-      'Complete digital KYC and launch mutual fund SIPs, STP migrations, or SWP payouts smoothly under AMFI Registration ARN-353581.',
+      'Complete digital KYC and execute Regular Plan mutual fund SIPs, STP migrations, or SWP payouts under AMFI Registration ARN-353581.',
     icon: TrendingUp,
   },
   {
     number: '04',
     title: 'Review',
-    summary: 'Track progress and adapt as life evolves',
+    summary: 'Track progress and adjust as timelines shift',
     detail:
-      'Periodic portfolio reviews keep your asset allocation aligned as income grows, goals get closer, or tax and insurance needs shift.',
+      'Periodic execution check-ins help keep your distributed mutual fund folios aligned with your own evolving goals and risk comfort.',
     icon: RefreshCw,
   },
 ];
@@ -121,15 +121,16 @@ export const HowWeWork: React.FC = () => {
               to="/contact"
               className="inline-flex items-center gap-2 bg-gold text-stone-950 font-bold px-6 py-2.5 rounded-full text-sm hover:bg-gold-light transition-colors"
             >
-              Book a Consultation
+              Send an Enquiry
             </Link>
             <a
               href={SITE_CONFIG.investNowUrl}
               target="_blank"
               rel="noopener noreferrer"
+              title={`Opens external NJ Wealth portal (Partner Code ${SITE_CONFIG.njPartnerCode} • Regular Plans)`}
               className="inline-flex items-center gap-2 border border-gold/30 text-stone-900 dark:text-white font-semibold px-5 py-2.5 rounded-full text-sm hover:border-gold hover:text-gold-dim dark:hover:text-gold transition-colors"
             >
-              NJ Wealth Onboarding
+              NJ Wealth Portal (External)
             </a>
           </div>
         </div>

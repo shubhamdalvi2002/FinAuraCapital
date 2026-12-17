@@ -415,7 +415,7 @@ export async function createLumpsumSummaryPdfDocument(
   // 6. Minimal Regulatory Footer & Page Numbers
   renderPdfFooters(doc, {
     disclaimer:
-      'Disclosure: Mutual fund investments are subject to market risks, read all scheme-related documents carefully. Figures shown above are mathematical illustrations based on assumed compounding rates and do not indicate or guarantee future scheme performance.',
+      'Disclosure: Mutual fund investments are subject to market risks, read all scheme-related documents carefully. Figures shown are mathematical illustrations based on assumed rates, do not guarantee future performance, and are not personalized investment advice.',
   });
 
   return doc;

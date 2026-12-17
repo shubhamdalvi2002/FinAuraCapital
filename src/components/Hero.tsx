@@ -8,12 +8,12 @@ import { SERVICE_VERTICALS, ServiceVerticalSlug } from '../data/servicesData';
 import { VerticalIcon } from './VerticalIcon';
 
 const SUPPORTING_SERVICE_CUES: Record<ServiceVerticalSlug, string> = {
-  investments: 'Mutual Funds & SIP',
-  insurance: 'Term & Health Cover',
-  banking: 'FDs & Emergency Buffer',
-  loans: 'Home & LAMF Credit',
-  'taxation-gst-accounting': 'ITR & GST Compliance',
-  'pf-epfo': 'UAN, Transfer & Claims',
+  investments: 'Regular Plan Mutual Funds & SIP',
+  insurance: 'Protection Awareness Guide',
+  banking: 'Liquidity & Emergency Buffer',
+  loans: 'Credit Readiness & EMI Guide',
+  'taxation-gst-accounting': 'Tax Estimates & Doc Prep',
+  'pf-epfo': 'UAN & EPFO Literacy',
 };
 
 export const Hero: React.FC = () => {
@@ -47,7 +47,7 @@ export const Hero: React.FC = () => {
           transition={{ duration: 0.45, delay: 0.1 }}
           className="text-gold-dim dark:text-gold text-xs tracking-[0.18em] uppercase font-bold mb-5"
         >
-          Mutual Funds &amp; Goal-Based Wealth Planning &bull; AMFI {SITE_CONFIG.amfiArn}
+          {SITE_CONFIG.platformTagline} &bull; AMFI {SITE_CONFIG.amfiArn}
         </motion.p>
 
         <motion.h1
@@ -70,9 +70,9 @@ export const Hero: React.FC = () => {
         >
           Build disciplined long-term wealth through{' '}
           <strong className="text-stone-900 dark:text-white font-semibold">
-            Mutual Fund SIPs, STP, SWP &amp; Goal-Aligned Portfolios
+            Regular Plan Mutual Fund SIPs, STP &amp; SWP
           </strong>{' '}
-          executed digitally via NJ Wealth — paired with integrated protection, tax, credit, and EPFO support.
+          executed digitally via NJ Wealth (AMFI Registered Distributor) — paired with educational protection, liquidity, credit, tax, and EPFO literacy.
         </motion.p>
 
         <motion.div
@@ -94,22 +94,25 @@ export const Hero: React.FC = () => {
               to="/calculators/goal"
               className="border border-gold/40 bg-surface-card text-stone-900 dark:text-white px-7 py-3.5 rounded-full font-bold hover:border-gold hover:text-gold-dim dark:hover:text-gold transition-colors"
             >
-              Plan Your Financial Goal
+              Estimate Goal SIP
             </Link>
           </div>
+          <p className="text-[11px] text-muted-foreground/85">
+            &ldquo;Start Mutual Fund SIP&rdquo; opens external NJ Wealth partner portal (Partner Code {SITE_CONFIG.njPartnerCode} • Regular Plans; trail commission applies).
+          </p>
           <div className="flex flex-wrap justify-center items-center gap-5 pt-1 text-xs uppercase tracking-wider font-bold">
             <Link
               to="/services/investments"
               className="inline-flex items-center gap-1.5 text-gold-dim dark:text-gold hover:underline"
             >
-              Explore Mutual Fund Solutions
+              Explore Mutual Fund Distribution
             </Link>
             <span className="text-gold/30" aria-hidden="true">|</span>
             <Link
               to="/calculators"
               className="text-muted-foreground hover:text-stone-900 dark:hover:text-white transition-colors"
             >
-              10 Planning Calculators
+              10 Financial Calculators
             </Link>
           </div>
         </motion.div>
@@ -124,7 +127,7 @@ export const Hero: React.FC = () => {
       >
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4 text-left">
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
-            Supporting Services Alongside Your Portfolio
+            Educational Financial Verticals &amp; Support
           </p>
           <Link
             to="/services"

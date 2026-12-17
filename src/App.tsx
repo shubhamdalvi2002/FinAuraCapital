@@ -14,6 +14,7 @@ import { HowWeWork } from './components/HowWeWork';
 import { TestimonialsCarousel } from './components/TestimonialsCarousel';
 import { FAQ } from './components/FAQ';
 import { Services } from './components/Services';
+import { ServiceDetail } from './components/ServiceDetail';
 import { About } from './components/About';
 import { Contact } from './components/Contact';
 import { Legal } from './components/Legal';
@@ -21,116 +22,16 @@ import { Footer } from './components/Footer';
 import { WhatsAppButton } from './components/WhatsAppButton';
 import { FinAuraAssistant } from './components/FinAuraAssistant';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
-import { getVerticalBySlug } from './data/servicesData';
-import { CalcType } from './lib/calculatorMath';
+import { getServiceBySlugs, getVerticalBySlug } from './data/servicesData';
 import { SITE_CONFIG } from './config/site';
 import { lazyWithRetry } from './lib/lazyWithRetry';
+import { VALID_CALC_TABS, getSeoForPathname } from './lib/seo';
 
 const Calculators = lazyWithRetry(() =>
   import('./components/Calculators').then((m) => ({ default: m.Calculators }))
 );
 
 export type ActivePage = 'home' | 'services' | 'calculators' | 'about' | 'contact' | 'legal';
-
-const VALID_CALC_TABS: CalcType[] = [
-  'sip',
-  'lumpsum',
-  'elss',
-  'swp',
-  'stp',
-  'retirement',
-  'emi',
-  'goal',
-  'epf',
-  'tax',
-];
-
-const CALC_META_LABELS: Record<CalcType, string> = {
-  sip: 'SIP Calculator',
-  lumpsum: 'Lumpsum Calculator',
-  elss: 'ELSS Tax-Saver Calculator',
-  swp: 'SWP Calculator',
-  stp: 'STP Calculator',
-  retirement: 'Retirement Corpus Planner',
-  emi: 'Loan EMI Calculator',
-  goal: 'Goal SIP Planner',
-  epf: 'EPF / PF Corpus Calculator',
-  tax: 'Income Tax Regime Estimator',
-};
-
-interface PageSeoMeta {
-  title: string;
-  description: string;
-}
-
-function getSeoForPathname(pathname: string): PageSeoMeta {
-  const segments = pathname.split('/').filter(Boolean);
-  const root = (segments[0] || '').toLowerCase();
-  const sub = (segments[1] || '').toLowerCase();
-
-  if (root === 'services') {
-    if (sub) {
-      const vertical = getVerticalBySlug(sub);
-      if (vertical) {
-        return {
-          title: `${vertical.name} | Financial Services — FinAura Capital`,
-          description: `${vertical.summary} Guided support by FinAura Capital (AMFI ARN-353581).`,
-        };
-      }
-    }
-    return {
-      title: 'Financial Services — 6 Integrated Verticals | FinAura Capital',
-      description:
-        'Explore FinAura Capital’s six financial verticals: Mutual Fund Investments via NJ Wealth (ARN-353581), Term & Health Insurance, Banking, Loans, Taxation/GST & Accounting, and PF/EPFO Services.',
-    };
-  }
-
-  if (root === 'calculators') {
-    const matchedTab = VALID_CALC_TABS.find((t) => t === sub);
-    if (matchedTab) {
-      return {
-        title: `${CALC_META_LABELS[matchedTab]} | Financial Calculators — FinAura Capital`,
-        description: `Use FinAura Capital’s ${CALC_META_LABELS[matchedTab]} for quick, transparent financial planning across wealth, loans, EPF, and income tax.`,
-      };
-    }
-    return {
-      title: 'Financial Calculators — SIP, Lumpsum, ELSS, SWP, STP, Retirement, EMI, Goal, EPF & Tax | FinAura Capital',
-      description:
-        'Interactive planning calculators for Mutual Fund SIP, Lumpsum, ELSS Section 80C Tax Saving, SWP, STP, Retirement Planning, Loan EMI, Goal SIP, EPF Corpus, and Old vs. New Income Tax comparisons.',
-    };
-  }
-
-  if (root === 'about') {
-    return {
-      title: 'About Shubham Dalvi & FinAura Capital | AMFI ARN-353581',
-      description:
-        'Meet Shubham Vilas Dalvi, Founder of FinAura Capital and NISM Series V-A Certified AMFI Registered Mutual Fund Distributor (ARN-353581, NJ Partner Code 103924).',
-    };
-  }
-
-  if (root === 'contact') {
-    return {
-      title: 'Contact & Advisory Enquiry | FinAura Capital',
-      description:
-        'Contact FinAura Capital via phone (+91 72189 18236), WhatsApp (+91 94236 69236), email, or online enquiry form for Investments, Insurance, Banking, Loans, Tax & EPFO.',
-    };
-  }
-
-  if (root === 'legal') {
-    return {
-      title: 'Legal, Privacy Policy & Regulatory Disclosures | FinAura Capital',
-      description:
-        'Read FinAura Capital’s Privacy Policy, Terms of Use, Mutual Fund (AMFI ARN-353581) & Insurance Disclosures, and Investor Grievance Contact.',
-    };
-  }
-
-  return {
-    title:
-      'FinAura Capital — Mutual Funds & Goal-Based Financial Planning | AMFI ARN-353581',
-    description:
-      'Goal-focused mutual fund distribution and SIP/STP/SWP planning via NJ Wealth by AMFI Registered Mutual Fund Distributor Shubham Dalvi (ARN-353581), alongside Insurance, Banking, Loans, Tax & GST, and PF/EPFO services.',
-  };
-}
 
 function getActivePage(pathname: string): ActivePage {
   const root = pathname.split('/').filter(Boolean)[0]?.toLowerCase() || '';
@@ -142,7 +43,12 @@ function getActivePage(pathname: string): ActivePage {
   return 'home';
 }
 
-function upsertMetaTag(selector: string, attributeName: 'name' | 'property', key: string, content: string) {
+function upsertMetaTag(
+  selector: string,
+  attributeName: 'name' | 'property',
+  key: string,
+  content: string
+) {
   let tag = document.querySelector<HTMLMetaElement>(selector);
   if (!tag) {
     tag = document.createElement('meta');
@@ -162,6 +68,23 @@ function upsertCanonicalLink(href: string) {
   link.setAttribute('href', href);
 }
 
+function upsertRouteJsonLd(jsonLd: Record<string, unknown> | null) {
+  const existing = document.getElementById('dynamic-route-jsonld');
+  if (!jsonLd) {
+    if (existing) existing.remove();
+    return;
+  }
+
+  let script = existing as HTMLScriptElement | null;
+  if (!script) {
+    script = document.createElement('script');
+    script.id = 'dynamic-route-jsonld';
+    script.type = 'application/ld+json';
+    document.head.appendChild(script);
+  }
+  script.textContent = JSON.stringify(jsonLd);
+}
+
 const ServicesVerticalRoute: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const matched = getVerticalBySlug(slug);
@@ -169,6 +92,22 @@ const ServicesVerticalRoute: React.FC = () => {
     return <Navigate to="/services" replace />;
   }
   return <Services activeVerticalSlug={matched.slug} />;
+};
+
+const ServiceDetailRoute: React.FC = () => {
+  const { verticalSlug, serviceSlug } = useParams<{
+    verticalSlug: string;
+    serviceSlug: string;
+  }>();
+  const vertical = getVerticalBySlug(verticalSlug);
+  if (!vertical) {
+    return <Navigate to="/services" replace />;
+  }
+  const service = getServiceBySlugs(vertical.slug, serviceSlug);
+  if (!service) {
+    return <Navigate to={`/services/${vertical.slug}`} replace />;
+  }
+  return <ServiceDetail vertical={vertical} service={service} />;
 };
 
 const CalculatorsFallback: React.FC = () => (
@@ -251,8 +190,8 @@ export default function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
 
-    const { title, description } = getSeoForPathname(location.pathname);
     const origin = window.location.origin || SITE_CONFIG.siteUrl;
+    const { title, description, jsonLd } = getSeoForPathname(location.pathname, origin);
     const normalizedPath =
       location.pathname === '/' ? '/' : location.pathname.replace(/\/+$/, '');
     const ogImageUrl = `${origin}${SITE_CONFIG.ogImagePath}`;
@@ -260,6 +199,7 @@ export default function App() {
 
     document.title = title;
     upsertCanonicalLink(pageUrl);
+    upsertRouteJsonLd(jsonLd);
     upsertMetaTag('meta[name="description"]', 'name', 'description', description);
     upsertMetaTag('meta[property="og:url"]', 'property', 'og:url', pageUrl);
     upsertMetaTag('meta[property="og:title"]', 'property', 'og:title', title);
@@ -300,6 +240,10 @@ export default function App() {
                 />
                 <Route path="/services" element={<Services />} />
                 <Route path="/services/:slug" element={<ServicesVerticalRoute />} />
+                <Route
+                  path="/services/:verticalSlug/:serviceSlug"
+                  element={<ServiceDetailRoute />}
+                />
                 <Route path="/calculators" element={<CalculatorsRoute />} />
                 <Route path="/calculators/:tab" element={<CalculatorsRoute />} />
                 <Route path="/about" element={<About />} />

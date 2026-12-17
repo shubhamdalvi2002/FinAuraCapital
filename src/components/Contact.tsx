@@ -1,10 +1,22 @@
-import React, { useEffect, useState } from 'react';
-import { Phone, MessageCircle, Mail, Instagram, Globe, Facebook, Linkedin } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Phone, MessageCircle, Mail, Instagram, Globe, Facebook, Linkedin, Info } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
-import { SERVICE_VERTICALS } from '../data/servicesData';
+import {
+  SERVICE_VERTICALS,
+  findServiceByEnquiryOrName,
+  getServicesByVertical,
+} from '../data/servicesData';
+import { getAvailabilityBadgeClasses } from './VerticalIcon';
 
 interface ContactProps {
   preselectedService?: string;
+}
+
+function resolveInitialServiceValue(preselected?: string): string {
+  if (!preselected) return '';
+  const matchedItem = findServiceByEnquiryOrName(preselected);
+  if (matchedItem) return matchedItem.enquiryValue;
+  return preselected;
 }
 
 export const Contact: React.FC<ContactProps> = ({ preselectedService }) => {
@@ -12,7 +24,7 @@ export const Contact: React.FC<ContactProps> = ({ preselectedService }) => {
     name: '',
     phone: '',
     email: '',
-    service: preselectedService || '',
+    service: resolveInitialServiceValue(preselectedService),
     message: '',
   });
   const [status, setStatus] = useState<{
@@ -23,9 +35,17 @@ export const Contact: React.FC<ContactProps> = ({ preselectedService }) => {
 
   useEffect(() => {
     if (preselectedService) {
-      setFormData((prev) => ({ ...prev, service: preselectedService }));
+      setFormData((prev) => ({
+        ...prev,
+        service: resolveInitialServiceValue(preselectedService),
+      }));
     }
   }, [preselectedService]);
+
+  const selectedCatalogItem = useMemo(
+    () => findServiceByEnquiryOrName(formData.service),
+    [formData.service]
+  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,14 +54,19 @@ export const Contact: React.FC<ContactProps> = ({ preselectedService }) => {
       return;
     }
 
+    const scopeLine = selectedCatalogItem
+      ? `Scope: ${selectedCatalogItem.authorization.status} (${selectedCatalogItem.authorization.providerScope})\n`
+      : '';
+
     const text =
       `*New Financial Enquiry - ${SITE_CONFIG.brandName}*\n\n` +
       `Name: ${formData.name.trim()}\n` +
       `Phone: ${formData.phone.trim()}\n` +
       `Email: ${formData.email.trim() || 'Not provided'}\n` +
-      `Service Vertical: ${formData.service}\n` +
+      `Selected Service: ${formData.service}\n` +
+      scopeLine +
       `Message: ${formData.message.trim() || 'No additional message'}\n\n` +
-      `_Submitted via website form_`;
+      `_Submitted via website form (no sensitive OTP/KYC credentials shared)_`;
 
     const encodedText = encodeURIComponent(text);
     const whatsappUrl = `https://wa.me/${SITE_CONFIG.whatsappDigits}?text=${encodedText}`;
@@ -65,7 +90,7 @@ export const Contact: React.FC<ContactProps> = ({ preselectedService }) => {
           Let&apos;s Start Your Financial Journey
         </h2>
         <p className="text-muted-foreground max-w-xl mx-auto text-sm md:text-base">
-          Connect with us across Investments, Insurance, Banking, Loans, Taxation/GST, or PF &amp; EPFO Services.
+          Connect for Regular Plan Mutual Fund Distribution (AMFI {SITE_CONFIG.amfiArn}) or educational queries across Protection, Banking Liquidity, Credit Readiness, Tax/GST Prep &amp; EPFO Literacy.
         </p>
       </div>
 
@@ -91,8 +116,8 @@ export const Contact: React.FC<ContactProps> = ({ preselectedService }) => {
           />
           <ContactItem
             icon={<Globe size={18} />}
-            label="Start Investing (NJ Wealth)"
-            value="Open your mutual fund account now"
+            label="NJ Wealth Partner Portal (External)"
+            value={`Regular Plan onboarding • Partner Code ${SITE_CONFIG.njPartnerCode}`}
             href={SITE_CONFIG.investNowUrl}
           />
 
@@ -163,7 +188,7 @@ export const Contact: React.FC<ContactProps> = ({ preselectedService }) => {
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="contact-service-select" className="text-xs text-muted-foreground">
-              Service Vertical / Requirement *
+              Service Vertical / Specific Service *
             </label>
             <select
               id="contact-service-select"
@@ -172,34 +197,46 @@ export const Contact: React.FC<ContactProps> = ({ preselectedService }) => {
               className="bg-surface-elevated border border-gold/25 rounded-lg text-foreground text-sm p-3 outline-none focus:border-gold transition-all"
             >
               <option value="">Select a financial service...</option>
-              <optgroup label="Core Verticals">
+              <optgroup label="Core Verticals (General)">
                 {SERVICE_VERTICALS.map((v) => (
                   <option key={v.slug} value={v.contactServiceValue}>
                     {v.contactServiceValue}
                   </option>
                 ))}
+                <option value="Mutual Fund Portfolio & Goal Review">
+                  Mutual Fund Portfolio &amp; Goal Review
+                </option>
               </optgroup>
-              <optgroup label="Specific Investment & Planning Needs">
-                <option value="Investments — SIP / SWP / STP">Investments — SIP / SWP / STP</option>
-                <option value="Investments — Retirement & Goal Planning">
-                  Investments — Retirement &amp; Goal Planning
-                </option>
-                <option value="Insurance — Term Life / Health Policy Audit">
-                  Insurance — Term Life / Health Policy Audit
-                </option>
-                <option value="Loans — Loan Against Mutual Funds (LAMF)">
-                  Loans — Loan Against Mutual Funds (LAMF)
-                </option>
-                <option value="Taxation — ITR & Capital Gains Filing">
-                  Taxation — ITR &amp; Capital Gains Filing
-                </option>
-                <option value="PF & EPFO — Transfer / Withdrawal / KYC">
-                  PF &amp; EPFO — Transfer / Withdrawal / KYC
-                </option>
-                <option value="Comprehensive Financial Review">Comprehensive Financial Review</option>
-              </optgroup>
+              {SERVICE_VERTICALS.map((v) => (
+                <optgroup key={`group-${v.slug}`} label={`${v.number}. ${v.name}`}>
+                  {getServicesByVertical(v.slug).map((svc) => (
+                    <option key={svc.id} value={svc.enquiryValue}>
+                      {svc.name} ({svc.authorization.verified ? 'Verified MFD' : svc.authorization.status})
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
             </select>
           </div>
+
+          {selectedCatalogItem && (
+            <div className="rounded-lg bg-surface-elevated border border-gold/20 p-3 text-[11px] text-muted-foreground leading-relaxed space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <Info className="w-3.5 h-3.5 text-gold-dim dark:text-gold shrink-0" />
+                <span className="font-bold text-stone-900 dark:text-white">
+                  {selectedCatalogItem.name}
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-full border text-[9px] font-bold uppercase ${getAvailabilityBadgeClasses(
+                    selectedCatalogItem.authorization.status
+                  )}`}
+                >
+                  {selectedCatalogItem.authorization.status}
+                </span>
+              </div>
+              <p>{selectedCatalogItem.authorization.providerScope}</p>
+            </div>
+          )}
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="contact-message-input" className="text-xs text-muted-foreground">
@@ -209,16 +246,21 @@ export const Contact: React.FC<ContactProps> = ({ preselectedService }) => {
               id="contact-message-input"
               value={formData.message}
               onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-              placeholder="Tell us about your goals, policy, loan, tax, or EPFO query..."
+              placeholder="Share your general mutual fund or literacy query (do not enter OTPs, PINs, passwords, UAN passwords, or Aadhaar/PAN numbers)..."
               className="bg-surface-elevated border border-gold/25 rounded-lg text-foreground text-sm p-3 outline-none focus:border-gold transition-all min-h-[110px] resize-vertical"
             />
+          </div>
+
+          <div className="rounded-lg bg-surface-elevated border border-gold/15 p-3 text-[11px] text-muted-foreground leading-relaxed">
+            <strong className="text-stone-900 dark:text-white">Privacy &amp; Security Notice:</strong>{' '}
+            {SITE_CONFIG.externalLinkNotices.whatsappPrivacyNotice} This website does not store enquiries in a database; data is formatted locally in your browser.
           </div>
 
           <button
             type="submit"
             className="bg-gold text-stone-950 py-4 rounded-full font-bold hover:bg-gold-light transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
-            Send Enquiry via WhatsApp
+            Send Enquiry via WhatsApp (External)
           </button>
 
           {status && (

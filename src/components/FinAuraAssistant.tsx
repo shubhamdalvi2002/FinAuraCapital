@@ -13,14 +13,22 @@ import {
   MessageSquare,
   Sparkles,
   PhoneCall,
+  Calculator,
+  ExternalLink,
 } from 'lucide-react';
 import { FinauraLogo } from './FinauraLogo';
 import { SITE_CONFIG } from '../config/site';
 import {
+  FinancialServiceItem,
+  SERVICE_CATALOG,
   SERVICE_VERTICALS,
   ServiceVerticalSlug,
+  getServicesByVertical,
   getVerticalBySlug,
+  searchServices,
 } from '../data/servicesData';
+import { CalcType } from '../lib/calculatorMath';
+import { CALCULATOR_REGISTRY, searchCalculators } from '../lib/calculatorRegistry';
 import { VerticalIcon } from './VerticalIcon';
 import { useNavigate } from 'react-router-dom';
 
@@ -32,7 +40,8 @@ interface Message {
   tag?: string;
   highlights?: string[];
   verticalSlug?: ServiceVerticalSlug;
-  actionType?: 'advisor_prompt' | 'call_connected';
+  service?: FinancialServiceItem;
+  actionType?: 'desk_prompt' | 'call_connected';
 }
 
 type ChatView = 'welcome' | 'vertical_topics' | 'topic_detail' | 'enquiry' | 'calling';
@@ -42,7 +51,7 @@ export const FinAuraAssistant: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [currentView, setCurrentView] = useState<ChatView>('welcome');
   const [activeVerticalSlug, setActiveVerticalSlug] = useState<ServiceVerticalSlug | null>(null);
-  const [activeTopicKey, setActiveTopicKey] = useState<string | null>(null);
+  const [activeService, setActiveService] = useState<FinancialServiceItem | null>(null);
   const [isTyping, setIsTyping] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -54,7 +63,7 @@ export const FinAuraAssistant: React.FC = () => {
     {
       id: 'welcome-msg',
       sender: 'bot',
-      text: "Hello, I'm the FinAura Capital Assistant.\nExplore Investments, Insurance, Banking, Loans, Tax & GST, or PF/EPFO — how can I help today?",
+      text: `Hello, I'm the FinAura Capital Assistant.\nBrowse all ${SERVICE_CATALOG.length} services across 6 verticals and ${CALCULATOR_REGISTRY.length} financial calculators — or search any topic above.`,
     },
   ]);
 
@@ -81,14 +90,14 @@ export const FinAuraAssistant: React.FC = () => {
   const handleReset = () => {
     setCurrentView('welcome');
     setActiveVerticalSlug(null);
-    setActiveTopicKey(null);
+    setActiveService(null);
     setSearchQuery('');
     setIsTyping(false);
     setMessages([
       {
         id: `msg-${Date.now()}`,
         sender: 'bot',
-        text: "Hello, I'm the FinAura Capital Assistant.\nExplore Investments, Insurance, Banking, Loans, Tax & GST, or PF/EPFO — how can I help today?",
+        text: `Hello, I'm the FinAura Capital Assistant.\nBrowse all ${SERVICE_CATALOG.length} services across 6 verticals and ${CALCULATOR_REGISTRY.length} financial calculators — or search any topic above.`,
       },
     ]);
   };
@@ -100,8 +109,9 @@ export const FinAuraAssistant: React.FC = () => {
     tag?: string,
     highlights?: string[],
     callback?: () => void,
-    actionType?: 'advisor_prompt' | 'call_connected',
-    verticalSlug?: ServiceVerticalSlug
+    actionType?: 'desk_prompt' | 'call_connected',
+    verticalSlug?: ServiceVerticalSlug,
+    service?: FinancialServiceItem
   ) => {
     if (sender === 'user') {
       setMessages((prev) => [
@@ -115,6 +125,7 @@ export const FinAuraAssistant: React.FC = () => {
           highlights,
           actionType,
           verticalSlug,
+          service,
         },
       ]);
       if (callback) callback();
@@ -135,10 +146,11 @@ export const FinAuraAssistant: React.FC = () => {
           highlights,
           actionType,
           verticalSlug,
+          service,
         },
       ]);
       if (callback) callback();
-    }, 220);
+    }, 200);
   };
 
   const selectVertical = (slug: ServiceVerticalSlug) => {
@@ -148,52 +160,50 @@ export const FinAuraAssistant: React.FC = () => {
     setSearchQuery('');
     addMessageWithTyping('user', vertical.name);
     setActiveVerticalSlug(slug);
-    setActiveTopicKey(null);
+    setActiveService(null);
 
     addMessageWithTyping('bot', vertical.assistantPrompt, undefined, undefined, undefined, () => {
       setCurrentView('vertical_topics');
     });
   };
 
-  const selectTopic = (slug: ServiceVerticalSlug, topicKey: string) => {
-    const vertical = getVerticalBySlug(slug);
-    const topic = vertical?.assistantTopics.find((t) => t.key === topicKey);
-    if (!vertical || !topic) return;
-
+  const selectServiceItem = (service: FinancialServiceItem) => {
     setSearchQuery('');
-    addMessageWithTyping('user', topic.label);
-    setActiveVerticalSlug(slug);
-    setActiveTopicKey(topicKey);
+    addMessageWithTyping('user', service.name);
+    setActiveVerticalSlug(service.verticalSlug);
+    setActiveService(service);
 
     addMessageWithTyping(
       'bot',
-      topic.content,
-      topic.title,
-      topic.tag,
-      topic.highlights,
+      `${service.shortDescription}\n\nScope: ${service.authorization.status} (${service.authorization.providerScope})`,
+      service.name,
+      service.authorization.status,
+      service.keyFeatures.slice(0, 3),
       () => {
         setTimeout(() => {
           addMessageWithTyping(
             'bot',
-            'Would you like to speak with our advisory desk or send an enquiry?',
+            'Open the full service guide, try a matching calculator, or submit an enquiry below.',
             undefined,
             undefined,
             undefined,
             undefined,
-            'advisor_prompt',
-            slug
+            'desk_prompt',
+            service.verticalSlug,
+            service
           );
-        }, 100);
+        }, 90);
         setCurrentView('topic_detail');
       },
       undefined,
-      slug
+      service.verticalSlug,
+      service
     );
   };
 
-  const handleCallAdvisor = () => {
+  const handleCallDesk = () => {
     setSearchQuery('');
-    addMessageWithTyping('user', 'Speak with Financial Advisor');
+    addMessageWithTyping('user', 'Speak with Distributor / Support Desk');
 
     try {
       window.location.href = SITE_CONFIG.phoneHref;
@@ -203,13 +213,13 @@ export const FinAuraAssistant: React.FC = () => {
 
     addMessageWithTyping(
       'bot',
-      `Connecting you directly with our advisory desk at ${SITE_CONFIG.phoneDisplay}.\n\nIf your dialer didn't launch automatically, tap the button below to dial directly.`,
-      'Direct Advisory Desk Call',
+      `Connecting you directly with our distributor & support desk at ${SITE_CONFIG.phoneDisplay}.\n\nIf your dialer didn't launch automatically, tap the button below to dial directly.`,
+      'Direct Support Desk Call',
       'Direct Dialing',
       [
-        `Advisor Phone: ${SITE_CONFIG.phoneDisplay}`,
-        'Guidance across all 6 financial service verticals',
-        `Led by ${SITE_CONFIG.founderName} (${SITE_CONFIG.amfiArn})`,
+        `Support Desk Phone: ${SITE_CONFIG.phoneDisplay}`,
+        'AMFI ARN-353581 MFD & educational literacy verticals',
+        `Led by ${SITE_CONFIG.founderName} (Not a SEBI RIA)`,
       ],
       () => {
         setCurrentView('calling');
@@ -218,12 +228,18 @@ export const FinAuraAssistant: React.FC = () => {
     );
   };
 
-  const handleEnquiryClick = () => {
+  const handleEnquiryClick = (service?: FinancialServiceItem | null) => {
     setSearchQuery('');
+    if (service) {
+      navigate(`/contact?service=${encodeURIComponent(service.enquiryValue)}`);
+      setIsOpen(false);
+      return;
+    }
+
     addMessageWithTyping('user', 'Send Enquiry Form');
     addMessageWithTyping(
       'bot',
-      'Please continue to our online enquiry form or WhatsApp desk. Our team will review your requirements and connect with you.',
+      'Please continue to our online contact form, Google Form, or WhatsApp desk. Never include OTPs, PINs, or passwords.',
       undefined,
       undefined,
       undefined,
@@ -233,8 +249,18 @@ export const FinAuraAssistant: React.FC = () => {
     );
   };
 
+  const handleOpenServiceGuide = (service: FinancialServiceItem) => {
+    navigate(`/services/${service.verticalSlug}/${service.slug}`);
+    setIsOpen(false);
+  };
+
   const handleOpenVerticalPage = (slug: ServiceVerticalSlug) => {
     navigate(`/services/${slug}`);
+    setIsOpen(false);
+  };
+
+  const handleOpenCalculator = (tab: CalcType) => {
+    navigate(`/calculators/${tab}`);
     setIsOpen(false);
   };
 
@@ -245,28 +271,13 @@ export const FinAuraAssistant: React.FC = () => {
   };
 
   const activeVertical = activeVerticalSlug ? getVerticalBySlug(activeVerticalSlug) : undefined;
-
-  // Flatten all topics across all 6 verticals for instant search
-  const allTopics = SERVICE_VERTICALS.flatMap((vertical) =>
-    vertical.assistantTopics.map((topic) => ({
-      ...topic,
-      verticalSlug: vertical.slug,
-      verticalName: vertical.name,
-    }))
-  );
+  const activeVerticalServices = activeVerticalSlug
+    ? getServicesByVertical(activeVerticalSlug)
+    : [];
 
   const q = searchQuery.trim().toLowerCase();
-  const filteredTopics =
-    q === ''
-      ? []
-      : allTopics.filter(
-          (t) =>
-            t.label.toLowerCase().includes(q) ||
-            t.title.toLowerCase().includes(q) ||
-            t.content.toLowerCase().includes(q) ||
-            t.tag.toLowerCase().includes(q) ||
-            t.verticalName.toLowerCase().includes(q)
-        );
+  const filteredServices = q === '' ? [] : searchServices({ query: q });
+  const filteredCalculators = q === '' ? [] : searchCalculators(q, 'All');
 
   return (
     <>
@@ -315,7 +326,7 @@ export const FinAuraAssistant: React.FC = () => {
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" title="Active" />
                   </div>
                   <p className="text-[11px] text-blue-200/90 font-medium mt-0.5">
-                    6-Vertical Financial Platform Guide
+                    {SERVICE_CATALOG.length} Services Directory &bull; Non-RIA Guide
                   </p>
                 </div>
               </div>
@@ -350,14 +361,14 @@ export const FinAuraAssistant: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search SIP, Health, FD, Loans, GST, EPFO..."
+                placeholder="Search FD, RD, PPF, GST, CAGR, HLV, Step-up SIP, UAN..."
                 className="w-full bg-transparent text-xs text-slate-800 placeholder-slate-400 focus:outline-none"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="text-slate-400 hover:text-slate-600 p-0.5"
+                  className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -370,11 +381,12 @@ export const FinAuraAssistant: React.FC = () => {
                 {(q.includes('yes') ||
                   q.includes('call') ||
                   q.includes('advisor') ||
+                  q.includes('adviser') ||
                   q.includes('7218') ||
                   q.includes('speak')) && (
                   <button
                     type="button"
-                    onClick={handleCallAdvisor}
+                    onClick={handleCallDesk}
                     className="w-full bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-300 p-2.5 rounded-xl text-left transition-all group flex items-center justify-between shadow-xs cursor-pointer"
                   >
                     <div>
@@ -385,7 +397,7 @@ export const FinAuraAssistant: React.FC = () => {
                         </span>
                       </div>
                       <div className="font-semibold text-xs text-emerald-950">
-                        Call Financial Advisor
+                        Call Distributor / Support Desk
                       </div>
                       <p className="text-[11px] text-emerald-700/90 font-mono mt-0.5">
                         {SITE_CONFIG.phoneDisplay}
@@ -394,10 +406,10 @@ export const FinAuraAssistant: React.FC = () => {
                   </button>
                 )}
 
-                {(q.includes('enquiry') || q.includes('form')) && (
+                {(q.includes('enquiry') || q.includes('form') || q.includes('contact')) && (
                   <button
                     type="button"
-                    onClick={handleEnquiryClick}
+                    onClick={() => handleEnquiryClick(null)}
                     className="w-full bg-blue-50 hover:bg-blue-100/80 border border-blue-200 p-2.5 rounded-xl text-left transition-all group flex items-center justify-between shadow-xs cursor-pointer"
                   >
                     <div>
@@ -408,57 +420,97 @@ export const FinAuraAssistant: React.FC = () => {
                         </span>
                       </div>
                       <div className="font-semibold text-xs text-blue-950">
-                        Send Online Enquiry Form
+                        Open Contact / Enquiry Options
                       </div>
                       <p className="text-[11px] text-slate-500 mt-0.5">
-                        Google Form &amp; WhatsApp Consultation
+                        Website Form, Google Form &amp; WhatsApp Desk
                       </p>
                     </div>
                   </button>
                 )}
 
-                <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider px-1">
-                  Matching Results ({filteredTopics.length})
-                </div>
-                {filteredTopics.length > 0 ? (
-                  filteredTopics.map((topic) => (
-                    <button
-                      key={`${topic.verticalSlug}-${topic.key}`}
-                      type="button"
-                      onClick={() => selectTopic(topic.verticalSlug, topic.key)}
-                      className="w-full bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 p-2.5 rounded-xl text-left transition-all group flex items-center justify-between shadow-sm cursor-pointer"
-                    >
-                      <div>
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-semibold text-xs text-blue-950 group-hover:text-blue-700">
-                            {topic.label}
-                          </span>
-                          <span className="text-[9px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-medium">
-                            {topic.verticalName}
-                          </span>
-                          <span className="text-[9px] bg-blue-100/80 text-blue-800 px-1.5 py-0.5 rounded font-medium">
-                            {topic.tag}
-                          </span>
+                {filteredCalculators.length > 0 && (
+                  <>
+                    <div className="text-[11px] font-semibold text-blue-700 uppercase tracking-wider px-1 pt-1">
+                      Matching Calculators ({filteredCalculators.length})
+                    </div>
+                    {filteredCalculators.map((calc) => (
+                      <button
+                        key={calc.id}
+                        type="button"
+                        onClick={() => handleOpenCalculator(calc.id)}
+                        className="w-full bg-blue-50/70 hover:bg-blue-100/80 border border-blue-200 hover:border-blue-400 p-2.5 rounded-xl text-left transition-all group flex items-center justify-between shadow-xs cursor-pointer"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <Calculator className="w-3.5 h-3.5 text-blue-700 shrink-0" />
+                            <span className="font-semibold text-xs text-blue-950 group-hover:text-blue-700">
+                              {calc.name}
+                            </span>
+                            <span className="text-[9px] bg-white text-blue-800 px-1.5 py-0.5 rounded border border-blue-200 font-medium">
+                              {calc.category}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-600 line-clamp-1 mt-0.5">
+                            {calc.description}
+                          </p>
                         </div>
-                        <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
-                          {topic.content}
-                        </p>
-                      </div>
-                    </button>
-                  ))
-                ) : (
+                      </button>
+                    ))}
+                  </>
+                )}
+
+                <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider px-1 pt-1">
+                  Matching Services ({filteredServices.length})
+                </div>
+                {filteredServices.length > 0 ? (
+                  filteredServices.map((svc) => {
+                    const vName = getVerticalBySlug(svc.verticalSlug)?.shortName || svc.verticalSlug;
+                    return (
+                      <button
+                        key={svc.id}
+                        type="button"
+                        onClick={() => selectServiceItem(svc)}
+                        className="w-full bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 p-2.5 rounded-xl text-left transition-all group flex items-center justify-between shadow-sm cursor-pointer"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-semibold text-xs text-blue-950 group-hover:text-blue-700">
+                              {svc.name}
+                            </span>
+                            <span className="text-[9px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-medium">
+                              {vName}
+                            </span>
+                            <span
+                              className={`text-[9px] px-1.5 py-0.5 rounded font-medium ${
+                                svc.authorization.verified
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-blue-100/80 text-blue-800'
+                              }`}
+                            >
+                              {svc.authorization.verified ? 'Verified MFD' : svc.authorization.status}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
+                            {svc.shortDescription}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })
+                ) : filteredCalculators.length === 0 ? (
                   <div className="text-center py-8 px-4 text-slate-500 text-xs space-y-3">
-                    <p>No exact topic match for &ldquo;{searchQuery}&rdquo;.</p>
+                    <p>No exact service or calculator match for &ldquo;{searchQuery}&rdquo;.</p>
                     <button
                       type="button"
-                      onClick={handleCallAdvisor}
+                      onClick={handleCallDesk}
                       className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
                     >
                       <PhoneCall className="w-3.5 h-3.5" />
-                      <span>Ask Advisor Directly</span>
+                      <span>Ask Support Desk</span>
                     </button>
                   </div>
-                )}
+                ) : null}
               </div>
             ) : (
               /* Conversation Stream */
@@ -481,11 +533,11 @@ export const FinAuraAssistant: React.FC = () => {
                       {msg.title && (
                         <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-100">
                           <div className="flex items-center gap-1.5 font-bold text-blue-950 text-xs">
-                            <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-                            {msg.title}
+                            <Sparkles className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                            <span>{msg.title}</span>
                           </div>
                           {msg.tag && (
-                            <span className="text-[9px] bg-blue-50 text-blue-700 font-semibold px-2 py-0.5 rounded-full border border-blue-100">
+                            <span className="text-[9px] bg-blue-50 text-blue-700 font-semibold px-2 py-0.5 rounded-full border border-blue-100 shrink-0">
                               {msg.tag}
                             </span>
                           )}
@@ -510,30 +562,56 @@ export const FinAuraAssistant: React.FC = () => {
                         </div>
                       )}
 
-                      {msg.sender === 'bot' && msg.actionType === 'advisor_prompt' && (
+                      {msg.sender === 'bot' && msg.actionType === 'desk_prompt' && (
                         <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-col gap-1.5">
+                          {msg.service && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenServiceGuide(msg.service!)}
+                              className="w-full bg-blue-950 hover:bg-blue-900 text-white font-semibold text-xs py-2 px-3 rounded-lg flex items-center justify-between transition-all cursor-pointer"
+                            >
+                              <span>Open Full Service Guide</span>
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+
+                          {msg.service && msg.service.relatedCalculators.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleOpenCalculator(msg.service!.relatedCalculators[0].tab)
+                              }
+                              className="w-full bg-blue-50 hover:bg-blue-100 text-blue-900 font-medium text-xs py-1.5 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                            >
+                              <Calculator className="w-3.5 h-3.5 text-blue-700" />
+                              <span>Open {msg.service.relatedCalculators[0].label}</span>
+                            </button>
+                          )}
+
                           <button
                             type="button"
-                            onClick={handleCallAdvisor}
+                            onClick={() => handleEnquiryClick(msg.service)}
+                            className="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium text-xs py-1.5 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                          >
+                            <FileSignature className="w-3.5 h-3.5 text-slate-600" />
+                            <span>Enquire About This Service</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={handleCallDesk}
                             className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-2 px-3 rounded-lg flex items-center justify-between transition-all shadow-xs cursor-pointer"
                           >
                             <div className="flex items-center gap-1.5">
                               <PhoneCall className="w-3.5 h-3.5" />
-                              <span>Speak with Advisor</span>
+                              <span>Speak with Support Desk</span>
                             </div>
                             <span className="text-[10px] bg-emerald-700/90 px-1.5 py-0.5 rounded font-mono">
                               {SITE_CONFIG.phoneDisplay}
                             </span>
                           </button>
-                          <button
-                            type="button"
-                            onClick={handleEnquiryClick}
-                            className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs py-1.5 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                          >
-                            <FileSignature className="w-3.5 h-3.5 text-slate-500" />
-                            <span>Send Enquiry Form</span>
-                          </button>
-                          {msg.verticalSlug && (
+
+                          {!msg.service && msg.verticalSlug && (
                             <button
                               type="button"
                               onClick={() => handleOpenVerticalPage(msg.verticalSlug!)}
@@ -604,47 +682,66 @@ export const FinAuraAssistant: React.FC = () => {
                 <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider flex items-center justify-between">
                   <span>
                     {currentView === 'welcome' && 'Select Service Vertical'}
-                    {currentView === 'vertical_topics' && `${activeVertical?.name || 'Service'} Topics`}
-                    {currentView === 'topic_detail' && 'Advisor Call / Enquiry'}
+                    {currentView === 'vertical_topics' && `${activeVertical?.name || 'Service'} Directory`}
+                    {currentView === 'topic_detail' && 'Next Actions'}
                     {currentView === 'enquiry' && 'Submit Enquiry'}
-                    {currentView === 'calling' && 'Direct Advisor Call'}
+                    {currentView === 'calling' && 'Direct Desk Call'}
                   </span>
-                  <span className="text-[9px] text-slate-400 font-normal">Rule-based • 6 Verticals</span>
+                  <span className="text-[9px] text-slate-400 font-normal">
+                    Rule-based &bull; {SERVICE_CATALOG.length} Services
+                  </span>
                 </div>
 
                 <div className="flex flex-col gap-1.5 max-h-[195px] overflow-y-auto pr-1">
                   {currentView === 'welcome' && (
                     <div className="space-y-1.5">
                       <div className="grid grid-cols-2 gap-1.5">
-                        {SERVICE_VERTICALS.map((v) => (
-                          <button
-                            key={v.slug}
-                            type="button"
-                            onClick={() => selectVertical(v.slug)}
-                            className="bg-gradient-to-b from-white to-slate-50 hover:to-blue-50 border border-slate-200 hover:border-blue-300 text-slate-900 p-2.5 rounded-xl text-left transition-all cursor-pointer flex items-center gap-2"
-                          >
-                            <div className="w-7 h-7 rounded-lg bg-blue-950 text-white flex items-center justify-center shrink-0">
-                              <VerticalIcon slug={v.slug} className="w-3.5 h-3.5" />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="font-bold text-[11.5px] text-blue-950 truncate">
-                                {v.shortName}
+                        {SERVICE_VERTICALS.map((v) => {
+                          const count = getServicesByVertical(v.slug).length;
+                          return (
+                            <button
+                              key={v.slug}
+                              type="button"
+                              onClick={() => selectVertical(v.slug)}
+                              className="bg-gradient-to-b from-white to-slate-50 hover:to-blue-50 border border-slate-200 hover:border-blue-300 text-slate-900 p-2.5 rounded-xl text-left transition-all cursor-pointer flex items-center gap-2"
+                            >
+                              <div className="w-7 h-7 rounded-lg bg-blue-950 text-white flex items-center justify-center shrink-0">
+                                <VerticalIcon slug={v.slug} className="w-3.5 h-3.5" />
                               </div>
-                              <div className="text-[9.5px] text-slate-500 truncate">
-                                {v.assistantTopics.length} topics
+                              <div className="min-w-0">
+                                <div className="font-bold text-[11.5px] text-blue-950 truncate">
+                                  {v.shortName}
+                                </div>
+                                <div className="text-[9.5px] text-slate-500 truncate">
+                                  {count} services
+                                </div>
                               </div>
-                            </div>
-                          </button>
-                        ))}
+                            </button>
+                          );
+                        })}
                       </div>
                       <button
                         type="button"
-                        onClick={handleCallAdvisor}
+                        onClick={() => {
+                          navigate('/calculators');
+                          setIsOpen(false);
+                        }}
+                        className="w-full bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-950 font-semibold px-3 py-2 rounded-xl text-xs flex items-center justify-between transition-all cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Calculator className="w-3.5 h-3.5 text-blue-700" />
+                          <span>Browse All {CALCULATOR_REGISTRY.length} Financial Calculators</span>
+                        </span>
+                        <ExternalLink className="w-3.5 h-3.5 text-blue-700" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCallDesk}
                         className="w-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-950 font-semibold px-3 py-2 rounded-xl text-xs flex items-center justify-between transition-all cursor-pointer"
                       >
                         <span className="flex items-center gap-2">
                           <PhoneCall className="w-3.5 h-3.5 text-emerald-700" />
-                          <span>Call Advisor Desk Directly</span>
+                          <span>Call Support Desk Directly</span>
                         </span>
                         <span className="text-[10px] font-mono text-emerald-800">
                           {SITE_CONFIG.phoneDisplay}
@@ -655,19 +752,27 @@ export const FinAuraAssistant: React.FC = () => {
 
                   {currentView === 'vertical_topics' && activeVertical && (
                     <>
-                      {activeVertical.assistantTopics.map((item) => (
+                      {activeVerticalServices.map((svc) => (
                         <button
-                          key={item.key}
+                          key={svc.id}
                           type="button"
-                          onClick={() => selectTopic(activeVertical.slug, item.key)}
-                          className="w-full bg-white hover:bg-blue-50/70 border border-slate-200 hover:border-blue-300 text-blue-950 font-medium px-3 py-2 rounded-lg text-xs flex items-center justify-between transition-all text-left cursor-pointer"
+                          onClick={() => selectServiceItem(svc)}
+                          className="w-full bg-white hover:bg-blue-50/70 border border-slate-200 hover:border-blue-300 text-blue-950 font-medium px-3 py-2 rounded-lg text-xs flex items-center justify-between gap-2 transition-all text-left cursor-pointer"
                         >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="font-semibold text-slate-800 truncate">{item.label}</span>
-                            <span className="text-[9px] text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded font-medium shrink-0">
-                              {item.tag}
-                            </span>
-                          </div>
+                          <span className="font-semibold text-slate-800 truncate">{svc.name}</span>
+                          <span
+                            className={`text-[9px] px-1.5 py-0.5 rounded font-medium shrink-0 ${
+                              svc.authorization.verified
+                                ? 'text-emerald-700 bg-emerald-50'
+                                : 'text-blue-600 bg-blue-50'
+                            }`}
+                          >
+                            {svc.authorization.verified
+                              ? 'Verified'
+                              : svc.authorization.status === 'Coming Soon'
+                                ? 'Soon'
+                                : 'Guide'}
+                          </span>
                         </button>
                       ))}
                       <button
@@ -683,28 +788,25 @@ export const FinAuraAssistant: React.FC = () => {
                   {currentView === 'topic_detail' && (
                     <>
                       <div className="flex flex-col gap-1.5">
-                        <button
-                          type="button"
-                          onClick={handleCallAdvisor}
-                          className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-semibold px-3.5 py-2.5 rounded-lg text-xs flex items-center justify-between transition-all shadow-xs cursor-pointer"
-                        >
-                          <div className="flex items-center gap-2">
-                            <PhoneCall className="w-3.5 h-3.5 text-white" />
-                            <span className="font-bold">Call Financial Advisor</span>
-                          </div>
-                          <span className="text-[11px] bg-white/20 px-2 py-0.5 rounded text-white font-mono">
-                            {SITE_CONFIG.phoneDisplay}
-                          </span>
-                        </button>
+                        {activeService && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenServiceGuide(activeService)}
+                            className="w-full bg-blue-950 hover:bg-blue-900 text-white font-semibold px-3.5 py-2 rounded-lg text-xs flex items-center justify-between transition-all shadow-xs cursor-pointer"
+                          >
+                            <span>Open Full {activeService.name} Page</span>
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </button>
+                        )}
 
                         <button
                           type="button"
-                          onClick={handleEnquiryClick}
+                          onClick={() => handleEnquiryClick(activeService)}
                           className="w-full bg-white hover:bg-blue-50/70 border border-blue-200 hover:border-blue-300 text-blue-950 font-semibold px-3.5 py-2 rounded-lg text-xs flex items-center justify-between transition-all shadow-xs cursor-pointer"
                         >
                           <div className="flex items-center gap-2">
                             <FileSignature className="w-3.5 h-3.5 text-blue-600" />
-                            <span>Send Enquiry Form</span>
+                            <span>Enquire on Contact Page</span>
                           </div>
                         </button>
                       </div>
@@ -722,7 +824,7 @@ export const FinAuraAssistant: React.FC = () => {
                           className="bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-medium py-1.5 px-2 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
                           <ListFilter className="w-3.5 h-3.5 text-blue-600" />
-                          <span>{activeVertical?.shortName || 'Topics'}</span>
+                          <span>{activeVertical?.shortName || 'Services'}</span>
                         </button>
                         <button
                           type="button"
@@ -763,7 +865,7 @@ export const FinAuraAssistant: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => {
-                            if (activeVerticalSlug && activeTopicKey) {
+                            if (activeVerticalSlug && activeService) {
                               setCurrentView('topic_detail');
                             } else if (activeVerticalSlug) {
                               setCurrentView('vertical_topics');
@@ -799,7 +901,7 @@ export const FinAuraAssistant: React.FC = () => {
 
                         <button
                           type="button"
-                          onClick={handleEnquiryClick}
+                          onClick={() => handleEnquiryClick(activeService)}
                           className="w-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-medium py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
                           <FileSignature className="w-3.5 h-3.5 text-blue-600" />
@@ -811,7 +913,7 @@ export const FinAuraAssistant: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => {
-                            if (activeVerticalSlug && activeTopicKey) {
+                            if (activeVerticalSlug && activeService) {
                               setCurrentView('topic_detail');
                             } else {
                               handleReset();
@@ -836,8 +938,8 @@ export const FinAuraAssistant: React.FC = () => {
             )}
 
             {/* Educational Disclaimer Footer */}
-            <div className="px-3 py-1.5 bg-slate-100 border-t border-slate-200 text-[9.5px] text-slate-500 text-center leading-tight select-none">
-              Educational purposes only. Mutual funds are subject to market risks. Terms apply across verticals.
+            <div className="px-3 py-1.5 bg-slate-100 border-t border-slate-200 text-[9.5px] text-slate-600 text-center leading-tight select-none">
+              Educational guide only — not SEBI RIA advice or insurance intermediation. Never share OTPs, PINs, or passwords. Mutual funds are subject to market risks.
             </div>
           </motion.div>
         )}

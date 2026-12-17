@@ -50,9 +50,10 @@ export const Footer: React.FC = () => {
                 href={SITE_CONFIG.investNowUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                title={`Opens external NJ Wealth partner portal (Partner Code ${SITE_CONFIG.njPartnerCode} • Regular Plans)`}
                 className="text-muted-foreground text-xs font-semibold uppercase tracking-wider hover:text-gold-dim dark:hover:text-gold transition-colors"
               >
-                Invest Now
+                Invest Now (NJ Portal)
               </a>
             </div>
 
@@ -120,9 +121,14 @@ export const Footer: React.FC = () => {
           ))}
         </div>
 
-        <p className="text-center text-[11px] text-muted-foreground/85 leading-relaxed pt-2 border-t border-gold/10">
-          Mutual fund investments are subject to market risks, read all scheme-related documents carefully.
-        </p>
+        <div className="text-center text-[11px] text-muted-foreground/85 leading-relaxed pt-2 border-t border-gold/10 space-y-1">
+          <p className="font-medium text-stone-800 dark:text-stone-200">
+            {SITE_CONFIG.regulatoryDisclosures.sebiAmfiMandatoryWarning}
+          </p>
+          <p>
+            AMFI Registered Mutual Fund Distributor ({SITE_CONFIG.amfiArn}) • Not a SEBI Registered Investment Adviser (RIA) • Facilitates Regular Plans via NJ Wealth (Partner Code {SITE_CONFIG.njPartnerCode}); trail commissions apply. Insurance, Credit, Tax &amp; EPFO sections are educational literacy guides unless verified.
+          </p>
+        </div>
       </div>
     </footer>
   );

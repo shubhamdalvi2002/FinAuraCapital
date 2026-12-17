@@ -1,6 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import { jsPDF } from 'jspdf';
-import { calculateSIP, calculateSWP, calculateLumpsum, calculateELSS } from '../calculatorMath';
+import {
+  calculateSIP,
+  calculateStepUpSIPComparison,
+  calculateSWP,
+  calculateLumpsum,
+  calculateELSS,
+  calculateRetirement,
+  calculateIncomeTax,
+  calculateIncomeTaxBracketComparison,
+  INCOME_TAX_BRACKET_SAMPLES,
+} from '../calculatorMath';
 import {
   REPORT_BRAND_INFO,
   PDF_LAYOUT,
@@ -23,6 +33,8 @@ import { buildLumpsumSummaryHtml } from '../lumpsumSummaryExport';
 import { createLumpsumSummaryPdfDocument } from '../lumpsumPdfExport';
 import { buildElssSummaryHtml } from '../elssSummaryExport';
 import { createElssSummaryPdfDocument } from '../elssPdfExport';
+import { createRetirementSummaryPdfDocument } from '../retirementPdfExport';
+import { createTaxSummaryPdfDocument } from '../taxPdfExport';
 import {
   DEFAULT_CALCULATOR_PLANS_STATE,
   buildBulkSummarySections,
@@ -53,19 +65,35 @@ const EXCLUDED_REPORT_STRINGS = [
   'instagram',
   'facebook',
   'linkedin',
+  'investment adviser',
+  'financial advisor',
+  'wealth adviser',
+  'financial planner',
+  'comprehensive financial planning report',
+  'comprehensive financial plan',
 ];
 
 function decodePdfText(doc: jsPDF): string {
   return new TextDecoder('latin1').decode(new Uint8Array(doc.output('arraybuffer')));
 }
 
-function assertReportBrandingCompliance(content: string, format: 'pdf' | 'html' = 'pdf'): void {
-  const normalized = format === 'html' ? content.replace(/&amp;/g, '&') : content;
+function assertReportBrandingCompliance(
+  content: string,
+  format: 'pdf' | 'html' = 'pdf',
+  requireDisclaimerNonAdvisory = true
+): void {
+  const normalized =
+    format === 'html'
+      ? content.replace(/&amp;/g, '&')
+      : content.replace(/\)\s*Tj\s*T\*\s*\(/g, ' ');
   for (const required of REQUIRED_REPORT_STRINGS) {
     expect(normalized).toContain(required);
   }
   const lower = normalized.toLowerCase();
   expect(lower).toContain('business contact');
+  if (requireDisclaimerNonAdvisory) {
+    expect(lower).toContain('not personalized');
+  }
   for (const forbidden of EXCLUDED_REPORT_STRINGS) {
     expect(lower).not.toContain(forbidden);
   }
@@ -369,6 +397,10 @@ describe('Bulk PDF export helpers', () => {
           ...DEFAULT_CALCULATOR_PLANS_STATE.emi,
           loanAmount: 5000000,
         },
+        tax: {
+          ...DEFAULT_CALCULATOR_PLANS_STATE.tax,
+          financialYear: '2025-26',
+        },
       },
       includedTabs: ['sip', 'emi', 'tax'],
       generatedAt: new Date('2026-12-14T00:00:00Z'),
@@ -377,6 +409,13 @@ describe('Bulk PDF export helpers', () => {
     expect(subsetPdf.getNumberOfPages()).toBeGreaterThanOrEqual(2);
     const subsetBytes = subsetPdf.output('arraybuffer');
     expect(new TextDecoder().decode(new Uint8Array(subsetBytes.slice(0, 5)))).toBe('%PDF-');
+    const subsetText = decodePdfText(subsetPdf);
+    expect(subsetText).toContain('FY 2025-26');
+    expect(subsetText).toContain('AY 2026-27');
+
+    const fullText = decodePdfText(fullPdf);
+    expect(fullText).toContain('FY 2026-27');
+    expect(fullText).toContain('AY 2027-28');
   });
 });
 
@@ -421,7 +460,7 @@ describe('PDF branding utility and cross-report header compliance', () => {
     expect(manualLayout.contentWidth).toBe(PDF_LAYOUT.contentWidth);
 
     const pdfText = decodePdfText(doc);
-    assertReportBrandingCompliance(pdfText);
+    assertReportBrandingCompliance(pdfText, 'pdf', false);
     expect(pdfText).toContain('Page 1 of 2');
     expect(pdfText).toContain('Page 2 of 2');
   });
@@ -730,4 +769,177 @@ describe('PDF branding utility and cross-report header compliance', () => {
     expect(bulkText).toContain(`Page ${bulkDoc.getNumberOfPages()} of ${bulkDoc.getNumberOfPages()}`);
   });
 });
+
+describe('Retirement & Income Tax branded vector PDF reports', () => {
+  it('generates multi-page Retirement Readiness PDF with existing savings offset and strict branding compliance', async () => {
+    const date = new Date('2026-12-15T00:00:00Z');
+    const ret = calculateRetirement(30, 60, 50000, 6, 12, 8, 25, 1000000);
+    const doc = await createRetirementSummaryPdfDocument({
+      currentAge: 30,
+      retireAge: 60,
+      expenses: 50000,
+      existingSavings: 1000000,
+      existingSavingsFutureValue: ret.existingSavingsFutureValue,
+      inflation: 6,
+      preReturn: 12,
+      postReturn: 8,
+      payoutYears: 25,
+      monthlyExpensesAtRetire: ret.monthlyExpensesAtRetire,
+      monthlySavingsRequired: ret.monthlySavingsRequired,
+      corpusRequired: ret.corpusRequired,
+      projectedCorpusAtRetire: ret.projectedCorpusAtRetire,
+      investedCapital: ret.investedCapital,
+      estimatedReturnGrowth: ret.estimatedReturnGrowth,
+      chartData: ret.chartData,
+      schedule: ret.schedule,
+      generatedAt: date,
+    });
+
+    expect(doc.getNumberOfPages()).toBeGreaterThanOrEqual(2);
+    const rawPdf = doc.output('arraybuffer');
+    expect(rawPdf.byteLength).toBeGreaterThan(2500);
+    expect(new TextDecoder().decode(new Uint8Array(rawPdf.slice(0, 5)))).toBe('%PDF-');
+
+    const text = decodePdfText(doc);
+    assertReportBrandingCompliance(text);
+    expect(text).toContain('Retirement Readiness Report');
+    expect(text).toContain('Existing Corpus FV');
+    expect(text).toContain('YEAR-BY-YEAR ACCUMULATION SCHEDULE');
+    expect(text).toContain(`Page 1 of ${doc.getNumberOfPages()}`);
+    expect(text).toContain(`Page ${doc.getNumberOfPages()} of ${doc.getNumberOfPages()}`);
+  });
+
+  it('generates FY 2026-27 and FY 2025-26 Income Tax Comparison PDFs with surcharge disclosures and branding compliance', async () => {
+    const date = new Date('2026-12-15T00:00:00Z');
+    const taxRes26 = calculateIncomeTax(6000000, 150000, 25000, 50000, true, '2026-27');
+    const brackets26 = calculateIncomeTaxBracketComparison(
+      150000,
+      25000,
+      50000,
+      true,
+      INCOME_TAX_BRACKET_SAMPLES,
+      '2026-27'
+    );
+
+    const doc26 = await createTaxSummaryPdfDocument({
+      financialYear: '2026-27',
+      grossIncome: 6000000,
+      section80C: 150000,
+      section80D: 25000,
+      otherDeductions: 50000,
+      isSalaried: true,
+      result: taxRes26,
+      bracketComparison: brackets26,
+      generatedAt: date,
+    });
+
+    expect(doc26.getNumberOfPages()).toBeGreaterThanOrEqual(1);
+    const raw26 = doc26.output('arraybuffer');
+    expect(raw26.byteLength).toBeGreaterThan(2500);
+    expect(new TextDecoder().decode(new Uint8Array(raw26.slice(0, 5)))).toBe('%PDF-');
+
+    const text26 = decodePdfText(doc26);
+    assertReportBrandingCompliance(text26);
+    expect(text26).toContain('Income Tax Comparison Report \\(FY 2026-27\\)');
+    expect(text26).toContain('AY 2027-28');
+    expect(text26).toContain('Surcharge');
+    expect(text26).toContain('Excludes senior 60+/80+ exemptions');
+
+    const taxRes25 = calculateIncomeTax(1500000, 150000, 25000, 0, true, '2025-26');
+    const brackets25 = calculateIncomeTaxBracketComparison(
+      150000,
+      25000,
+      0,
+      true,
+      INCOME_TAX_BRACKET_SAMPLES,
+      '2025-26'
+    );
+    const doc25 = await createTaxSummaryPdfDocument({
+      financialYear: '2025-26',
+      grossIncome: 1500000,
+      section80C: 150000,
+      section80D: 25000,
+      otherDeductions: 0,
+      isSalaried: true,
+      result: taxRes25,
+      bracketComparison: brackets25,
+      generatedAt: date,
+    });
+    const text25 = decodePdfText(doc25);
+    assertReportBrandingCompliance(text25);
+    expect(text25).toContain('FY 2025-26');
+    expect(text25).toContain('AY 2026-27');
+  });
+
+  it('generates Step-up SIP Comparison HTML Summary Sheet and PDF reusing calculateSIP without duplicate math', async () => {
+    const date = new Date('2026-12-16T00:00:00Z');
+    const comp = calculateStepUpSIPComparison(10000, 12, 15, 'beginning', 10, 'percentage');
+    const directFlat = calculateSIP(10000, 12, 15, 'beginning', 0, 'percentage');
+    const directStep = calculateSIP(10000, 12, 15, 'beginning', 10, 'percentage');
+
+    expect(comp.flatResult.futureValue).toBeCloseTo(directFlat.futureValue, 6);
+    expect(comp.stepUpResult.futureValue).toBeCloseTo(directStep.futureValue, 6);
+
+    const payload = {
+      monthlyAmount: 10000,
+      annualRate: 12,
+      years: 15,
+      timing: 'beginning' as const,
+      stepUpEnabled: true,
+      stepUpType: 'percentage' as const,
+      stepUpPct: 10,
+      stepUpAmount: 1000,
+      totalInvested: comp.stepUpResult.totalInvested,
+      estimatedReturns: comp.stepUpResult.estimatedReturns,
+      futureValue: comp.stepUpResult.futureValue,
+      finalMonthlySip: comp.stepUpResult.finalMonthlySip,
+      chartType: 'area' as const,
+      chartData: comp.stepUpResult.chartData,
+      schedule: comp.stepUpResult.schedule,
+      generatedAt: date,
+      comparison: {
+        flatTotalInvested: comp.flatResult.totalInvested,
+        flatEstimatedReturns: comp.flatResult.estimatedReturns,
+        flatFutureValue: comp.flatResult.futureValue,
+        additionalInvestedFromStepUp: comp.additionalInvestedFromStepUp,
+        additionalGainFromStepUp: comp.additionalGainFromStepUp,
+        additionalCorpusFromStepUp: comp.additionalCorpusFromStepUp,
+        chartData: comp.comparisonChartData,
+        flatSchedule: comp.flatResult.schedule,
+      },
+    };
+
+    const html = buildSipSummaryHtml(payload);
+    assertReportBrandingCompliance(html, 'html');
+    expect(html).toContain('Step-up SIP Comparison Summary Sheet');
+    expect(html).toContain('Standard SIP Invested');
+    expect(html).toContain('Standard SIP Corpus');
+    expect(html).toContain('Step-up SIP Invested');
+    expect(html).toContain('Step-up SIP Corpus');
+    expect(html).toContain('Additional Invested Capital');
+    expect(html).toContain('Additional Estimated Gains');
+    expect(html).toContain('Difference in Final Corpus');
+    expect(html).toContain('Standard SIP vs Step-up SIP Trajectory');
+    expect(html).toContain('Std SIP Value');
+    expect(html).toContain('Corpus Diff');
+
+    const pdfDoc = await createSipSummaryPdfDocument(payload);
+    expect(pdfDoc.getNumberOfPages()).toBeGreaterThanOrEqual(1);
+    const pdfText = decodePdfText(pdfDoc);
+    assertReportBrandingCompliance(pdfText, 'pdf');
+    expect(pdfText).toContain('Step-up SIP Comparison Summary Sheet');
+    expect(pdfText).toContain('Standard SIP Invested');
+    expect(pdfText).toContain('Standard SIP Corpus');
+    expect(pdfText).toContain('Step-up SIP Invested');
+    expect(pdfText).toContain('Step-up SIP Corpus');
+    expect(pdfText).toContain('Additional Invested');
+    expect(pdfText).toContain('Additional Est. Gains');
+    expect(pdfText).toContain('Difference in Corpus');
+    expect(pdfText).toContain('Standard vs Step-up SIP Trajectory');
+    expect(pdfText).toContain('Std Value');
+    expect(pdfText).toContain('Diff');
+  });
+});
+
+
 

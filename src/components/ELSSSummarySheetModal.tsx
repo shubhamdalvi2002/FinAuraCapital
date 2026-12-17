@@ -466,7 +466,7 @@ export const ELSSSummarySheetModal: React.FC<ELSSSummarySheetModalProps> = ({
 
           <footer className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 text-[11px] leading-relaxed text-slate-500">
             <p className="flex-1">
-              <strong className="text-slate-700">Disclosure:</strong> Mutual fund investments are subject to market risks, read all scheme-related documents carefully. ELSS schemes carry a statutory 3-year lock-in period (applicable per SIP installment or from lumpsum allotment date). Section 80C tax deductions (up to ₹1,50,000 combined limit per financial year) apply under the Old Tax Regime only. Figures shown above are mathematical illustrations and do not guarantee future performance.
+              <strong className="text-slate-700">Disclosure:</strong> Mutual fund investments are subject to market risks, read all scheme-related documents carefully. ELSS schemes carry a statutory 3-year lock-in period (applicable per SIP installment or from lumpsum allotment date). Section 80C tax deductions (up to ₹1,50,000 combined limit per financial year) apply under the Old Tax Regime only. Figures shown above are mathematical illustrations, do not guarantee future performance, and are not personalized tax or investment advice.
             </p>
             <span className="font-semibold text-[#0F2342] whitespace-nowrap shrink-0">
               {REPORT_BRAND_INFO.businessName} &middot; AMFI {REPORT_BRAND_INFO.amfiArn}

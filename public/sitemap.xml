@@ -3,22 +3,87 @@
   <url><loc>https://finncap-in.vercel.app/</loc><priority>1.0</priority></url>
   <url><loc>https://finncap-in.vercel.app/services</loc><priority>0.9</priority></url>
   <url><loc>https://finncap-in.vercel.app/services/investments</loc><priority>0.85</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/investments/mutual-funds</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/investments/systematic-investment-plan-sip</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/investments/step-up-sip</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/investments/lumpsum-investment</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/investments/systematic-withdrawal-plan-swp</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/investments/systematic-transfer-plan-stp</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/investments/elss-tax-saving-funds</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/investments/stocks-and-equity</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/investments/etfs-and-index-funds</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/investments/bonds-and-fixed-income</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/investments/digital-gold</loc><priority>0.75</priority></url>
   <url><loc>https://finncap-in.vercel.app/services/insurance</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/insurance/health-insurance</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/insurance/term-life-insurance</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/insurance/car-insurance</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/insurance/bike-insurance</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/insurance/personal-accident-insurance</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/insurance/critical-illness-insurance</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/insurance/super-top-up-health-insurance</loc><priority>0.75</priority></url>
   <url><loc>https://finncap-in.vercel.app/services/banking</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/banking/savings-bank-account</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/banking/current-bank-account</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/banking/salary-account</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/banking/fixed-deposit-fd</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/banking/recurring-deposit-rd</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/banking/credit-cards</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/banking/nri-banking-services</loc><priority>0.75</priority></url>
   <url><loc>https://finncap-in.vercel.app/services/loans</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/loans/personal-loan</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/loans/home-loan</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/loans/car-loan</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/loans/bike-loan</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/loans/gold-loan</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/loans/loan-against-property</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/loans/business-loan</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/loans/term-loan</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/loans/education-loan</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/loans/loan-against-mutual-funds</loc><priority>0.75</priority></url>
   <url><loc>https://finncap-in.vercel.app/services/taxation-gst-accounting</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/taxation-gst-accounting/income-tax-return-filing</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/taxation-gst-accounting/gst-registration-and-gst-number-assistance</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/taxation-gst-accounting/gst-return-filing</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/taxation-gst-accounting/balance-sheet-preparation</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/taxation-gst-accounting/profit-and-loss-statement-preparation</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/taxation-gst-accounting/accounting-and-bookkeeping</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/taxation-gst-accounting/tds-compliance</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/taxation-gst-accounting/capital-gains-computation</loc><priority>0.75</priority></url>
   <url><loc>https://finncap-in.vercel.app/services/pf-epfo</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/pf-epfo/uan-activation</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/pf-epfo/aadhaar-pan-bank-kyc-linking</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/pf-epfo/online-pf-withdrawal</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/pf-epfo/pf-account-transfer</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/pf-epfo/transfer-old-pf-balance-current-employer</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/pf-epfo/name-correction</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/pf-epfo/date-of-birth-correction</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/pf-epfo/date-of-exit-update</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/pf-epfo/eps-pension-claim-assistance</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/pf-epfo/edli-insurance-claim-assistance</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/pf-epfo/registered-mobile-number-linking-update</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/pf-epfo/e-nomination-assistance</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/services/pf-epfo/pf-passbook-and-balance-assistance</loc><priority>0.75</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators</loc><priority>0.9</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators/sip</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/step-up-sip</loc><priority>0.8</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators/lumpsum</loc><priority>0.8</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators/elss</loc><priority>0.8</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators/swp</loc><priority>0.75</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators/stp</loc><priority>0.75</priority></url>
-  <url><loc>https://finncap-in.vercel.app/calculators/retirement</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/cagr</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/fd</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/rd</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/ppf</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/hlv</loc><priority>0.75</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators/emi</loc><priority>0.8</priority></url>
-  <url><loc>https://finncap-in.vercel.app/calculators/goal</loc><priority>0.8</priority></url>
-  <url><loc>https://finncap-in.vercel.app/calculators/epf</loc><priority>0.8</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators/tax</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/gst</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/retirement</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/goal</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/inflation</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/emergency-fund</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/epf</loc><priority>0.8</priority></url>
   <url><loc>https://finncap-in.vercel.app/about</loc><priority>0.8</priority></url>
   <url><loc>https://finncap-in.vercel.app/contact</loc><priority>0.8</priority></url>
   <url><loc>https://finncap-in.vercel.app/legal</loc><priority>0.6</priority></url>

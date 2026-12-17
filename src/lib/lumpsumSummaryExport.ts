@@ -371,7 +371,7 @@ export function buildLumpsumSummaryHtml(payload: LumpsumSummaryExportPayload): s
     </section>
 
     ${buildHtmlMinimalFooter(
-      '<strong>Disclosure:</strong> Mutual fund investments are subject to market risks, read all scheme-related documents carefully. Figures shown above are mathematical illustrations based on assumed compounding rates and do not indicate or guarantee future scheme performance.'
+      '<strong>Disclosure:</strong> Mutual fund investments are subject to market risks, read all scheme-related documents carefully. Figures shown above are mathematical illustrations based on assumed compounding rates and do not indicate or guarantee future scheme performance. Not personalized investment advice or a certified financial plan.'
     )}
   </main>
 </body>

@@ -414,7 +414,7 @@ export async function createSwpSummaryPdfDocument(
   // 6. Minimal Regulatory Footer & Page Numbers
   renderPdfFooters(doc, {
     disclaimer:
-      'Disclosure: Mutual fund investments are subject to market risks, read all scheme-related documents carefully. Figures shown above are mathematical illustrations up to a 50-year simulation cap and do not indicate or guarantee future scheme performance.',
+      'Disclosure: Mutual fund investments are subject to market risks, read all scheme-related documents carefully. Figures are mathematical illustrations up to a 50-yr cap (excl. exit loads & tax), do not guarantee returns, and are not personalized advice.',
   });
 
   return doc;
