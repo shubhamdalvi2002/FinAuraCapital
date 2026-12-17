@@ -18,22 +18,3 @@ export function formatCurrencyShort(value: number): string {
   if (abs >= 1000) return `${sign}${(abs / 1000).toFixed(0)}K`;
   return `${sign}${Math.round(abs)}`;
 }
-
-/**
- * Formats exact INR amounts with 2 decimal places (en-IN grouping) and never
- * abbreviates amounts into Lakhs (L) or Crores (Cr). Used across GST UI,
- * summary sheets, and PDF exports.
- */
-export function formatExactInr(value: number, prefix = '₹'): string {
-  if (!Number.isFinite(value) || Math.abs(value) < 0.005) {
-    return `${prefix}0.00`;
-  }
-  const sign = value < 0 ? '-' : '';
-  const absRounded = Math.round(Math.abs(value) * 100) / 100;
-  const formatted = absRounded.toLocaleString('en-IN', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return `${sign}${prefix}${formatted}`;
-}
-

@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, Minus } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
-import { CALCULATOR_CATEGORIES, CALCULATOR_REGISTRY } from '../lib/calculatorRegistry';
 
 interface FaqItem {
   id: string;
@@ -37,9 +36,9 @@ const FAQ_ITEMS: FaqItem[] = [
   },
   {
     id: 'calculators-free',
-    question: 'Can I estimate my SIP, PPF, GST, Retirement, EPF, or Tax numbers before reaching out?',
+    question: 'Can I estimate my SIP, Retirement, EPF, or Tax numbers before reaching out?',
     answer:
-      `Yes. Our interactive Calculator Hub includes ${CALCULATOR_REGISTRY.length} tools across ${CALCULATOR_CATEGORIES.length} categories: SIP, Step-up SIP (with Standard vs. Top-Up comparison), Lumpsum, ELSS, SWP, STP, CAGR, Fixed Deposit (FD), Recurring Deposit (RD), PPF, Human Life Value (HLV), Loan EMI, Old vs. New Income Tax, GST (exact 2-decimal INR), Retirement Corpus, Goal SIP, Inflation, Emergency Fund, and EPF—with branded PDF reports and summary sheets, without sign-up.`,
+      'Yes. Our interactive Calculators section gives mathematical illustrations for SIP, Lumpsum, ELSS (Section 80C), SWP, STP, Retirement Corpus, Goal SIP, Loan EMI, EPF accumulation, and Old vs. New Income Tax comparisons for educational clarity—without requiring sign-up.',
   },
   {
     id: 'verify-credentials',
@@ -59,14 +58,14 @@ export const FAQ: React.FC = () => {
   return (
     <section
       id="faq"
-      className="py-20 md:py-24 px-6 border-t border-navy/10 dark:border-gold/15 bg-bg-dark-2/70"
+      className="py-20 md:py-24 px-6 border-t border-gold/15 bg-bg-dark-2/40 dark:bg-bg-dark-2/50"
     >
       <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
         <div className="lg:col-span-5 lg:sticky lg:top-28">
-          <p className="text-emerald-brand dark:text-gold text-xs tracking-[0.2em] uppercase font-bold mb-3">
+          <p className="text-gold-dim dark:text-gold text-xs tracking-[0.2em] uppercase font-bold mb-3">
             Frequently Asked Questions
           </p>
-          <h2 className="font-serif text-3xl md:text-4xl font-black text-navy dark:text-white leading-tight mb-4">
+          <h2 className="font-serif text-3xl md:text-4xl font-black text-stone-900 dark:text-white leading-tight mb-4">
             Clear Answers Before You Invest
           </h2>
           <p className="text-sm md:text-base text-muted-foreground leading-relaxed mb-6">
@@ -75,20 +74,20 @@ export const FAQ: React.FC = () => {
           <div className="flex flex-wrap items-center gap-4 text-sm font-semibold">
             <Link
               to="/contact"
-              className="inline-flex items-center gap-1.5 text-emerald-brand dark:text-gold hover:underline"
+              className="inline-flex items-center gap-1.5 text-gold-dim dark:text-gold hover:underline"
             >
               Ask a specific question
             </Link>
             <Link
               to="/legal"
-              className="text-muted-foreground hover:text-navy dark:hover:text-white transition-colors"
+              className="text-muted-foreground hover:text-stone-900 dark:hover:text-white transition-colors"
             >
               Disclosures &amp; Legal
             </Link>
           </div>
         </div>
 
-        <div className="lg:col-span-7 divide-y divide-navy/12 dark:divide-gold/15 border-y border-navy/12 dark:border-gold/15">
+        <div className="lg:col-span-7 divide-y divide-gold/15 border-y border-gold/15">
           {FAQ_ITEMS.map((item) => {
             const isOpen = openId === item.id;
             const panelId = `faq-panel-${item.id}`;
@@ -104,13 +103,13 @@ export const FAQ: React.FC = () => {
                   onClick={() => toggleItem(item.id)}
                   className="w-full py-5 flex items-center justify-between gap-4 text-left group cursor-pointer"
                 >
-                  <span className="text-base md:text-lg font-semibold text-navy dark:text-white group-hover:text-emerald-brand dark:group-hover:text-gold transition-colors">
+                  <span className="text-base md:text-lg font-semibold text-stone-900 dark:text-white group-hover:text-gold-dim dark:group-hover:text-gold transition-colors">
                     {item.question}
                   </span>
                   {isOpen ? (
-                    <Minus className="w-5 h-5 shrink-0 text-emerald-brand dark:text-gold" />
+                    <Minus className="w-5 h-5 shrink-0 text-gold-dim dark:text-gold" />
                   ) : (
-                    <Plus className="w-5 h-5 shrink-0 text-navy/60 dark:text-gold/80 group-hover:text-emerald-brand dark:group-hover:text-gold" />
+                    <Plus className="w-5 h-5 shrink-0 text-gold-dim dark:text-gold" />
                   )}
                 </button>
                 <div

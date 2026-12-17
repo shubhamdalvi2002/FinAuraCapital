@@ -1,17 +1,32 @@
 import { SITE_CONFIG } from '../config/site';
 import { getServiceBySlugs, getVerticalBySlug } from '../data/servicesData';
 import { CalcType } from './calculatorMath';
-import { ALL_CALC_TABS, CALCULATOR_BY_ID, CALCULATOR_REGISTRY } from './calculatorRegistry';
 
-export const VALID_CALC_TABS: CalcType[] = ALL_CALC_TABS;
+export const VALID_CALC_TABS: CalcType[] = [
+  'sip',
+  'lumpsum',
+  'elss',
+  'swp',
+  'stp',
+  'retirement',
+  'emi',
+  'goal',
+  'epf',
+  'tax',
+];
 
-export const CALC_META_LABELS: Record<CalcType, string> = CALCULATOR_REGISTRY.reduce(
-  (acc, item) => {
-    acc[item.id] = item.name;
-    return acc;
-  },
-  {} as Record<CalcType, string>
-);
+export const CALC_META_LABELS: Record<CalcType, string> = {
+  sip: 'SIP Calculator',
+  lumpsum: 'Lumpsum Calculator',
+  elss: 'ELSS Tax-Saver Calculator',
+  swp: 'SWP Calculator',
+  stp: 'STP Calculator',
+  retirement: 'Retirement Corpus Estimator',
+  emi: 'Loan EMI Calculator',
+  goal: 'Goal SIP Estimator',
+  epf: 'EPF / PF Corpus Calculator',
+  tax: 'Income Tax Regime Estimator',
+};
 
 export interface PageSeoMeta {
   title: string;
@@ -125,51 +140,17 @@ export function getSeoForPathname(
   if (root === 'calculators') {
     const matchedTab = VALID_CALC_TABS.find((t) => t === sub);
     if (matchedTab) {
-      const entry = CALCULATOR_BY_ID[matchedTab];
-      const canonical = `${origin}/calculators/${entry.id}`;
       return {
-        title: entry.seo.title,
-        description: entry.seo.description,
-        jsonLd: {
-          '@context': 'https://schema.org',
-          '@graph': [
-            {
-              '@type': 'BreadcrumbList',
-              itemListElement: [
-                { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
-                { '@type': 'ListItem', position: 2, name: 'Calculators', item: `${origin}/calculators` },
-                { '@type': 'ListItem', position: 3, name: entry.name, item: canonical },
-              ],
-            },
-            {
-              '@type': 'WebApplication',
-              name: entry.name,
-              applicationCategory: 'FinanceApplication',
-              operatingSystem: 'Web',
-              url: canonical,
-              description: entry.seo.description,
-              provider: {
-                '@type': 'FinancialService',
-                name: SITE_CONFIG.brandName,
-                url: `${origin}/`,
-              },
-            },
-          ],
-        },
+        title: `${CALC_META_LABELS[matchedTab]} | Financial Calculators — FinAura Capital`,
+        description: `Use FinAura Capital’s ${CALC_META_LABELS[matchedTab]} for quick, transparent mathematical illustrations across mutual funds, loans, EPF, and income tax.`,
+        jsonLd: null,
       };
     }
     return {
-      title: `19 Financial Calculators — SIP, FD, RD, PPF, GST, CAGR, HLV, Tax & EPF | ${SITE_CONFIG.brandName}`,
+      title: 'Financial Calculators — SIP, Lumpsum, ELSS, SWP, STP, Retirement, EMI, Goal, EPF & Tax | FinAura Capital',
       description:
-        'Use 19 transparent Indian financial calculators across Investments (SIP, Step-up SIP, Lumpsum, ELSS, SWP, STP, CAGR), Banking (FD, RD, PPF), Insurance (HLV), Loans (EMI), Taxation (Income Tax & GST), Planning (Retirement, Goal, Inflation, Emergency Fund) & EPF.',
-      jsonLd: {
-        '@context': 'https://schema.org',
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
-          { '@type': 'ListItem', position: 2, name: 'Financial Calculators', item: `${origin}/calculators` },
-        ],
-      },
+        'Illustrative calculators for Mutual Fund SIP, Lumpsum, ELSS Section 80C Tax Saving, SWP, STP, Retirement Corpus, Loan EMI, Goal SIP, EPF Corpus, and Old vs. New Income Tax comparisons.',
+      jsonLd: null,
     };
   }
 

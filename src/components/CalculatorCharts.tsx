@@ -27,13 +27,13 @@ import {
   stepVectorExponential,
 } from '../lib/donutMotion';
 
-const SERIES_PRIMARY = '#2563EB';
+const SERIES_PRIMARY = '#5367FF';
 const SERIES_SECONDARY = '#00B386';
-const SERIES_TERTIARY = '#C9A84C';
+const SERIES_TERTIARY = '#F59E0B';
 
 function legendBgClass(hex?: string): string {
-  if (hex === SERIES_PRIMARY) return 'bg-[#2563EB]';
-  if (hex === SERIES_TERTIARY) return 'bg-[#C9A84C]';
+  if (hex === SERIES_PRIMARY) return 'bg-[#5367FF]';
+  if (hex === SERIES_TERTIARY) return 'bg-amber-500';
   return 'bg-[#00B386]';
 }
 
@@ -722,7 +722,7 @@ const BracketTooltip = ({
       <div className="space-y-1">
         <div className="flex items-center justify-between gap-4">
           <span className="inline-flex items-center gap-1.5 text-stone-600 dark:text-stone-400">
-            <span className="w-2.5 h-2 rounded-xs bg-[#2563EB]" />
+            <span className="w-2.5 h-2 rounded-xs bg-[#5367FF]" />
             Old Regime
           </span>
           <span className="font-semibold tabular-nums text-stone-900 dark:text-white">
@@ -924,7 +924,7 @@ export const TaxComparisonChart: React.FC<TaxComparisonChartProps> = ({
                     activeRegime === 'New Regime'
                       ? 'opacity-45'
                       : activeRegime === 'Old Regime'
-                        ? 'text-[#2563EB] dark:text-[#60A5FA]'
+                        ? 'text-[#5367FF] dark:text-[#8191FF]'
                         : ''
                   }`}
                 >
@@ -981,7 +981,7 @@ export const TaxComparisonChart: React.FC<TaxComparisonChartProps> = ({
                         New (-{formatCurrency(row.taxSavings)})
                       </span>
                     ) : row.recommendedRegime === 'old' ? (
-                      <span className="text-[#2563EB] dark:text-[#60A5FA]">
+                      <span className="text-[#5367FF] dark:text-[#8191FF]">
                         Old (-{formatCurrency(row.taxSavings)})
                       </span>
                     ) : (

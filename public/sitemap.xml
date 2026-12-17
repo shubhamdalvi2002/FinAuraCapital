@@ -66,24 +66,15 @@
   <url><loc>https://finncap-in.vercel.app/services/pf-epfo/pf-passbook-and-balance-assistance</loc><priority>0.75</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators</loc><priority>0.9</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators/sip</loc><priority>0.8</priority></url>
-  <url><loc>https://finncap-in.vercel.app/calculators/step-up-sip</loc><priority>0.8</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators/lumpsum</loc><priority>0.8</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators/elss</loc><priority>0.8</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators/swp</loc><priority>0.75</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators/stp</loc><priority>0.75</priority></url>
-  <url><loc>https://finncap-in.vercel.app/calculators/cagr</loc><priority>0.8</priority></url>
-  <url><loc>https://finncap-in.vercel.app/calculators/fd</loc><priority>0.8</priority></url>
-  <url><loc>https://finncap-in.vercel.app/calculators/rd</loc><priority>0.8</priority></url>
-  <url><loc>https://finncap-in.vercel.app/calculators/ppf</loc><priority>0.8</priority></url>
-  <url><loc>https://finncap-in.vercel.app/calculators/hlv</loc><priority>0.75</priority></url>
-  <url><loc>https://finncap-in.vercel.app/calculators/emi</loc><priority>0.8</priority></url>
-  <url><loc>https://finncap-in.vercel.app/calculators/tax</loc><priority>0.8</priority></url>
-  <url><loc>https://finncap-in.vercel.app/calculators/gst</loc><priority>0.8</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators/retirement</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/emi</loc><priority>0.8</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators/goal</loc><priority>0.8</priority></url>
-  <url><loc>https://finncap-in.vercel.app/calculators/inflation</loc><priority>0.8</priority></url>
-  <url><loc>https://finncap-in.vercel.app/calculators/emergency-fund</loc><priority>0.8</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators/epf</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/tax</loc><priority>0.8</priority></url>
   <url><loc>https://finncap-in.vercel.app/about</loc><priority>0.8</priority></url>
   <url><loc>https://finncap-in.vercel.app/contact</loc><priority>0.8</priority></url>
   <url><loc>https://finncap-in.vercel.app/legal</loc><priority>0.6</priority></url>

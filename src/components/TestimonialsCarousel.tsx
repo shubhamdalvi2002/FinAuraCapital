@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Pause, Play, ArrowRight } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import { ServiceVerticalSlug } from '../data/servicesData';
 
 interface IllustrativeScenario {
@@ -42,7 +42,7 @@ const ILLUSTRATIVE_SCENARIOS: IllustrativeScenario[] = [
     description:
       'Before locking long-term savings, households learn how term life cover and family floater mediclaim differ from investment-linked products—so medical shocks are less likely to interrupt long-term mutual fund SIPs. Licensed policies are evaluated directly with IRDAI-authorized entities.',
     approach: 'Educational protection gap checklist alongside equity SIPs',
-    executionTool: 'Coverage Awareness • HLV & Goal SIP Calculators',
+    executionTool: 'Coverage Awareness • Goal SIP Calculator',
   },
   {
     id: 'phased-stp-transition',
@@ -140,7 +140,7 @@ export const TestimonialsCarousel: React.FC = () => {
     <section
       id="example-scenarios"
       aria-label="How we help — example scenarios"
-      className="py-20 md:py-24 px-6 border-t border-navy/10 dark:border-gold/15"
+      className="py-20 md:py-24 px-6 border-t border-gold/15"
     >
       <div className="max-w-6xl mx-auto">
         <motion.div
@@ -151,16 +151,16 @@ export const TestimonialsCarousel: React.FC = () => {
           className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10"
         >
           <div className="max-w-2xl">
-            <p className="text-emerald-brand dark:text-gold text-xs tracking-[0.2em] uppercase font-bold mb-3">
+            <p className="text-gold-dim dark:text-gold text-xs tracking-[0.2em] uppercase font-bold mb-3">
               Illustrative Scenarios
             </p>
-            <h2 className="font-serif text-3xl md:text-5xl font-black text-navy dark:text-white leading-tight">
+            <h2 className="font-serif text-3xl md:text-5xl font-black text-stone-900 dark:text-white leading-tight">
               How we help &mdash; example scenarios
             </h2>
           </div>
 
           <div className="flex items-center gap-2.5 self-start md:self-end">
-            <span className="font-mono text-xs font-bold text-navy dark:text-gold tabular-nums mr-1">
+            <span className="font-mono text-xs font-bold text-gold-dim dark:text-gold tabular-nums mr-2">
               {String(activeIndex + 1).padStart(2, '0')} /{' '}
               {String(totalScenarios).padStart(2, '0')}
             </span>
@@ -168,7 +168,7 @@ export const TestimonialsCarousel: React.FC = () => {
               type="button"
               onClick={() => setIsPaused((prev) => !prev)}
               aria-label={isPaused ? 'Resume scenario rotation' : 'Pause scenario rotation'}
-              className="w-10 h-10 rounded-full border border-navy/15 dark:border-gold/25 bg-surface-card text-navy dark:text-slate-300 hover:border-emerald-brand hover:text-emerald-brand dark:hover:border-gold dark:hover:text-gold flex items-center justify-center transition-colors cursor-pointer"
+              className="w-9 h-9 rounded-full border border-gold/25 bg-surface-card text-stone-700 dark:text-stone-300 hover:border-gold hover:text-gold-dim dark:hover:text-gold flex items-center justify-center transition-colors cursor-pointer"
               title={isPaused ? 'Resume auto-advance' : 'Pause auto-advance'}
             >
               {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
@@ -177,7 +177,7 @@ export const TestimonialsCarousel: React.FC = () => {
               type="button"
               onClick={handlePrev}
               aria-label="Previous scenario"
-              className="px-4 h-10 rounded-full border border-navy/15 dark:border-gold/25 bg-surface-card text-navy dark:text-white hover:border-emerald-brand hover:text-emerald-brand dark:hover:border-gold dark:hover:text-gold flex items-center justify-center text-xs font-semibold tracking-wide transition-colors cursor-pointer"
+              className="px-3.5 h-9 rounded-full border border-gold/25 bg-surface-card text-stone-900 dark:text-white hover:border-gold hover:text-gold-dim dark:hover:text-gold flex items-center justify-center text-xs font-semibold tracking-wide transition-colors cursor-pointer"
             >
               Prev
             </button>
@@ -185,7 +185,7 @@ export const TestimonialsCarousel: React.FC = () => {
               type="button"
               onClick={handleNext}
               aria-label="Next scenario"
-              className="px-4 h-10 rounded-full border border-navy/15 dark:border-gold/25 bg-surface-card text-navy dark:text-white hover:border-emerald-brand hover:text-emerald-brand dark:hover:border-gold dark:hover:text-gold flex items-center justify-center text-xs font-semibold tracking-wide transition-colors cursor-pointer"
+              className="px-3.5 h-9 rounded-full border border-gold/25 bg-surface-card text-stone-900 dark:text-white hover:border-gold hover:text-gold-dim dark:hover:text-gold flex items-center justify-center text-xs font-semibold tracking-wide transition-colors cursor-pointer"
             >
               Next
             </button>
@@ -202,9 +202,9 @@ export const TestimonialsCarousel: React.FC = () => {
           onMouseLeave={() => setIsHovered(false)}
           onFocus={() => setIsHovered(true)}
           onBlur={() => setIsHovered(false)}
-          className="outline-none focus-visible:ring-2 focus-visible:ring-emerald-bright/60 rounded-2xl"
+          className="outline-none focus-visible:ring-2 focus-visible:ring-gold/50 rounded-2xl"
         >
-          <div className="relative overflow-hidden rounded-2xl border border-navy/15 dark:border-gold/20 bg-surface-card shadow-sm">
+          <div className="relative overflow-hidden rounded-2xl border border-gold/20 bg-surface-card">
             <AnimatePresence mode="wait" custom={direction}>
               <motion.article
                 key={activeScenario.id}
@@ -212,23 +212,23 @@ export const TestimonialsCarousel: React.FC = () => {
                 initial={
                   prefersReducedMotion
                     ? { opacity: 0 }
-                    : { opacity: 0, x: direction > 0 ? 24 : -24 }
+                    : { opacity: 0, x: direction > 0 ? 28 : -28 }
                 }
                 animate={{ opacity: 1, x: 0 }}
                 exit={
                   prefersReducedMotion
                     ? { opacity: 0 }
-                    : { opacity: 0, x: direction > 0 ? -24 : 24 }
+                    : { opacity: 0, x: direction > 0 ? -28 : 28 }
                 }
-                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
                 className="p-7 sm:p-10 md:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start"
               >
                 {/* Left / Main Scenario */}
                 <div className="lg:col-span-8 flex flex-col justify-between">
                   <div>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold uppercase tracking-[0.14em] text-emerald-brand dark:text-gold mb-4">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold uppercase tracking-[0.14em] text-gold-dim dark:text-gold mb-4">
                       <span>{activeScenario.verticalLabel}</span>
-                      <span className="text-gold/50" aria-hidden="true">
+                      <span className="text-gold/40" aria-hidden="true">
                         &bull;
                       </span>
                       <span className="text-muted-foreground font-semibold normal-case tracking-normal">
@@ -236,22 +236,22 @@ export const TestimonialsCarousel: React.FC = () => {
                       </span>
                     </div>
 
-                    <p className="text-xs sm:text-sm font-semibold text-gold-dim dark:text-gold-light mb-2">
+                    <p className="text-xs sm:text-sm font-semibold text-gold-dim dark:text-gold mb-2">
                       {activeScenario.scenarioProfile}
                     </p>
 
-                    <h3 className="font-serif text-2xl sm:text-3xl font-bold text-navy dark:text-white leading-snug mb-5">
+                    <h3 className="font-serif text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white leading-snug mb-5">
                       {activeScenario.summaryTitle}
                     </h3>
 
-                    <p className="text-base sm:text-lg text-slate-700 dark:text-slate-200 leading-relaxed font-normal">
+                    <p className="text-base sm:text-lg text-stone-700 dark:text-stone-200 leading-relaxed font-normal">
                       {activeScenario.description}
                     </p>
                   </div>
 
-                  <div className="mt-8 pt-6 border-t border-navy/10 dark:border-gold/15 flex flex-wrap items-center justify-between gap-4">
+                  <div className="mt-8 pt-6 border-t border-gold/15 flex flex-wrap items-center justify-between gap-4">
                     <div>
-                      <p className="font-mono text-xs font-bold uppercase tracking-[0.12em] text-navy dark:text-white">
+                      <p className="font-mono text-xs font-bold uppercase tracking-[0.12em] text-stone-900 dark:text-white">
                         Example Scenario {String(activeIndex + 1).padStart(2, '0')}
                       </p>
                       <p className="text-xs text-muted-foreground">
@@ -261,38 +261,37 @@ export const TestimonialsCarousel: React.FC = () => {
 
                     <Link
                       to={`/services/${activeScenario.verticalSlug}`}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-brand dark:text-gold hover:underline"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gold-dim dark:text-gold hover:underline"
                     >
                       <span>Explore {activeScenario.verticalLabel.split('&')[0].trim()}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                   </div>
                 </div>
 
                 {/* Right / Structured Scenario Snapshot */}
-                <div className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-navy/10 dark:border-gold/15 pt-6 lg:pt-0 lg:pl-8 flex flex-col justify-between gap-6">
+                <div className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-gold/15 pt-6 lg:pt-0 lg:pl-8 flex flex-col justify-between gap-6">
                   <div>
                     <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-muted-foreground mb-1.5">
                       Illustrative Approach
                     </p>
-                    <p className="text-sm font-medium text-navy dark:text-white leading-relaxed">
+                    <p className="text-sm font-medium text-stone-900 dark:text-white leading-relaxed">
                       {activeScenario.approach}
                     </p>
                   </div>
 
-                  <div className="pt-4 border-t border-navy/8 dark:border-gold/10">
+                  <div className="pt-4 border-t border-gold/10">
                     <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-muted-foreground mb-1.5">
                       Tools &amp; Infrastructure
                     </p>
-                    <p className="text-sm font-semibold text-emerald-brand dark:text-gold">
+                    <p className="text-sm font-medium text-gold-dim dark:text-gold">
                       {activeScenario.executionTool}
                     </p>
                   </div>
 
-                  <div className="pt-4 border-t border-navy/8 dark:border-gold/10">
+                  <div className="pt-4 border-t border-gold/10">
                     <Link
                       to="/contact"
-                      className="inline-flex items-center justify-center w-full bg-navy hover:bg-navy-light dark:bg-emerald-brand dark:hover:bg-emerald-bright text-white font-bold text-xs uppercase tracking-wider px-5 py-3.5 rounded-full transition-colors whitespace-nowrap"
+                      className="inline-flex items-center justify-center w-full bg-gold text-stone-950 font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-full hover:bg-gold-light transition-colors"
                     >
                       Start an Enquiry
                     </Link>
@@ -302,7 +301,7 @@ export const TestimonialsCarousel: React.FC = () => {
             </AnimatePresence>
           </div>
 
-          {/* Scenario Selector Tabs */}
+          {/* Scenario Selector Tabs / Pagination Indicators */}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-2" role="tablist" aria-label="Select example scenario">
               {ILLUSTRATIVE_SCENARIOS.map((scenario, idx) => {
@@ -317,15 +316,15 @@ export const TestimonialsCarousel: React.FC = () => {
                     onClick={() => goTo(idx)}
                     className={`h-2 rounded-full transition-all cursor-pointer ${
                       isSelected
-                        ? 'w-8 bg-emerald-brand dark:bg-gold'
-                        : 'w-2.5 bg-navy/20 dark:bg-gold/25 hover:bg-emerald-brand/60'
+                        ? 'w-8 bg-gold'
+                        : 'w-2 bg-gold/25 hover:bg-gold/55'
                     }`}
                   />
                 );
               })}
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
               {ILLUSTRATIVE_SCENARIOS.map((scenario, idx) => {
                 const isSelected = idx === activeIndex;
                 return (
@@ -333,10 +332,10 @@ export const TestimonialsCarousel: React.FC = () => {
                     key={scenario.id}
                     type="button"
                     onClick={() => goTo(idx)}
-                    className={`transition-colors cursor-pointer py-1 ${
+                    className={`transition-colors cursor-pointer ${
                       isSelected
-                        ? 'font-bold text-navy dark:text-white'
-                        : 'hover:text-emerald-brand dark:hover:text-gold'
+                        ? 'font-bold text-stone-900 dark:text-white'
+                        : 'hover:text-gold-dim dark:hover:text-gold'
                     }`}
                   >
                     {scenario.shortLabel}
@@ -347,7 +346,7 @@ export const TestimonialsCarousel: React.FC = () => {
           </div>
         </div>
 
-        <p className="mt-6 text-[11px] text-muted-foreground leading-relaxed">
+        <p className="mt-6 text-[11px] text-muted-foreground/85 leading-relaxed">
           Illustrative examples only; they are not client testimonials and do not indicate future results.
         </p>
       </div>

@@ -4,7 +4,6 @@ import { Check, Download, Printer, X } from 'lucide-react';
 import { formatCurrency, formatCurrencyShort } from '../lib/utils';
 import {
   SipSummaryExportPayload,
-  computeDualSeriesGeometry,
   computeTrajectoryGeometry,
   downloadSipSummarySheet,
   getStepUpLabel,
@@ -53,22 +52,7 @@ export const SIPSummarySheetModal: React.FC<SIPSummarySheetModalProps> = ({
   const investedDash = investedPct * circumference;
   const returnsDash = (1 - investedPct) * circumference;
 
-  const cmp = payload.comparison;
-  const reportTitle = cmp
-    ? 'Step-up SIP Comparison Summary Sheet'
-    : 'SIP Projection Summary Sheet';
-
-  const geo = cmp
-    ? computeDualSeriesGeometry(
-        cmp.chartData.map((d) => ({
-          name: d.name,
-          seriesA: d['Standard SIP'],
-          seriesB: d['Step-up SIP'],
-        })),
-        640,
-        230
-      )
-    : computeTrajectoryGeometry(payload.chartData, 640, 230);
+  const geo = computeTrajectoryGeometry(payload.chartData, 640, 230);
 
   const handleDownloadHtml = async () => {
     await downloadSipSummarySheet(payload);
@@ -106,7 +90,7 @@ export const SIPSummarySheetModal: React.FC<SIPSummarySheetModalProps> = ({
               id="sip-export-title"
               className="text-sm font-semibold text-stone-900 dark:text-white"
             >
-              {cmp ? 'Formatted Step-up SIP Comparison Sheet' : 'Formatted SIP Summary Sheet'}
+              Formatted SIP Summary Sheet
             </h2>
             <p className="text-xs text-stone-500 dark:text-stone-400">
               Download directly as a PDF, save as an HTML report, or print.
@@ -156,7 +140,7 @@ export const SIPSummarySheetModal: React.FC<SIPSummarySheetModalProps> = ({
           className="bg-white text-stone-900 border border-slate-200 rounded-2xl p-6 sm:p-9 shadow-xl space-y-6"
         >
           <ReportHeaderPreview
-            reportTitle={reportTitle}
+            reportTitle="SIP Projection Summary Sheet"
             generatedDate={generatedDate}
           />
 
@@ -198,52 +182,26 @@ export const SIPSummarySheetModal: React.FC<SIPSummarySheetModalProps> = ({
 
           <section>
             <h4 className="text-xs font-bold uppercase tracking-wider text-[#0F2342] mb-3">
-              {cmp ? 'Standard SIP vs Step-up SIP Comparison' : 'Projected Summary'}
+              Projected Summary
             </h4>
-            {cmp ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="border border-stone-200 rounded-xl p-4">
-                  <div className="text-xs text-stone-600">Standard SIP Invested</div>
-                  <div className="text-lg font-bold tabular-nums text-stone-900 mt-1">
-                    {formatCurrency(cmp.flatTotalInvested)}
-                  </div>
+            <div
+              className={`grid grid-cols-1 gap-3 ${
+                payload.stepUpEnabled ? 'sm:grid-cols-4' : 'sm:grid-cols-3'
+              }`}
+            >
+              <div className="border border-stone-200 rounded-xl p-4">
+                <div className="text-xs text-stone-600">Total Invested Amount</div>
+                <div className="text-lg font-bold tabular-nums text-stone-900 mt-1">
+                  {formatCurrency(payload.totalInvested)}
                 </div>
-                <div className="border border-stone-200 rounded-xl p-4">
-                  <div className="text-xs text-stone-600">Standard SIP Corpus</div>
-                  <div className="text-lg font-bold tabular-nums text-stone-900 mt-1">
-                    {formatCurrency(cmp.flatFutureValue)}
-                  </div>
+              </div>
+              <div className="border border-stone-200 rounded-xl p-4">
+                <div className="text-xs text-stone-600">Estimated Returns</div>
+                <div className="text-lg font-bold tabular-nums text-stone-900 mt-1">
+                  {formatCurrency(payload.estimatedReturns)}
                 </div>
-                <div className="border border-stone-200 rounded-xl p-4">
-                  <div className="text-xs text-stone-600">Step-up SIP Invested</div>
-                  <div className="text-lg font-bold tabular-nums text-stone-900 mt-1">
-                    {formatCurrency(payload.totalInvested)}
-                  </div>
-                </div>
-                <div className="border border-emerald-200 bg-[#EBF9F5] rounded-xl p-4">
-                  <div className="text-xs font-medium text-[#007A5C]">Step-up SIP Corpus</div>
-                  <div className="text-xl font-bold tabular-nums text-[#007A5C] mt-1">
-                    {formatCurrency(payload.futureValue)}
-                  </div>
-                </div>
-                <div className="border border-stone-200 rounded-xl p-4">
-                  <div className="text-xs text-stone-600">Additional Invested Capital</div>
-                  <div className="text-lg font-bold tabular-nums text-stone-900 mt-1">
-                    +{formatCurrency(cmp.additionalInvestedFromStepUp)}
-                  </div>
-                </div>
-                <div className="border border-stone-200 rounded-xl p-4">
-                  <div className="text-xs text-stone-600">Additional Estimated Gains</div>
-                  <div className="text-lg font-bold tabular-nums text-stone-900 mt-1">
-                    +{formatCurrency(cmp.additionalGainFromStepUp)}
-                  </div>
-                </div>
-                <div className="border border-emerald-200 bg-[#EBF9F5] rounded-xl p-4">
-                  <div className="text-xs font-medium text-[#007A5C]">Difference in Final Corpus</div>
-                  <div className="text-xl font-bold tabular-nums text-[#007A5C] mt-1">
-                    +{formatCurrency(cmp.additionalCorpusFromStepUp)}
-                  </div>
-                </div>
+              </div>
+              {payload.stepUpEnabled && (
                 <div className="border border-stone-200 rounded-xl p-4">
                   <div className="text-xs text-stone-600">
                     Final Monthly SIP (Yr {payload.years})
@@ -252,49 +210,20 @@ export const SIPSummarySheetModal: React.FC<SIPSummarySheetModalProps> = ({
                     {formatCurrency(payload.finalMonthlySip)}
                   </div>
                 </div>
-              </div>
-            ) : (
-              <div
-                className={`grid grid-cols-1 gap-3 ${
-                  payload.stepUpEnabled ? 'sm:grid-cols-4' : 'sm:grid-cols-3'
-                }`}
-              >
-                <div className="border border-stone-200 rounded-xl p-4">
-                  <div className="text-xs text-stone-600">Total Invested Amount</div>
-                  <div className="text-lg font-bold tabular-nums text-stone-900 mt-1">
-                    {formatCurrency(payload.totalInvested)}
-                  </div>
-                </div>
-                <div className="border border-stone-200 rounded-xl p-4">
-                  <div className="text-xs text-stone-600">Estimated Returns</div>
-                  <div className="text-lg font-bold tabular-nums text-stone-900 mt-1">
-                    {formatCurrency(payload.estimatedReturns)}
-                  </div>
-                </div>
-                {payload.stepUpEnabled && (
-                  <div className="border border-stone-200 rounded-xl p-4">
-                    <div className="text-xs text-stone-600">
-                      Final Monthly SIP (Yr {payload.years})
-                    </div>
-                    <div className="text-lg font-bold tabular-nums text-stone-900 mt-1">
-                      {formatCurrency(payload.finalMonthlySip)}
-                    </div>
-                  </div>
-                )}
-                <div className="border border-emerald-200 bg-[#EBF9F5] rounded-xl p-4">
-                  <div className="text-xs font-medium text-[#007A5C]">Projected Total Value</div>
-                  <div className="text-xl font-bold tabular-nums text-[#007A5C] mt-1">
-                    {formatCurrency(payload.futureValue)}
-                  </div>
+              )}
+              <div className="border border-emerald-200 bg-[#EBF9F5] rounded-xl p-4">
+                <div className="text-xs font-medium text-[#007A5C]">Projected Total Value</div>
+                <div className="text-xl font-bold tabular-nums text-[#007A5C] mt-1">
+                  {formatCurrency(payload.futureValue)}
                 </div>
               </div>
-            )}
+            </div>
           </section>
 
           <section className="grid grid-cols-1 md:grid-cols-12 gap-5 break-inside-avoid">
             <div className="md:col-span-4 border border-stone-200 bg-stone-50/70 rounded-xl p-4 flex flex-col items-center justify-between">
               <h4 className="text-sm font-semibold text-stone-900 self-start mb-2">
-                {cmp ? 'Step-up Portfolio Split' : 'Portfolio Split'}
+                Portfolio Split
               </h4>
               <svg
                 viewBox="0 0 180 180"
@@ -360,9 +289,7 @@ export const SIPSummarySheetModal: React.FC<SIPSummarySheetModalProps> = ({
             <div className="md:col-span-8 border border-stone-200 bg-stone-50/70 rounded-xl p-4 flex flex-col justify-between">
               <div className="flex items-center justify-between gap-2 mb-2">
                 <h4 className="text-sm font-semibold text-stone-900">
-                  {cmp
-                    ? 'Standard SIP vs Step-up SIP Trajectory'
-                    : `SIP Growth Trajectory (${stepUpLabel})`}
+                  SIP Growth Trajectory ({stepUpLabel})
                 </h4>
                 <span className="text-[11px] font-medium text-stone-500 capitalize">
                   {payload.chartType} view
@@ -439,11 +366,11 @@ export const SIPSummarySheetModal: React.FC<SIPSummarySheetModalProps> = ({
               <div className="flex items-center justify-center gap-5 text-xs text-stone-600 mt-1">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-3 h-1.5 rounded-full bg-[#5367FF]" />
-                  {cmp ? 'Standard SIP' : 'Invested'}
+                  Invested
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-3 h-1.5 rounded-full bg-[#00B386]" />
-                  {cmp ? 'Step-up SIP' : 'Value'}
+                  Value
                 </span>
               </div>
             </div>
@@ -451,82 +378,37 @@ export const SIPSummarySheetModal: React.FC<SIPSummarySheetModalProps> = ({
 
           <section>
             <h4 className="text-xs font-bold uppercase tracking-wider text-[#0F2342] mb-3">
-              {cmp
-                ? `${payload.years <= 2 ? 'Monthly' : 'Year-by-Year'} Standard vs Step-up SIP Schedule`
-                : `${payload.years <= 2 ? 'Monthly' : 'Year-by-Year'} Projection Schedule`}
+              {payload.years <= 2 ? 'Monthly' : 'Year-by-Year'} Projection Schedule
             </h4>
             <div className="overflow-x-auto border border-slate-200 rounded-xl">
               <table className="w-full text-left text-xs border-collapse">
                 <thead className="bg-[#F4F6FA] border-b border-slate-200 text-[#0F2342]">
-                  {cmp ? (
-                    <tr>
-                      <th className="py-2.5 px-3 font-bold">Period</th>
-                      <th className="py-2.5 px-3 font-bold text-right">Monthly SIP</th>
-                      <th className="py-2.5 px-3 font-bold text-right">Std SIP Invested</th>
-                      <th className="py-2.5 px-3 font-bold text-right">Std SIP Value</th>
-                      <th className="py-2.5 px-3 font-bold text-right">Step-up Invested</th>
-                      <th className="py-2.5 px-3 font-bold text-right">Step-up Value</th>
-                      <th className="py-2.5 px-3 font-bold text-right">Corpus Diff</th>
-                    </tr>
-                  ) : (
-                    <tr>
-                      <th className="py-2.5 px-3 font-bold">Period</th>
-                      <th className="py-2.5 px-3 font-bold text-right">Monthly SIP</th>
-                      <th className="py-2.5 px-3 font-bold text-right">Cumulative Invested</th>
-                      <th className="py-2.5 px-3 font-bold text-right">Est. Returns</th>
-                      <th className="py-2.5 px-3 font-bold text-right">Projected Value</th>
-                    </tr>
-                  )}
+                  <tr>
+                    <th className="py-2.5 px-3 font-bold">Period</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Monthly SIP</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Cumulative Invested</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Est. Returns</th>
+                    <th className="py-2.5 px-3 font-bold text-right">Projected Value</th>
+                  </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-200">
-                  {payload.schedule.map((row, idx) => {
-                    if (cmp) {
-                      const flatRow = cmp.flatSchedule[idx];
-                      const flatInvested = flatRow?.invested ?? 0;
-                      const flatValue = flatRow?.value ?? 0;
-                      const diff = Math.max(0, row.value - flatValue);
-                      return (
-                        <tr key={row.period}>
-                          <td className="py-2 px-3 font-medium text-stone-800">{row.period}</td>
-                          <td className="py-2 px-3 text-right tabular-nums text-stone-700">
-                            {formatCurrency(row.monthlySip)}
-                          </td>
-                          <td className="py-2 px-3 text-right tabular-nums text-stone-700">
-                            {formatCurrency(flatInvested)}
-                          </td>
-                          <td className="py-2 px-3 text-right tabular-nums text-stone-700">
-                            {formatCurrency(flatValue)}
-                          </td>
-                          <td className="py-2 px-3 text-right tabular-nums text-stone-700">
-                            {formatCurrency(row.invested)}
-                          </td>
-                          <td className="py-2 px-3 text-right tabular-nums font-bold text-stone-900">
-                            {formatCurrency(row.value)}
-                          </td>
-                          <td className="py-2 px-3 text-right tabular-nums font-medium text-[#008A68]">
-                            +{formatCurrency(diff)}
-                          </td>
-                        </tr>
-                      );
-                    }
-                    return (
-                      <tr key={row.period}>
-                        <td className="py-2 px-3 font-medium text-stone-800">{row.period}</td>
-                        <td className="py-2 px-3 text-right tabular-nums text-stone-700">
-                          {formatCurrency(row.monthlySip)}
-                        </td>
-                        <td className="py-2 px-3 text-right tabular-nums text-stone-700">
-                          {formatCurrency(row.invested)}
-                        </td>
-                        <td className="py-2 px-3 text-right tabular-nums font-medium text-[#008A68]">
-                          {formatCurrency(row.returns)}
-                        </td>
-                        <td className="py-2 px-3 text-right tabular-nums font-bold text-stone-900">
-                          {formatCurrency(row.value)}
-                        </td>
-                      </tr>
-                    );
-                  })}
+                  {payload.schedule.map((row) => (
+                    <tr key={row.period}>
+                      <td className="py-2 px-3 font-medium text-stone-800">{row.period}</td>
+                      <td className="py-2 px-3 text-right tabular-nums text-stone-700">
+                        {formatCurrency(row.monthlySip)}
+                      </td>
+                      <td className="py-2 px-3 text-right tabular-nums text-stone-700">
+                        {formatCurrency(row.invested)}
+                      </td>
+                      <td className="py-2 px-3 text-right tabular-nums font-medium text-[#008A68]">
+                        {formatCurrency(row.returns)}
+                      </td>
+                      <td className="py-2 px-3 text-right tabular-nums font-bold text-stone-900">
+                        {formatCurrency(row.value)}
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>

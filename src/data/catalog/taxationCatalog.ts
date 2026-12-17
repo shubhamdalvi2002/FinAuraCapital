@@ -51,7 +51,6 @@ export const TAXATION_CATALOG: FinancialServiceItem[] = [
     relatedCalculators: [
       { tab: 'tax', label: 'Income Tax Estimator' },
       { tab: 'elss', label: 'ELSS Sec 80C Calculator' },
-      { tab: 'ppf', label: 'PPF Calculator' },
     ],
     officialResources: [OFFICIAL_PORTALS.incomeTaxPortal],
     disclosure: TAX_DISCLOSURE,
@@ -115,10 +114,7 @@ export const TAXATION_CATALOG: FinancialServiceItem[] = [
       },
     ],
     relatedServiceIds: ['tax-gst-return-filing', 'bank-current-account', 'tax-accounting-bookkeeping'],
-    relatedCalculators: [
-      { tab: 'gst', label: 'GST Calculator' },
-      { tab: 'tax', label: 'Income Tax Estimator' },
-    ],
+    relatedCalculators: [{ tab: 'tax', label: 'Income Tax Estimator' }],
     officialResources: [OFFICIAL_PORTALS.gstPortal],
     disclosure: TAX_DISCLOSURE,
     enquiryValue: 'Taxation & GST — GST Registration Checklist (Educational)',
@@ -181,10 +177,7 @@ export const TAXATION_CATALOG: FinancialServiceItem[] = [
       },
     ],
     relatedServiceIds: ['tax-gst-registration', 'tax-accounting-bookkeeping', 'tax-tds-compliance'],
-    relatedCalculators: [
-      { tab: 'gst', label: 'GST Calculator' },
-      { tab: 'tax', label: 'Income Tax Estimator' },
-    ],
+    relatedCalculators: [{ tab: 'tax', label: 'Income Tax Estimator' }],
     officialResources: [OFFICIAL_PORTALS.gstPortal],
     disclosure: TAX_DISCLOSURE,
     enquiryValue: 'Taxation & GST — GST Return Prep (Educational)',
@@ -244,10 +237,7 @@ export const TAXATION_CATALOG: FinancialServiceItem[] = [
       },
     ],
     relatedServiceIds: ['tax-pnl-prep', 'tax-accounting-bookkeeping', 'loan-business'],
-    relatedCalculators: [
-      { tab: 'gst', label: 'GST Calculator' },
-      { tab: 'tax', label: 'Income Tax Estimator' },
-    ],
+    relatedCalculators: [{ tab: 'tax', label: 'Income Tax Estimator' }],
     officialResources: [OFFICIAL_PORTALS.incomeTaxPortal],
     disclosure: TAX_DISCLOSURE,
     enquiryValue: 'Accounting — Balance Sheet Record Prep (Educational)',
@@ -305,10 +295,7 @@ export const TAXATION_CATALOG: FinancialServiceItem[] = [
       },
     ],
     relatedServiceIds: ['tax-balance-sheet', 'tax-accounting-bookkeeping', 'loan-term'],
-    relatedCalculators: [
-      { tab: 'gst', label: 'GST Calculator' },
-      { tab: 'tax', label: 'Income Tax Estimator' },
-    ],
+    relatedCalculators: [{ tab: 'tax', label: 'Income Tax Estimator' }],
     officialResources: [OFFICIAL_PORTALS.incomeTaxPortal, OFFICIAL_PORTALS.gstPortal],
     disclosure: TAX_DISCLOSURE,
     enquiryValue: 'Accounting — Profit & Loss Statement Prep (Educational)',
@@ -487,7 +474,6 @@ export const TAXATION_CATALOG: FinancialServiceItem[] = [
     ],
     relatedServiceIds: ['inv-swp', 'inv-stp', 'tax-itr-filing'],
     relatedCalculators: [
-      { tab: 'cagr', label: 'CAGR Calculator' },
       { tab: 'swp', label: 'SWP Illustration' },
       { tab: 'tax', label: 'Slab Tax Estimator' },
     ],

@@ -68,7 +68,6 @@ export const INVESTMENTS_CATALOG: FinancialServiceItem[] = [
     relatedServiceIds: ['inv-sip', 'inv-lumpsum', 'inv-elss', 'inv-etfs-index-funds'],
     relatedCalculators: [
       { tab: 'sip', label: 'SIP Calculator' },
-      { tab: 'cagr', label: 'CAGR Calculator' },
       { tab: 'lumpsum', label: 'Lumpsum Calculator' },
       { tab: 'goal', label: 'Goal SIP Estimator' },
     ],
@@ -215,8 +214,7 @@ export const INVESTMENTS_CATALOG: FinancialServiceItem[] = [
     ],
     relatedServiceIds: ['inv-sip', 'inv-mutual-funds', 'inv-elss'],
     relatedCalculators: [
-      { tab: 'step-up-sip', label: 'Step-up SIP Calculator' },
-      { tab: 'sip', label: 'Standard SIP Calculator' },
+      { tab: 'sip', label: 'SIP & Step-Up Calculator' },
       { tab: 'retirement', label: 'Retirement Corpus' },
     ],
     officialResources: [OFFICIAL_PORTALS.amfiIndia],
@@ -283,7 +281,6 @@ export const INVESTMENTS_CATALOG: FinancialServiceItem[] = [
     relatedServiceIds: ['inv-stp', 'inv-mutual-funds', 'inv-sip'],
     relatedCalculators: [
       { tab: 'lumpsum', label: 'Lumpsum Calculator' },
-      { tab: 'cagr', label: 'CAGR Calculator' },
       { tab: 'stp', label: 'STP Calculator' },
     ],
     officialResources: [OFFICIAL_PORTALS.amfiIndia],
@@ -546,7 +543,6 @@ export const INVESTMENTS_CATALOG: FinancialServiceItem[] = [
     ],
     relatedServiceIds: ['inv-etfs-index-funds', 'inv-mutual-funds', 'tax-capital-gains'],
     relatedCalculators: [
-      { tab: 'cagr', label: 'CAGR Calculator' },
       { tab: 'lumpsum', label: 'Compounding Illustration' },
       { tab: 'sip', label: 'SIP Illustration' },
     ],
@@ -614,7 +610,6 @@ export const INVESTMENTS_CATALOG: FinancialServiceItem[] = [
     ],
     relatedServiceIds: ['inv-mutual-funds', 'inv-stocks-equity', 'inv-digital-gold'],
     relatedCalculators: [
-      { tab: 'cagr', label: 'CAGR Calculator' },
       { tab: 'sip', label: 'SIP Calculator' },
       { tab: 'lumpsum', label: 'Lumpsum Calculator' },
     ],
@@ -681,8 +676,7 @@ export const INVESTMENTS_CATALOG: FinancialServiceItem[] = [
     ],
     relatedServiceIds: ['inv-mutual-funds', 'bank-fd', 'inv-swp'],
     relatedCalculators: [
-      { tab: 'fd', label: 'Fixed Deposit Comparison' },
-      { tab: 'cagr', label: 'CAGR Calculator' },
+      { tab: 'lumpsum', label: 'Fixed Return Illustration' },
       { tab: 'swp', label: 'SWP Cash-Flow Model' },
     ],
     officialResources: [OFFICIAL_PORTALS.rbiSachet, OFFICIAL_PORTALS.sebiScores],
@@ -749,9 +743,8 @@ export const INVESTMENTS_CATALOG: FinancialServiceItem[] = [
     ],
     relatedServiceIds: ['inv-etfs-index-funds', 'inv-mutual-funds'],
     relatedCalculators: [
-      { tab: 'inflation', label: 'Inflation Impact Calculator' },
-      { tab: 'cagr', label: 'CAGR Calculator' },
       { tab: 'sip', label: 'SIP Illustration' },
+      { tab: 'lumpsum', label: 'Lumpsum Illustration' },
     ],
     officialResources: [OFFICIAL_PORTALS.sebiScores, OFFICIAL_PORTALS.amfiIndia],
     disclosure:

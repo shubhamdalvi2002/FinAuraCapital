@@ -47,10 +47,7 @@ export const BANKING_CATALOG: FinancialServiceItem[] = [
       },
     ],
     relatedServiceIds: ['bank-salary-account', 'bank-fd', 'inv-sip'],
-    relatedCalculators: [
-      { tab: 'emergency-fund', label: 'Emergency Fund Calculator' },
-      { tab: 'goal', label: 'Emergency Reserve Goal' },
-    ],
+    relatedCalculators: [{ tab: 'goal', label: 'Emergency Reserve Goal' }],
     officialResources: [OFFICIAL_PORTALS.rbiSachet, OFFICIAL_PORTALS.dicgc],
     disclosure: BANKING_DISCLOSURE,
     enquiryValue: 'Banking — Savings Bank Account (Educational Literacy)',
@@ -111,10 +108,7 @@ export const BANKING_CATALOG: FinancialServiceItem[] = [
       },
     ],
     relatedServiceIds: ['tax-gst-registration', 'tax-accounting-bookkeeping', 'loan-business'],
-    relatedCalculators: [
-      { tab: 'gst', label: 'GST Calculator' },
-      { tab: 'tax', label: 'Income Tax Estimator' },
-    ],
+    relatedCalculators: [{ tab: 'tax', label: 'Income Tax Estimator' }],
     officialResources: [OFFICIAL_PORTALS.rbiSachet, OFFICIAL_PORTALS.gstPortal],
     disclosure: BANKING_DISCLOSURE,
     enquiryValue: 'Banking — Current Bank Account (Educational Literacy)',
@@ -235,8 +229,7 @@ export const BANKING_CATALOG: FinancialServiceItem[] = [
     ],
     relatedServiceIds: ['bank-rd', 'inv-bonds-fixed-income', 'inv-mutual-funds'],
     relatedCalculators: [
-      { tab: 'fd', label: 'Fixed Deposit (FD) Calculator' },
-      { tab: 'inflation', label: 'Inflation Impact Calculator' },
+      { tab: 'lumpsum', label: 'Compounding Illustration' },
       { tab: 'tax', label: 'Income Tax Estimator' },
     ],
     officialResources: [OFFICIAL_PORTALS.rbiSachet, OFFICIAL_PORTALS.dicgc],
@@ -298,7 +291,7 @@ export const BANKING_CATALOG: FinancialServiceItem[] = [
     ],
     relatedServiceIds: ['bank-fd', 'inv-sip', 'bank-savings-account'],
     relatedCalculators: [
-      { tab: 'rd', label: 'Recurring Deposit (RD) Calculator' },
+      { tab: 'goal', label: 'Short-Term Goal Estimator' },
       { tab: 'sip', label: 'Long-Term SIP Comparison' },
     ],
     officialResources: [OFFICIAL_PORTALS.rbiSachet, OFFICIAL_PORTALS.dicgc],

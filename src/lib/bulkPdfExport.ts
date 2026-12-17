@@ -10,41 +10,22 @@ import {
 } from './pdfBranding';
 import {
   CalcType,
-  CompoundingFrequency,
-  DurationUnit,
   ELSSMode,
-  GSTMode,
-  GSTSupplyType,
-  InflationMode,
-  PPFContributionMode,
-  PPFContributionTiming,
-  PPF_DEFAULT_OPENING_FY,
-  PPF_DEFAULT_RATE,
-  PPF_RATE_EFFECTIVE_PERIOD,
   SIPStepUpType,
   SIPTiming,
   TaxFinancialYear,
-  calculateCAGR,
   calculateELSS,
   calculateEMI,
   calculateEPF,
-  calculateEmergencyFund,
-  calculateFD,
-  calculateGST,
   calculateGoal,
-  calculateHLV,
   calculateIncomeTax,
-  calculateInflation,
   calculateLumpsum,
-  calculatePPF,
-  calculateRD,
   calculateRetirement,
   calculateSIP,
   calculateSTP,
   calculateSWP,
-  calculateStepUpSIPComparison,
 } from './calculatorMath';
-import { formatCurrency, formatExactInr } from './utils';
+import { formatCurrency } from './utils';
 
 export interface CalculatorPlansState {
   sip: {
@@ -120,76 +101,6 @@ export interface CalculatorPlansState {
     otherDeductions: number;
     isSalaried: boolean;
     financialYear: TaxFinancialYear;
-  };
-  'step-up-sip': {
-    amount: number;
-    rate: number;
-    years: number;
-    timing: SIPTiming;
-    stepUpType: SIPStepUpType;
-    stepUpPct: number;
-    stepUpAmount: number;
-  };
-  fd: {
-    principal: number;
-    rate: number;
-    durationValue: number;
-    durationUnit: DurationUnit;
-    compounding: CompoundingFrequency;
-  };
-  rd: {
-    monthlyDeposit: number;
-    rate: number;
-    durationValue: number;
-    durationUnit: DurationUnit;
-  };
-  ppf: {
-    contribution: number;
-    contributionMode: PPFContributionMode;
-    annualRate: number;
-    years: number;
-    timing: PPFContributionTiming;
-    extendWithContribution: boolean;
-    openingFinancialYear: number;
-    openingMonth?: number;
-  };
-  gst: {
-    amount: number;
-    rate: number;
-    mode: GSTMode;
-    supplyType: GSTSupplyType;
-  };
-  cagr: {
-    initialValue: number;
-    finalValue: number;
-    durationValue: number;
-    durationUnit: DurationUnit;
-  };
-  hlv: {
-    currentAge: number;
-    retireAge: number;
-    annualIncome: number;
-    personalExpenses: number;
-    dependencyYears: number;
-    incomeGrowthRate: number;
-    discountRate: number;
-    existingLiabilities: number;
-    existingFinancialAssets: number;
-    existingLifeCover: number;
-  };
-  inflation: {
-    mode: InflationMode;
-    amount: number;
-    rate: number;
-    years: number;
-  };
-  'emergency-fund': {
-    householdExpenses: number;
-    loanEmis: number;
-    otherObligations: number;
-    coverageMonths: number;
-    existingLiquidSavings: number;
-    monthlyContribution: number;
   };
 }
 
@@ -268,76 +179,6 @@ export const DEFAULT_CALCULATOR_PLANS_STATE: CalculatorPlansState = {
     isSalaried: true,
     financialYear: '2026-27',
   },
-  'step-up-sip': {
-    amount: 10000,
-    rate: 12,
-    years: 15,
-    timing: 'beginning',
-    stepUpType: 'percentage',
-    stepUpPct: 10,
-    stepUpAmount: 1000,
-  },
-  fd: {
-    principal: 500000,
-    rate: 7.1,
-    durationValue: 5,
-    durationUnit: 'years',
-    compounding: 'quarterly',
-  },
-  rd: {
-    monthlyDeposit: 10000,
-    rate: 7.0,
-    durationValue: 60,
-    durationUnit: 'months',
-  },
-  ppf: {
-    contribution: 150000,
-    contributionMode: 'annual',
-    annualRate: PPF_DEFAULT_RATE,
-    years: 15,
-    timing: 'before-5th',
-    extendWithContribution: true,
-    openingFinancialYear: PPF_DEFAULT_OPENING_FY,
-    openingMonth: 4,
-  },
-  gst: {
-    amount: 100000,
-    rate: 18,
-    mode: 'exclusive',
-    supplyType: 'intra-state',
-  },
-  cagr: {
-    initialValue: 250000,
-    finalValue: 550000,
-    durationValue: 5,
-    durationUnit: 'years',
-  },
-  hlv: {
-    currentAge: 32,
-    retireAge: 60,
-    annualIncome: 1500000,
-    personalExpenses: 300000,
-    dependencyYears: 25,
-    incomeGrowthRate: 6,
-    discountRate: 7.5,
-    existingLiabilities: 2000000,
-    existingFinancialAssets: 800000,
-    existingLifeCover: 5000000,
-  },
-  inflation: {
-    mode: 'future-cost',
-    amount: 100000,
-    rate: 6,
-    years: 10,
-  },
-  'emergency-fund': {
-    householdExpenses: 45000,
-    loanEmis: 20000,
-    otherObligations: 10000,
-    coverageMonths: 6,
-    existingLiquidSavings: 150000,
-    monthlyContribution: 25000,
-  },
 };
 
 export interface BulkReportConfig {
@@ -373,24 +214,12 @@ export interface BulkExecutiveSummary {
   elssTaxSaved: number;
   retirementCorpusTarget: number | null;
   monthlyEmiOutflow: number | null;
-  totalEmergencyTarget: number;
   recommendedTaxText: string | null;
   sections: BulkCalculatorSection[];
 }
 
 function toPdfCurrency(amount: number): string {
   return formatCurrency(amount).replace(/₹/g, 'Rs. ');
-}
-
-function toPdfExactGst(amount: number): string {
-  return formatExactInr(amount, 'Rs. ');
-}
-
-function toPdfCleanText(text: string): string {
-  return text
-    .replace(/₹/g, 'Rs. ')
-    .replace(/[\u2013\u2014]/g, '-')
-    .replace(/\u00b7/g, '|');
 }
 
 function pickMilestones(
@@ -414,7 +243,6 @@ export function buildBulkSummarySections(
   let elssTaxSaved = 0;
   let retirementCorpusTarget: number | null = null;
   let monthlyEmiOutflow: number | null = null;
-  let totalEmergencyTarget = 0;
   let recommendedTaxText: string | null = null;
 
   const sections: BulkCalculatorSection[] = [];
@@ -826,404 +654,6 @@ export function buildBulkSummarySections(
           `New Effective: ${res.newRegime.effectiveRate.toFixed(1)}% vs Old: ${res.oldRegime.effectiveRate.toFixed(1)}%`,
         ],
       });
-    } else if (tab === 'step-up-sip') {
-      const su = plans['step-up-sip'];
-      const stepVal = su.stepUpType === 'percentage' ? su.stepUpPct : su.stepUpAmount;
-      const cmp = calculateStepUpSIPComparison(
-        su.amount,
-        su.rate,
-        su.years,
-        su.timing,
-        stepVal,
-        su.stepUpType
-      );
-      totalProjectedWealthCorpus += cmp.stepUpResult.futureValue;
-      totalWealthInvested += cmp.stepUpResult.totalInvested;
-      sections.push({
-        id: 'step-up-sip',
-        title: 'Step-up SIP Calculator',
-        category: 'Standard vs Step-up SIP Comparison',
-        primaryInputSummary: `${toPdfCurrency(su.amount)}/mo`,
-        horizonSummary: `${su.years} Yrs · ${su.stepUpType === 'percentage' ? `${su.stepUpPct}%/yr` : `+${toPdfCurrency(su.stepUpAmount)}/yr`}`,
-        headlineLabel: 'Step-up Corpus',
-        headlineValue: toPdfCurrency(cmp.stepUpResult.futureValue),
-        assumptions: [
-          { label: 'Starting SIP', value: `${toPdfCurrency(su.amount)} / mo` },
-          {
-            label: 'Annual Step-Up',
-            value:
-              su.stepUpType === 'percentage'
-                ? `${su.stepUpPct}% / yr`
-                : `+${toPdfCurrency(su.stepUpAmount)} / yr`,
-          },
-          { label: 'Final Year SIP', value: `${toPdfCurrency(cmp.stepUpResult.finalMonthlySip)} / mo` },
-        ],
-        metrics: [
-          { label: 'Standard SIP Invested', value: toPdfCurrency(cmp.flatResult.totalInvested) },
-          { label: 'Standard SIP Corpus', value: toPdfCurrency(cmp.flatResult.futureValue) },
-          {
-            label: 'Step-up Invested (+Extra)',
-            value: `${toPdfCurrency(cmp.stepUpResult.totalInvested)} (+${toPdfCurrency(cmp.additionalInvestedFromStepUp)})`,
-          },
-          {
-            label: 'Additional Est. Gains',
-            value: `+${toPdfCurrency(cmp.additionalGainFromStepUp)}`,
-          },
-          {
-            label: 'Difference in Corpus',
-            value: `+${toPdfCurrency(cmp.additionalCorpusFromStepUp)}`,
-          },
-          { label: 'Step-up SIP Corpus', value: toPdfCurrency(cmp.stepUpResult.futureValue), highlight: true },
-        ],
-        splitBar: {
-          leftLabel: 'Standard SIP',
-          leftValue: Math.max(0, cmp.flatResult.futureValue),
-          rightLabel: 'Step-up Advantage',
-          rightValue: Math.max(0, cmp.additionalCorpusFromStepUp),
-        },
-        milestones: pickMilestones(
-          cmp.stepUpResult.chartData.map((d) => ({ label: d.name, val: d.Value }))
-        ),
-      });
-    } else if (tab === 'fd') {
-      const f = plans.fd;
-      const res = calculateFD(f.principal, f.rate, f.durationValue, f.durationUnit, f.compounding);
-      totalProjectedWealthCorpus += res.maturityAmount;
-      totalWealthInvested += res.principal;
-      sections.push({
-        id: 'fd',
-        title: 'Fixed Deposit (FD) Calculator',
-        category: 'Banking & Fixed Deposit Compounding',
-        primaryInputSummary: toPdfCurrency(f.principal),
-        horizonSummary: `${res.totalMonths} Mos @ ${f.rate}% (${f.compounding})`,
-        headlineLabel: 'Maturity Value',
-        headlineValue: toPdfCurrency(res.maturityAmount),
-        assumptions: [
-          { label: 'Principal Deposit', value: toPdfCurrency(f.principal) },
-          { label: 'Interest Rate', value: `${f.rate.toFixed(1)}% p.a.` },
-          { label: 'Compounding / Tenure', value: `${f.compounding} · ${res.totalMonths}m` },
-        ],
-        metrics: [
-          { label: 'Principal Amount', value: toPdfCurrency(res.principal) },
-          { label: 'Total Interest', value: toPdfCurrency(res.totalInterest) },
-          { label: 'Maturity Amount', value: toPdfCurrency(res.maturityAmount), highlight: true },
-        ],
-        splitBar: {
-          leftLabel: 'Principal',
-          leftValue: Math.max(0, res.principal),
-          rightLabel: 'Total Interest',
-          rightValue: Math.max(0, res.totalInterest),
-        },
-        milestones: pickMilestones(
-          res.chartData.map((d) => ({ label: d.name, val: d.Value }))
-        ),
-      });
-    } else if (tab === 'rd') {
-      const r = plans.rd;
-      const res = calculateRD(r.monthlyDeposit, r.rate, r.durationValue, r.durationUnit);
-      totalProjectedWealthCorpus += res.maturityValue;
-      totalWealthInvested += res.totalDeposits;
-      sections.push({
-        id: 'rd',
-        title: 'Recurring Deposit (RD) Calculator',
-        category: 'Monthly Deposit · Quarterly Compounding',
-        primaryInputSummary: `${toPdfCurrency(r.monthlyDeposit)}/mo`,
-        horizonSummary: `${res.totalMonths} Mos @ ${r.rate}% p.a.`,
-        headlineLabel: 'Maturity Value',
-        headlineValue: toPdfCurrency(res.maturityValue),
-        assumptions: [
-          { label: 'Monthly Deposit', value: toPdfCurrency(r.monthlyDeposit) },
-          { label: 'Tenure', value: `${res.totalMonths} Months` },
-          { label: 'Interest / Method', value: `${r.rate.toFixed(1)}% (Quarterly)` },
-        ],
-        metrics: [
-          { label: 'Total Deposits', value: toPdfCurrency(res.totalDeposits) },
-          { label: 'Total Interest', value: toPdfCurrency(res.totalInterest) },
-          { label: 'Maturity Value', value: toPdfCurrency(res.maturityValue), highlight: true },
-        ],
-        splitBar: {
-          leftLabel: 'Total Deposits',
-          leftValue: Math.max(0, res.totalDeposits),
-          rightLabel: 'Interest Earned',
-          rightValue: Math.max(0, res.totalInterest),
-        },
-        milestones: pickMilestones(
-          res.chartData.map((d) => ({ label: d.name, val: d.Value }))
-        ),
-      });
-    } else if (tab === 'ppf') {
-      const p = plans.ppf;
-      const res = calculatePPF(
-        p.contribution,
-        p.contributionMode,
-        p.annualRate,
-        p.years,
-        p.timing,
-        p.extendWithContribution,
-        p.openingFinancialYear ?? PPF_DEFAULT_OPENING_FY,
-        p.openingMonth ?? 4
-      );
-      if (res.isValid) {
-        totalProjectedWealthCorpus += res.maturityCorpus;
-        totalWealthInvested += res.totalContributions;
-      }
-      sections.push({
-        id: 'ppf',
-        title: 'Public Provident Fund (PPF)',
-        category: 'Scheme 2019 · Opening FY + 15 Complete FYs',
-        primaryInputSummary: res.isValid
-          ? `${toPdfCurrency(res.qualifyingAnnualDeposit)}/yr`
-          : 'Invalid Input',
-        horizonSummary: `${res.openingMonthLabel} ${res.openingFYLabel} -> ${res.statutoryMaturityDateLabel}`,
-        headlineLabel: res.isValid ? 'Maturity Corpus' : 'Validation Error',
-        headlineValue: res.isValid ? toPdfCurrency(res.maturityCorpus) : 'Check Limits',
-        assumptions: [
-          {
-            label: 'Opening Period',
-            value: `${res.openingMonthLabel} ${res.openingFYLabel} (${res.projectedPeriodsCount} FYs)`,
-          },
-          {
-            label: 'Qualifying / Timing',
-            value: `${toPdfCurrency(res.qualifyingAnnualDeposit)}/yr · ${p.timing === 'before-5th' ? 'On/Before 5th' : 'After 5th'}`,
-          },
-          {
-            label: 'Statutory Maturity',
-            value: `${res.statutoryMaturityDateLabel} (${res.extensionBlocks}x5y ext)`,
-          },
-        ],
-        metrics: [
-          { label: 'Total Contributed', value: toPdfCurrency(res.totalContributions) },
-          { label: 'Total Interest', value: toPdfCurrency(res.totalInterest) },
-          {
-            label: res.years > 15 ? `Extended (${res.projectedWithdrawalDateLabel})` : `Maturity (${res.statutoryMaturityDateLabel})`,
-            value: res.isValid ? toPdfCurrency(res.maturityCorpus) : 'Invalid',
-            highlight: true,
-          },
-        ],
-        splitBar: {
-          leftLabel: 'Contributed',
-          leftValue: Math.max(0, res.totalContributions),
-          rightLabel: 'Interest Earned',
-          rightValue: Math.max(0, res.totalInterest),
-        },
-        milestones: res.isValid
-          ? [
-              ...pickMilestones(res.chartData.map((d) => ({ label: d.name, val: d.Value }))),
-              `Rate: ${res.annualRate}% (${PPF_RATE_EFFECTIVE_PERIOD})`,
-            ]
-          : [res.validationMessage ?? 'Verify statutory annual deposit (Rs.500 - Rs.1,50,000)'],
-      });
-    } else if (tab === 'gst') {
-      const g = plans.gst;
-      const res = calculateGST(g.amount, g.rate, g.mode, g.supplyType);
-      sections.push({
-        id: 'gst',
-        title: 'GST Calculator',
-        category: g.supplyType === 'intra-state' ? 'CGST + SGST Invoice' : 'IGST Invoice',
-        primaryInputSummary: toPdfExactGst(g.amount),
-        horizonSummary: `${g.rate}% (${g.mode})`,
-        headlineLabel: 'Invoice Total',
-        headlineValue: res.isValid ? toPdfExactGst(res.finalInvoiceAmount) : 'Invalid Amount',
-        assumptions: [
-          { label: 'Input Value', value: toPdfExactGst(g.amount) },
-          { label: 'GST Mode & Slab', value: `${g.mode} · ${g.rate}%` },
-          {
-            label: 'Supply Type',
-            value: g.supplyType === 'intra-state' ? 'Intra-State (CGST+SGST)' : 'Inter-State (IGST)',
-          },
-        ],
-        metrics: [
-          { label: 'Taxable Base', value: toPdfExactGst(res.taxableAmount) },
-          { label: 'Total GST', value: toPdfExactGst(res.totalGstAmount) },
-          { label: 'Invoice Total', value: toPdfExactGst(res.finalInvoiceAmount), highlight: true },
-        ],
-        splitBar: {
-          leftLabel: 'Taxable Value',
-          leftValue: Math.max(0, res.taxableAmount),
-          rightLabel: 'Total GST',
-          rightValue: Math.max(0, res.totalGstAmount),
-        },
-        milestones: res.isValid
-          ? g.supplyType === 'intra-state'
-            ? [
-                `CGST (${res.cgstRatePct}%): ${toPdfExactGst(res.cgstAmount)}`,
-                `SGST (${res.sgstRatePct}%): ${toPdfExactGst(res.sgstAmount)}`,
-              ]
-            : [`IGST (${res.igstRatePct}%): ${toPdfExactGst(res.igstAmount)}`]
-          : [res.validationMessage ?? 'Enter positive amount'],
-      });
-    } else if (tab === 'cagr') {
-      const c = plans.cagr;
-      const res = calculateCAGR(c.initialValue, c.finalValue, c.durationValue, c.durationUnit);
-      sections.push({
-        id: 'cagr',
-        title: 'CAGR Calculator',
-        category: 'Annualized Point-to-Point Growth',
-        primaryInputSummary: `${toPdfCurrency(c.initialValue)} -> ${toPdfCurrency(c.finalValue)}`,
-        horizonSummary: `${c.durationValue} ${c.durationUnit}`,
-        headlineLabel: 'Annualized CAGR',
-        headlineValue: res.isValid ? `${res.cagrPct.toFixed(2)}% p.a.` : 'Invalid Input',
-        assumptions: [
-          { label: 'Initial Value', value: toPdfCurrency(c.initialValue) },
-          { label: 'Final Value', value: toPdfCurrency(c.finalValue) },
-          { label: 'Duration', value: `${c.durationValue} ${c.durationUnit}` },
-        ],
-        metrics: [
-          { label: 'Absolute Growth', value: toPdfCurrency(res.absoluteGrowth) },
-          { label: 'Cumulative %', value: `${res.totalGrowthPct.toFixed(1)}%` },
-          {
-            label: 'Annualized CAGR',
-            value: res.isValid ? `${res.cagrPct.toFixed(2)}% p.a.` : '—',
-            highlight: true,
-          },
-        ],
-        splitBar: {
-          leftLabel: 'Initial Value',
-          leftValue: Math.max(0, c.initialValue),
-          rightLabel: 'Absolute Change',
-          rightValue: Math.abs(res.absoluteGrowth),
-        },
-        milestones: pickMilestones(
-          res.chartData.map((d) => ({ label: d.name, val: d.Trajectory }))
-        ),
-      });
-    } else if (tab === 'hlv') {
-      const h = plans.hlv;
-      const res = calculateHLV(
-        h.currentAge,
-        h.retireAge,
-        h.annualIncome,
-        h.personalExpenses,
-        h.dependencyYears,
-        h.incomeGrowthRate,
-        h.discountRate,
-        h.existingLiabilities,
-        h.existingFinancialAssets,
-        h.existingLifeCover
-      );
-      sections.push({
-        id: 'hlv',
-        title: 'Human Life Value (HLV)',
-        category: 'Educational Income-Replacement Cover',
-        primaryInputSummary: `${toPdfCurrency(h.annualIncome)}/yr`,
-        horizonSummary: `Age ${h.currentAge} · ${res.effectiveDependencyYears}y Horz.`,
-        headlineLabel: res.estimatedProtectionGap > 0 ? 'Cover Gap' : 'Cover Surplus',
-        headlineValue: toPdfCurrency(
-          res.estimatedProtectionGap > 0 ? res.estimatedProtectionGap : res.coverageSurplus
-        ),
-        assumptions: [
-          { label: 'Net Family Contrib', value: `${toPdfCurrency(res.netAnnualContribution)}/yr` },
-          { label: 'Existing Cover + Assets', value: toPdfCurrency(res.existingLifeCover + res.existingFinancialAssets) },
-          { label: 'Liabilities / Horizon', value: `${toPdfCurrency(res.existingLiabilities)} · ${res.effectiveDependencyYears}y` },
-        ],
-        metrics: [
-          { label: 'PV Future Income', value: toPdfCurrency(res.pvOfFutureContributions) },
-          { label: 'Net Protection Need', value: toPdfCurrency(res.totalProtectionRequirement) },
-          {
-            label: res.estimatedProtectionGap > 0 ? 'Est. Protection Gap' : 'Coverage Surplus',
-            value: toPdfCurrency(
-              res.estimatedProtectionGap > 0 ? res.estimatedProtectionGap : res.coverageSurplus
-            ),
-            highlight: true,
-          },
-        ],
-        splitBar: {
-          leftLabel: 'Assets + Cover',
-          leftValue: Math.max(0, res.existingFinancialAssets + res.existingLifeCover),
-          rightLabel: 'Remaining Gap',
-          rightValue: Math.max(0, res.estimatedProtectionGap),
-        },
-        milestones: [
-          `Gross Need: ${toPdfCurrency(res.grossProtectionNeed)}`,
-          `Discount: ${res.discountRate}% | Growth: ${res.incomeGrowthRate}%`,
-        ],
-      });
-    } else if (tab === 'inflation') {
-      const inf = plans.inflation;
-      const res = calculateInflation(inf.amount, inf.rate, inf.years, inf.mode);
-      sections.push({
-        id: 'inflation',
-        title: 'Inflation Calculator',
-        category: 'Future Cost & Purchasing Power',
-        primaryInputSummary: toPdfCurrency(inf.amount),
-        horizonSummary: `${inf.years} Yrs @ ${inf.rate}% Inf.`,
-        headlineLabel: inf.mode === 'future-cost' ? 'Future Cost' : 'Real Power Today',
-        headlineValue: toPdfCurrency(
-          inf.mode === 'future-cost' ? res.futureCost : res.presentPurchasingPower
-        ),
-        assumptions: [
-          { label: 'Base Sum', value: toPdfCurrency(inf.amount) },
-          { label: 'Inflation Rate', value: `${inf.rate.toFixed(1)}% p.a.` },
-          { label: 'Horizon / Mode', value: `${inf.years} Yrs (${inf.mode === 'future-cost' ? 'Cost' : 'Power'})` },
-        ],
-        metrics: [
-          { label: 'Inflated Future Cost', value: toPdfCurrency(res.futureCost), highlight: inf.mode === 'future-cost' },
-          {
-            label: 'Real Purchasing Power',
-            value: toPdfCurrency(res.presentPurchasingPower),
-            highlight: inf.mode === 'present-purchasing-power',
-          },
-          { label: 'Power Erosion', value: `${res.purchasingPowerReductionPct.toFixed(1)}%` },
-        ],
-        splitBar: {
-          leftLabel: 'Base Amount',
-          leftValue: Math.max(0, inf.amount),
-          rightLabel: 'Inflation Escalation',
-          rightValue: Math.max(0, res.costIncreaseAmount),
-        },
-        milestones: pickMilestones(
-          res.chartData.map((d) => ({ label: d.name, val: d['Adjusted Value'] }))
-        ),
-      });
-    } else if (tab === 'emergency-fund') {
-      const ef = plans['emergency-fund'];
-      const res = calculateEmergencyFund(
-        ef.householdExpenses,
-        ef.loanEmis,
-        ef.otherObligations,
-        ef.coverageMonths,
-        ef.existingLiquidSavings,
-        ef.monthlyContribution
-      );
-      if (res.isValid) {
-        totalEmergencyTarget += res.requiredEmergencyFund;
-      }
-      sections.push({
-        id: 'emergency-fund',
-        title: 'Emergency Fund Calculator',
-        category: 'Household Liquidity Reserve',
-        primaryInputSummary: `${toPdfCurrency(res.totalMonthlyOutflow)}/mo`,
-        horizonSummary: `${res.coverageMonths} Mos Reserve Target`,
-        headlineLabel: res.isValid ? 'Target Fund' : 'Validation Error',
-        headlineValue: res.isValid ? toPdfCurrency(res.requiredEmergencyFund) : 'Outflow = Rs. 0',
-        assumptions: [
-          { label: 'Monthly Outflow', value: `${toPdfCurrency(res.totalMonthlyOutflow)} / mo` },
-          { label: 'Coverage Target', value: `${res.coverageMonths} Months` },
-          { label: 'Liquid Savings', value: toPdfCurrency(res.existingLiquidSavings) },
-        ],
-        metrics: [
-          { label: 'Target Reserve', value: toPdfCurrency(res.requiredEmergencyFund) },
-          { label: 'Funded Progress', value: `${res.coverageProgressPct.toFixed(0)}% (${res.currentlyCoveredMonths.toFixed(1)}m)` },
-          {
-            label: res.remainingGap > 0 ? 'Remaining Gap' : 'Surplus',
-            value: toPdfCurrency(res.remainingGap > 0 ? res.remainingGap : res.surplusAmount),
-            highlight: true,
-          },
-        ],
-        splitBar: {
-          leftLabel: 'Liquid Savings',
-          leftValue: Math.max(0, Math.min(res.existingLiquidSavings, res.requiredEmergencyFund || res.existingLiquidSavings)),
-          rightLabel: 'Remaining Gap',
-          rightValue: Math.max(0, res.remainingGap),
-        },
-        milestones: [
-          `Time to Goal: ${res.estimatedMonthsToGoal !== null ? `${res.estimatedMonthsToGoal} mos` : 'N/A'}`,
-          `Monthly Saving: ${toPdfCurrency(res.monthlySavingsContribution)}`,
-          ...(res.isScheduleTruncated
-            ? [`Schedule capped at ${res.scheduleLimitMonths} mos`]
-            : []),
-        ],
-      });
     }
   }
 
@@ -1235,7 +665,6 @@ export function buildBulkSummarySections(
     elssTaxSaved,
     retirementCorpusTarget,
     monthlyEmiOutflow,
-    totalEmergencyTarget,
     recommendedTaxText,
     sections,
   };
@@ -1399,12 +828,10 @@ export async function createBulkSummaryPdfDocument(
 
   // Detailed Section Breakdowns
   y += 7;
+  const sectionBlockH = 55;
 
   summary.sections.forEach((sec, idx) => {
-    const metricRowCount = Math.max(1, Math.ceil(sec.metrics.length / 3));
-    const currentBlockH = 55 + (metricRowCount - 1) * 15;
-
-    if (y + currentBlockH > headerLayout.maxContentY) {
+    if (y + sectionBlockH > headerLayout.maxContentY) {
       const nextPage = addBrandedContinuationPage(doc, {
         reportTitle,
         generatedDate: formattedDate,
@@ -1416,7 +843,7 @@ export async function createBulkSummaryPdfDocument(
     // Outer container
     doc.setFillColor(255, 255, 255);
     doc.setDrawColor(226, 232, 240);
-    doc.roundedRect(marginX, y, contentW, currentBlockH, 2.5, 2.5, 'FD');
+    doc.roundedRect(marginX, y, contentW, sectionBlockH, 2.5, 2.5, 'FD');
 
     // Top band
     doc.setFillColor(244, 246, 250);
@@ -1427,12 +854,12 @@ export async function createBulkSummaryPdfDocument(
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
     doc.setTextColor(PDF_COLORS.navy[0], PDF_COLORS.navy[1], PDF_COLORS.navy[2]);
-    doc.text(`${String(idx + 1).padStart(2, '0')}. ${toPdfCleanText(sec.title)}`, marginX + 4, y + 6);
+    doc.text(`${String(idx + 1).padStart(2, '0')}. ${sec.title}`, marginX + 4, y + 6);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.2);
     doc.setTextColor(120, 113, 108);
-    doc.text(toPdfCleanText(sec.category), marginX + contentW - 4, y + 6, { align: 'right' });
+    doc.text(sec.category, marginX + contentW - 4, y + 6, { align: 'right' });
 
     // Assumptions row (3 cols)
     const innerX = marginX + 4;
@@ -1449,21 +876,18 @@ export async function createBulkSummaryPdfDocument(
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(6.8);
       doc.setTextColor(120, 113, 108);
-      doc.text(toPdfCleanText(a.label), ax + 2.5, aY + 4);
+      doc.text(a.label, ax + 2.5, aY + 4);
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(7.8);
       doc.setTextColor(41, 37, 36);
-      doc.text(toPdfCleanText(a.value), ax + 2.5, aY + 8.8, { maxWidth: colW - 5 });
+      doc.text(a.value, ax + 2.5, aY + 8.8, { maxWidth: colW - 5 });
     });
 
-    // Metrics rows (3 cols per row)
-    const mBaseY = aY + 13.5;
+    // Metrics row (3 cols)
+    const mY = aY + 13.5;
     sec.metrics.forEach((m, mIdx) => {
-      const mRow = Math.floor(mIdx / 3);
-      const mCol = mIdx % 3;
-      const mx = innerX + mCol * (colW + 3);
-      const my = mBaseY + mRow * 15;
+      const mx = innerX + mIdx * (colW + 3);
       if (m.highlight) {
         doc.setFillColor(235, 249, 245);
         doc.setDrawColor(167, 243, 208);
@@ -1471,21 +895,21 @@ export async function createBulkSummaryPdfDocument(
         doc.setFillColor(255, 255, 255);
         doc.setDrawColor(231, 229, 228);
       }
-      doc.roundedRect(mx, my, colW, 13, 1.5, 1.5, 'FD');
+      doc.roundedRect(mx, mY, colW, 13, 1.5, 1.5, 'FD');
 
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(6.8);
       doc.setTextColor(m.highlight ? 0 : 100, m.highlight ? 122 : 95, m.highlight ? 92 : 90);
-      doc.text(toPdfCleanText(m.label), mx + 2.5, my + 4.4, { maxWidth: colW - 5 });
+      doc.text(m.label, mx + 2.5, mY + 4.4, { maxWidth: colW - 5 });
 
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(sec.metrics.length > 3 ? 8.1 : 9);
+      doc.setFontSize(9);
       doc.setTextColor(m.highlight ? 0 : 28, m.highlight ? 122 : 25, m.highlight ? 92 : 23);
-      doc.text(toPdfCleanText(m.value), mx + 2.5, my + 10.2, { maxWidth: colW - 5 });
+      doc.text(m.value, mx + 2.5, mY + 10.2, { maxWidth: colW - 5 });
     });
 
     // Proportional Split Bar + Milestones footer
-    const barY = mBaseY + metricRowCount * 15 + 1;
+    const barY = mY + 16;
     const totalSplit = sec.splitBar.leftValue + sec.splitBar.rightValue;
     const leftRatio = totalSplit > 0 ? sec.splitBar.leftValue / totalSplit : 0.5;
     const barW = 72;
@@ -1500,32 +924,27 @@ export async function createBulkSummaryPdfDocument(
     doc.setFontSize(6.6);
     doc.setTextColor(87, 83, 78);
     doc.text(
-      `${toPdfCleanText(sec.splitBar.leftLabel)} ${(leftRatio * 100).toFixed(0)}%  |  ${toPdfCleanText(sec.splitBar.rightLabel)} ${((1 - leftRatio) * 100).toFixed(0)}%`,
+      `${sec.splitBar.leftLabel} ${(leftRatio * 100).toFixed(0)}%  |  ${sec.splitBar.rightLabel} ${((1 - leftRatio) * 100).toFixed(0)}%`,
       innerX,
       barY + 5.6
     );
 
     if (sec.milestones.length > 0) {
       doc.setTextColor(120, 113, 108);
-      doc.text(
-        toPdfCleanText(sec.milestones.join('  |  ')),
-        marginX + contentW - 4,
-        barY + 4.4,
-        {
-          align: 'right',
-          maxWidth: innerW - barW - 6,
-        }
-      );
+      doc.text(sec.milestones.join('  ·  '), marginX + contentW - 4, barY + 4.4, {
+        align: 'right',
+        maxWidth: innerW - barW - 6,
+      });
     }
 
-    y += currentBlockH + 4.2;
+    y += sectionBlockH + 4.2;
   });
 
   // Minimal Regulatory Footer & Page Numbers across every page
   const taxFy = config.plans.tax.financialYear ?? '2026-27';
   renderPdfFooters(doc, {
     disclaimer:
-      `Disclosure: Mutual fund investments are subject to market risks, read all scheme documents carefully. Outputs across all included modules (FY ${taxFy} tax comparison, 7.1% default PPF w/ Rs.1.5L cap, FD/RD excl. TDS, GST arithmetic, HLV non-brokerage, and mutual fund projections) are educational illustrations only and are not personalized investment, tax, insurance, or legal advice.`,
+      `Disclosure: Mutual fund investments are subject to market risks, read all scheme documents carefully. Outputs across SIP, Lumpsum, ELSS (3-yr lock-in, Old Regime 80C), SWP/STP (excl. exit loads & tax), Retirement, EMI, Goal, EPF (8.25% FY 25-26 default), and Tax (FY ${taxFy}, <60 normal income) are illustrations, not personalized advice.`,
   });
 
   return doc;

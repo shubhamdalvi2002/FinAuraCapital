@@ -35,10 +35,10 @@ export const Legal: React.FC = () => {
     <section id="legal" className="py-20 px-6 max-w-5xl mx-auto">
       {/* Header */}
       <div className="mb-10">
-        <div className="text-[0.72rem] tracking-[0.16em] uppercase text-emerald-brand dark:text-gold font-bold mb-2">
+        <div className="text-[0.72rem] tracking-[0.16em] uppercase text-gold-dim dark:text-gold font-bold mb-2">
           Compliance, Privacy &amp; Transparency
         </div>
-        <h1 className="font-serif text-3xl md:text-5xl font-bold mb-4 text-navy dark:text-white">
+        <h1 className="font-serif text-3xl md:text-5xl font-bold mb-4 text-stone-900 dark:text-white">
           Legal, Privacy &amp; Regulatory Disclosures
         </h1>
         <p className="text-muted-foreground text-sm md:text-base max-w-3xl leading-relaxed">
@@ -52,7 +52,7 @@ export const Legal: React.FC = () => {
               key={item.id}
               type="button"
               onClick={() => scrollToSection(item.id)}
-              className="px-3.5 py-2 rounded-lg bg-surface-card border border-navy/15 dark:border-gold/20 text-xs font-semibold text-navy dark:text-slate-200 hover:border-emerald-brand hover:text-emerald-brand dark:hover:border-gold dark:hover:text-gold transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-lg bg-surface-card border border-gold/20 text-xs font-semibold text-stone-800 dark:text-stone-200 hover:border-gold hover:text-gold-dim dark:hover:text-gold transition-colors cursor-pointer"
             >
               {item.label}
             </button>
@@ -64,14 +64,14 @@ export const Legal: React.FC = () => {
         {/* 1. Privacy Policy */}
         <article
           id="legal-privacy"
-          className="bg-surface-card border border-navy/12 dark:border-gold/18 rounded-2xl p-6 md:p-8 scroll-mt-24 shadow-xs"
+          className="bg-surface-card border border-gold/15 rounded-2xl p-6 md:p-8 scroll-mt-24"
         >
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-emerald-brand/10 dark:bg-gold/12 border border-emerald-brand/25 dark:border-gold/25 flex items-center justify-center text-emerald-brand dark:text-gold shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-gold/10 border border-gold/20 flex items-center justify-center text-gold-dim dark:text-gold shrink-0">
               <ShieldCheck size={18} />
             </div>
             <div>
-              <h2 className="font-serif text-2xl font-bold text-navy dark:text-white">
+              <h2 className="font-serif text-2xl font-bold text-stone-900 dark:text-white">
                 1. Privacy &amp; Data Protection Policy (DPDP Notice)
               </h2>
               <p className="text-xs text-muted-foreground">
@@ -82,7 +82,7 @@ export const Legal: React.FC = () => {
 
           <div className="space-y-4 text-sm text-muted-foreground leading-relaxed">
             <div>
-              <h3 className="text-navy dark:text-white font-semibold mb-1.5">
+              <h3 className="text-stone-900 dark:text-white font-semibold mb-1.5">
                 What Personal Information You Voluntarily Share
               </h3>
               <p>
@@ -90,31 +90,31 @@ export const Legal: React.FC = () => {
               </p>
               <ul className="list-disc pl-5 mt-2 space-y-1">
                 <li>
-                  <strong className="text-navy dark:text-white">Full Name</strong> (required) &mdash; to address you accurately during follow-up.
+                  <strong className="text-stone-900 dark:text-white">Full Name</strong> (required) &mdash; to address you accurately during follow-up.
                 </li>
                 <li>
-                  <strong className="text-navy dark:text-white">Phone Number</strong> (required) &mdash; to respond to your enquiry.
+                  <strong className="text-stone-900 dark:text-white">Phone Number</strong> (required) &mdash; to respond to your enquiry.
                 </li>
                 <li>
-                  <strong className="text-navy dark:text-white">Email Address</strong> (optional) &mdash; to share requested illustrations or correspondence notes.
+                  <strong className="text-stone-900 dark:text-white">Email Address</strong> (optional) &mdash; to share requested illustrations or correspondence notes.
                 </li>
                 <li>
-                  <strong className="text-navy dark:text-white">Topic Selection &amp; Message</strong> &mdash; to route your query (e.g., Mutual Fund Distribution, Financial Literacy, or Educational Calculators).
+                  <strong className="text-stone-900 dark:text-white">Topic Selection &amp; Message</strong> &mdash; to route your query (e.g., Mutual Fund Distribution, Financial Literacy, or Educational Calculators).
                 </li>
               </ul>
             </div>
 
             <div>
-              <h3 className="text-navy dark:text-white font-semibold mb-1.5">
+              <h3 className="text-stone-900 dark:text-white font-semibold mb-1.5">
                 How Your Information Is Processed &amp; Stored
               </h3>
               <p>
-                Details entered into the contact form are formatted locally inside your browser into a WhatsApp message directed to {SITE_CONFIG.brandName} ({SITE_CONFIG.whatsappDisplay}). This website maintains <strong className="text-navy dark:text-white">no server-side visitor database</strong> and never sells, rents, or trades personal information to third-party data brokers. Only your light/dark display theme preference and calculator tab inputs are handled locally in browser storage/memory.
+                Details entered into the contact form are formatted locally inside your browser into a WhatsApp message directed to {SITE_CONFIG.brandName} ({SITE_CONFIG.whatsappDisplay}). This website maintains <strong className="text-stone-900 dark:text-white">no server-side visitor database</strong> and never sells, rents, or trades personal information to third-party data brokers. Only your light/dark display theme preference and calculator tab inputs are handled locally in browser storage/memory.
               </p>
             </div>
 
             <div>
-              <h3 className="text-navy dark:text-white font-semibold mb-1.5">
+              <h3 className="text-stone-900 dark:text-white font-semibold mb-1.5">
                 Third-Party Platforms, Credentials Safety &amp; Your Rights
               </h3>
               <p>
@@ -130,14 +130,14 @@ export const Legal: React.FC = () => {
         {/* 2. Terms of Use */}
         <article
           id="legal-terms"
-          className="bg-surface-card border border-navy/12 dark:border-gold/18 rounded-2xl p-6 md:p-8 scroll-mt-24 shadow-xs"
+          className="bg-surface-card border border-gold/15 rounded-2xl p-6 md:p-8 scroll-mt-24"
         >
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-emerald-brand/10 dark:bg-gold/12 border border-emerald-brand/25 dark:border-gold/25 flex items-center justify-center text-emerald-brand dark:text-gold shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-gold/10 border border-gold/20 flex items-center justify-center text-gold-dim dark:text-gold shrink-0">
               <FileText size={18} />
             </div>
             <div>
-              <h2 className="font-serif text-2xl font-bold text-navy dark:text-white">
+              <h2 className="font-serif text-2xl font-bold text-stone-900 dark:text-white">
                 2. Terms of Use
               </h2>
               <p className="text-xs text-muted-foreground">Permitted Use &amp; Platform Boundaries</p>
@@ -149,11 +149,11 @@ export const Legal: React.FC = () => {
               By accessing {SITE_CONFIG.brandName}, you agree to use this website strictly for lawful informational, mutual fund distribution onboarding, and financial calculation and educational exploration purposes.
             </p>
             <p>
-              <strong className="text-navy dark:text-white">No Contractual Offer or Guarantee:</strong>{' '}
+              <strong className="text-stone-900 dark:text-white">No Contractual Offer or Guarantee:</strong>{' '}
               Content, calculator outputs, scenarios, and exported reports are illustrative tools only and do not represent a binding offer, assured return, tax filing opinion, or loan sanction.
             </p>
             <p>
-              <strong className="text-navy dark:text-white">Third-Party Onboarding:</strong>{' '}
+              <strong className="text-stone-900 dark:text-white">Third-Party Onboarding:</strong>{' '}
               Mutual fund investments executed via external NJ Wealth links are governed by SEBI/AMFI KYC regulations, Asset Management Company Scheme Information Documents (SIDs), Key Information Memoranda (KIMs), and NJ Wealth platform terms.
             </p>
           </div>
@@ -162,14 +162,14 @@ export const Legal: React.FC = () => {
         {/* 3. General Financial Disclaimer */}
         <article
           id="legal-disclaimer"
-          className="bg-surface-card border border-navy/12 dark:border-gold/18 rounded-2xl p-6 md:p-8 scroll-mt-24 shadow-xs"
+          className="bg-surface-card border border-gold/15 rounded-2xl p-6 md:p-8 scroll-mt-24"
         >
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-emerald-brand/10 dark:bg-gold/12 border border-emerald-brand/25 dark:border-gold/25 flex items-center justify-center text-emerald-brand dark:text-gold shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-gold/10 border border-gold/20 flex items-center justify-center text-gold-dim dark:text-gold shrink-0">
               <AlertTriangle size={18} />
             </div>
             <div>
-              <h2 className="font-serif text-2xl font-bold text-navy dark:text-white">
+              <h2 className="font-serif text-2xl font-bold text-stone-900 dark:text-white">
                 3. General Financial &amp; Risk Disclaimer
               </h2>
               <p className="text-xs text-muted-foreground">Statutory Market Risk Warning &amp; Non-Advisory Positioning</p>
@@ -177,7 +177,7 @@ export const Legal: React.FC = () => {
           </div>
 
           <div className="space-y-4 text-sm text-muted-foreground leading-relaxed">
-            <div className="p-4 rounded-xl bg-surface-elevated border border-gold/25 text-navy dark:text-white font-semibold">
+            <div className="p-4 rounded-xl bg-surface-elevated border border-gold/25 text-stone-900 dark:text-white font-semibold">
               &ldquo;{SITE_CONFIG.regulatoryDisclosures.sebiAmfiMandatoryWarning}&rdquo;
             </div>
             <p>{SITE_CONFIG.regulatoryDisclosures.notSebiRia}</p>
@@ -190,14 +190,14 @@ export const Legal: React.FC = () => {
         {/* 4. Mutual Fund Distribution & Credential Disclosure */}
         <article
           id="legal-credentials"
-          className="bg-surface-card border border-navy/12 dark:border-gold/18 rounded-2xl p-6 md:p-8 scroll-mt-24 shadow-xs"
+          className="bg-surface-card border border-gold/15 rounded-2xl p-6 md:p-8 scroll-mt-24"
         >
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-emerald-brand/10 dark:bg-gold/12 border border-emerald-brand/25 dark:border-gold/25 flex items-center justify-center text-emerald-brand dark:text-gold shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-gold/10 border border-gold/20 flex items-center justify-center text-gold-dim dark:text-gold shrink-0">
               <Scale size={18} />
             </div>
             <div>
-              <h2 className="font-serif text-2xl font-bold text-navy dark:text-white">
+              <h2 className="font-serif text-2xl font-bold text-stone-900 dark:text-white">
                 4. Mutual Fund Distribution &amp; Credential Disclosures
               </h2>
               <p className="text-xs text-muted-foreground">
@@ -211,7 +211,7 @@ export const Legal: React.FC = () => {
               <div className="text-[11px] uppercase tracking-wider font-bold text-gold-dim dark:text-gold">
                 AMFI Registration (ARN)
               </div>
-              <div className="font-semibold text-navy dark:text-white">
+              <div className="font-semibold text-stone-900 dark:text-white">
                 {SITE_CONFIG.credentials.amfiArn}
               </div>
               <p className="text-muted-foreground text-xs leading-relaxed">
@@ -223,7 +223,7 @@ export const Legal: React.FC = () => {
               <div className="text-[11px] uppercase tracking-wider font-bold text-gold-dim dark:text-gold">
                 EUIN &amp; NISM Series V-A Status
               </div>
-              <div className="font-semibold text-navy dark:text-white">
+              <div className="font-semibold text-stone-900 dark:text-white">
                 {SITE_CONFIG.certification}
               </div>
               <p className="text-muted-foreground text-xs leading-relaxed">
@@ -236,14 +236,14 @@ export const Legal: React.FC = () => {
         {/* 5. Commission & Conflict-of-Interest Disclosure */}
         <article
           id="legal-commissions"
-          className="bg-surface-card border border-navy/12 dark:border-gold/18 rounded-2xl p-6 md:p-8 scroll-mt-24 shadow-xs"
+          className="bg-surface-card border border-gold/15 rounded-2xl p-6 md:p-8 scroll-mt-24"
         >
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-emerald-brand/10 dark:bg-gold/12 border border-emerald-brand/25 dark:border-gold/25 flex items-center justify-center text-emerald-brand dark:text-gold shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-gold/10 border border-gold/20 flex items-center justify-center text-gold-dim dark:text-gold shrink-0">
               <Percent size={18} />
             </div>
             <div>
-              <h2 className="font-serif text-2xl font-bold text-navy dark:text-white">
+              <h2 className="font-serif text-2xl font-bold text-stone-900 dark:text-white">
                 5. Regular vs. Direct Plan &amp; Commission Disclosure
               </h2>
               <p className="text-xs text-muted-foreground">AMFI Code of Conduct Transparency</p>
@@ -261,14 +261,14 @@ export const Legal: React.FC = () => {
         {/* 6. Calculator & Report Limitations */}
         <article
           id="legal-limitations"
-          className="bg-surface-card border border-navy/12 dark:border-gold/18 rounded-2xl p-6 md:p-8 scroll-mt-24 shadow-xs"
+          className="bg-surface-card border border-gold/15 rounded-2xl p-6 md:p-8 scroll-mt-24"
         >
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-emerald-brand/10 dark:bg-gold/12 border border-emerald-brand/25 dark:border-gold/25 flex items-center justify-center text-emerald-brand dark:text-gold shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-gold/10 border border-gold/20 flex items-center justify-center text-gold-dim dark:text-gold shrink-0">
               <Calculator size={18} />
             </div>
             <div>
-              <h2 className="font-serif text-2xl font-bold text-navy dark:text-white">
+              <h2 className="font-serif text-2xl font-bold text-stone-900 dark:text-white">
                 6. Calculator, PDF &amp; Summary Sheet Limitations
               </h2>
               <p className="text-xs text-muted-foreground">Assumptions, Exclusions &amp; Tax Calculation Scope</p>
@@ -279,15 +279,15 @@ export const Legal: React.FC = () => {
             <p>{SITE_CONFIG.regulatoryDisclosures.calculatorAndReportDisclaimer}</p>
             <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
               <li>
-                <strong className="text-navy dark:text-white">SIP, Lumpsum, ELSS, SWP, STP, Retirement &amp; Goal:</strong>{' '}
+                <strong className="text-stone-900 dark:text-white">SIP, Lumpsum, ELSS, SWP, STP, Retirement &amp; Goal:</strong>{' '}
                 Use constant user-assumed annual return rates converted mathematically. Real market returns fluctuate daily, and figures exclude exit loads, capital gains taxes (STCG/LTCG), stamp duty, and Regular vs. Direct TER differences unless separately accounted for.
               </li>
               <li>
-                <strong className="text-navy dark:text-white">Income Tax &amp; ELSS:</strong>{' '}
+                <strong className="text-stone-900 dark:text-white">Income Tax &amp; ELSS:</strong>{' '}
                 Estimates follow published Finance Act slabs for resident individuals below 60 years with normal slab-rate income (excluding senior 60+/80+ slabs, HUF/NRI status, special-rate capital gains under Sec 111A/112A, and Sec 80CCD(2) employer NPS). Confirm final tax liability with a qualified Chartered Accountant before filing.
               </li>
               <li>
-                <strong className="text-navy dark:text-white">EPF &amp; EMI:</strong>{' '}
+                <strong className="text-stone-900 dark:text-white">EPF &amp; EMI:</strong>{' '}
                 EPF default (8.25%) references the latest notified EPFO rate; future interest rates and statutory wage-ceiling notifications govern actual PF balances. Loan EMI calculations show standard reducing-balance schedules without processing fees, penal interest, or floating-rate resets.
               </li>
             </ul>
@@ -297,14 +297,14 @@ export const Legal: React.FC = () => {
         {/* 7. Non-MF Vertical Authorizations & External Link Notices */}
         <article
           id="legal-verticals"
-          className="bg-surface-card border border-navy/12 dark:border-gold/18 rounded-2xl p-6 md:p-8 scroll-mt-24 shadow-xs"
+          className="bg-surface-card border border-gold/15 rounded-2xl p-6 md:p-8 scroll-mt-24"
         >
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-emerald-brand/10 dark:bg-gold/12 border border-emerald-brand/25 dark:border-gold/25 flex items-center justify-center text-emerald-brand dark:text-gold shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-gold/10 border border-gold/20 flex items-center justify-center text-gold-dim dark:text-gold shrink-0">
               <Building2 size={18} />
             </div>
             <div>
-              <h2 className="font-serif text-2xl font-bold text-navy dark:text-white">
+              <h2 className="font-serif text-2xl font-bold text-stone-900 dark:text-white">
                 7. Service Authorization Status &amp; External Link Notices
               </h2>
               <p className="text-xs text-muted-foreground">Distinguishing Verified Distribution from Educational Verticals</p>
@@ -324,7 +324,7 @@ export const Legal: React.FC = () => {
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                    <span className="font-bold text-navy dark:text-white uppercase tracking-wider text-[11px]">
+                    <span className="font-bold text-stone-900 dark:text-white uppercase tracking-wider text-[11px]">
                       {key} &mdash; {meta.scopeLabel}
                     </span>
                     <span
@@ -341,7 +341,7 @@ export const Legal: React.FC = () => {
             })}
 
             <div className="p-4 rounded-xl bg-surface-elevated border border-gold/15 text-xs text-muted-foreground leading-relaxed space-y-1.5">
-              <div className="font-semibold text-navy dark:text-white">
+              <div className="font-semibold text-stone-900 dark:text-white">
                 External Partner Short-URL Security Notice
               </div>
               <p>{SITE_CONFIG.externalLinkNotices.njWealthHttpWarning}</p>
@@ -352,9 +352,9 @@ export const Legal: React.FC = () => {
         {/* 8. Grievance Contact */}
         <article
           id="legal-grievance"
-          className="bg-surface-card border border-navy/12 dark:border-gold/18 rounded-2xl p-6 md:p-8 scroll-mt-24 shadow-xs"
+          className="bg-surface-card border border-gold/15 rounded-2xl p-6 md:p-8 scroll-mt-24"
         >
-          <h2 className="font-serif text-2xl font-bold text-navy dark:text-white mb-2">
+          <h2 className="font-serif text-2xl font-bold text-stone-900 dark:text-white mb-2">
             8. Grievance &amp; Investor Support Contact
           </h2>
           <p className="text-sm text-muted-foreground leading-relaxed mb-6">
@@ -371,7 +371,7 @@ export const Legal: React.FC = () => {
                 <div className="text-[11px] uppercase tracking-wider font-bold text-gold-dim dark:text-gold">
                   Grievance Email
                 </div>
-                <div className="text-xs sm:text-sm font-medium text-navy dark:text-white break-all mt-0.5">
+                <div className="text-xs sm:text-sm font-medium text-stone-900 dark:text-white break-all mt-0.5">
                   {SITE_CONFIG.email}
                 </div>
               </div>
@@ -386,7 +386,7 @@ export const Legal: React.FC = () => {
                 <div className="text-[11px] uppercase tracking-wider font-bold text-gold-dim dark:text-gold">
                   Distributor &amp; Support Phone
                 </div>
-                <div className="text-xs sm:text-sm font-medium text-navy dark:text-white mt-0.5">
+                <div className="text-xs sm:text-sm font-medium text-stone-900 dark:text-white mt-0.5">
                   {SITE_CONFIG.phoneDisplay}
                 </div>
               </div>
@@ -403,7 +403,7 @@ export const Legal: React.FC = () => {
                 <div className="text-[11px] uppercase tracking-wider font-bold text-gold-dim dark:text-gold">
                   WhatsApp Desk (External)
                 </div>
-                <div className="text-xs sm:text-sm font-medium text-navy dark:text-white mt-0.5">
+                <div className="text-xs sm:text-sm font-medium text-stone-900 dark:text-white mt-0.5">
                   {SITE_CONFIG.whatsappDisplay}
                 </div>
               </div>
@@ -412,7 +412,7 @@ export const Legal: React.FC = () => {
 
           <div className="pt-4 border-t border-gold/10 text-xs text-muted-foreground leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <span>
-              Principal Representative: <strong className="text-navy dark:text-white">{SITE_CONFIG.founderFullName}</strong> ({SITE_CONFIG.amfiArn} &middot; Physical correspondence address pending confirmation) &middot; Typical response within 2 business days.
+              Principal Representative: <strong className="text-stone-900 dark:text-white">{SITE_CONFIG.founderFullName}</strong> ({SITE_CONFIG.amfiArn} &middot; Physical correspondence address pending confirmation) &middot; Typical response within 2 business days.
             </span>
             <a
               href="https://scores.sebi.gov.in/"
