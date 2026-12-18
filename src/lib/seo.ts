@@ -1,32 +1,19 @@
 import { SITE_CONFIG } from '../config/site';
 import { getServiceBySlugs, getVerticalBySlug } from '../data/servicesData';
+import { getArticleBySlugs } from '../data/knowledge/articles';
+import { getKnowledgeCategory } from '../data/knowledge/categories';
 import { CalcType } from './calculatorMath';
+import { ALL_CALC_TABS, CALCULATOR_BY_ID, CALCULATOR_REGISTRY } from './calculatorRegistry';
 
-export const VALID_CALC_TABS: CalcType[] = [
-  'sip',
-  'lumpsum',
-  'elss',
-  'swp',
-  'stp',
-  'retirement',
-  'emi',
-  'goal',
-  'epf',
-  'tax',
-];
+export const VALID_CALC_TABS: CalcType[] = ALL_CALC_TABS;
 
-export const CALC_META_LABELS: Record<CalcType, string> = {
-  sip: 'SIP Calculator',
-  lumpsum: 'Lumpsum Calculator',
-  elss: 'ELSS Tax-Saver Calculator',
-  swp: 'SWP Calculator',
-  stp: 'STP Calculator',
-  retirement: 'Retirement Corpus Estimator',
-  emi: 'Loan EMI Calculator',
-  goal: 'Goal SIP Estimator',
-  epf: 'EPF / PF Corpus Calculator',
-  tax: 'Income Tax Regime Estimator',
-};
+export const CALC_META_LABELS: Record<CalcType, string> = CALCULATOR_REGISTRY.reduce(
+  (acc, item) => {
+    acc[item.id] = item.name;
+    return acc;
+  },
+  {} as Record<CalcType, string>
+);
 
 export interface PageSeoMeta {
   title: string;
@@ -140,17 +127,200 @@ export function getSeoForPathname(
   if (root === 'calculators') {
     const matchedTab = VALID_CALC_TABS.find((t) => t === sub);
     if (matchedTab) {
+      const entry = CALCULATOR_BY_ID[matchedTab];
+      const canonical = `${origin}/calculators/${entry.id}`;
       return {
-        title: `${CALC_META_LABELS[matchedTab]} | Financial Calculators — FinAura Capital`,
-        description: `Use FinAura Capital’s ${CALC_META_LABELS[matchedTab]} for quick, transparent mathematical illustrations across mutual funds, loans, EPF, and income tax.`,
-        jsonLd: null,
+        title: entry.seo.title,
+        description: entry.seo.description,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+                { '@type': 'ListItem', position: 2, name: 'Calculators', item: `${origin}/calculators` },
+                { '@type': 'ListItem', position: 3, name: entry.name, item: canonical },
+              ],
+            },
+            {
+              '@type': 'WebApplication',
+              name: entry.name,
+              applicationCategory: 'FinanceApplication',
+              operatingSystem: 'Web',
+              url: canonical,
+              description: entry.seo.description,
+              provider: {
+                '@type': 'FinancialService',
+                name: SITE_CONFIG.brandName,
+                url: `${origin}/`,
+              },
+            },
+          ],
+        },
       };
     }
     return {
-      title: 'Financial Calculators — SIP, Lumpsum, ELSS, SWP, STP, Retirement, EMI, Goal, EPF & Tax | FinAura Capital',
+      title: `19 Financial Calculators — SIP, FD, RD, PPF, GST, CAGR, HLV, Tax & EPF | ${SITE_CONFIG.brandName}`,
       description:
-        'Illustrative calculators for Mutual Fund SIP, Lumpsum, ELSS Section 80C Tax Saving, SWP, STP, Retirement Corpus, Loan EMI, Goal SIP, EPF Corpus, and Old vs. New Income Tax comparisons.',
-      jsonLd: null,
+        'Use 19 transparent Indian financial calculators across Investments (SIP, Step-up SIP, Lumpsum, ELSS, SWP, STP, CAGR), Banking (FD, RD, PPF), Insurance (HLV), Loans (EMI), Taxation (Income Tax & GST), Planning (Retirement, Goal, Inflation, Emergency Fund) & EPF.',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+          { '@type': 'ListItem', position: 2, name: 'Financial Calculators', item: `${origin}/calculators` },
+        ],
+      },
+    };
+  }
+
+  if (root === 'knowledge') {
+    if (sub === 'glossary') {
+      const canonical = `${origin}/knowledge/glossary`;
+      return {
+        title: `Financial Glossary (126 Indian Finance Terms A–Z) | ${SITE_CONFIG.brandName}`,
+        description:
+          'Search 126 plain-language definitions covering Indian mutual funds, SIP, NAV, TER, IDCW, KYC, CIBIL, KFS, GST, TDS, ITR, UAN, EPF, EPS, and EDLI.',
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+                { '@type': 'ListItem', position: 2, name: 'Knowledge Centre', item: `${origin}/knowledge` },
+                { '@type': 'ListItem', position: 3, name: 'Financial Glossary', item: canonical },
+              ],
+            },
+            {
+              '@type': 'DefinedTermSet',
+              name: 'FinAura Capital Indian Financial Glossary',
+              url: canonical,
+              description:
+                'Plain-language A–Z dictionary of Indian mutual fund, banking, insurance, loan, taxation, GST, and EPFO terminology.',
+            },
+          ],
+        },
+      };
+    }
+
+    if (sub === 'guides') {
+      const canonical = `${origin}/knowledge/guides`;
+      return {
+        title: `Financial Checklists & Document Guides (9 Guides) | ${SITE_CONFIG.brandName}`,
+        description:
+          'Practical checklists separating baseline documents and institutional variations for first-time Mutual Fund investors, KYC, Insurance, Bank accounts, Loans, ITR, GST, PF/EPFO, and Retirement.',
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+            { '@type': 'ListItem', position: 2, name: 'Knowledge Centre', item: `${origin}/knowledge` },
+            { '@type': 'ListItem', position: 3, name: 'Guides & Checklists', item: canonical },
+          ],
+        },
+      };
+    }
+
+    if (sub === 'quizzes') {
+      const canonical = `${origin}/knowledge/quizzes`;
+      return {
+        title: `Financial Literacy Quizzes (7 Categories) | ${SITE_CONFIG.brandName}`,
+        description:
+          'Self-assessment Indian personal finance quizzes with Beginner and Intermediate questions across Investments, Insurance, Banking, Loans, Tax & GST, EPFO, and Financial Planning.',
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+            { '@type': 'ListItem', position: 2, name: 'Knowledge Centre', item: `${origin}/knowledge` },
+            { '@type': 'ListItem', position: 3, name: 'Financial Quizzes', item: canonical },
+          ],
+        },
+      };
+    }
+
+    const categoryMeta = getKnowledgeCategory(sub);
+    if (categoryMeta && !categoryMeta.isGlossary && sub2) {
+      const article = getArticleBySlugs(categoryMeta.slug, sub2);
+      if (article) {
+        const canonical = `${origin}/knowledge/${categoryMeta.slug}/${article.slug}`;
+        return {
+          title: `${article.title} | FinAura Knowledge Centre`,
+          description: article.summary,
+          jsonLd: {
+            '@context': 'https://schema.org',
+            '@graph': [
+              {
+                '@type': 'BreadcrumbList',
+                itemListElement: [
+                  { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+                  { '@type': 'ListItem', position: 2, name: 'Knowledge Centre', item: `${origin}/knowledge` },
+                  {
+                    '@type': 'ListItem',
+                    position: 3,
+                    name: categoryMeta.name,
+                    item: `${origin}/knowledge/${categoryMeta.slug}`,
+                  },
+                  { '@type': 'ListItem', position: 4, name: article.title, item: canonical },
+                ],
+              },
+              {
+                '@type': 'Article',
+                headline: article.title,
+                description: article.summary,
+                url: canonical,
+                datePublished: article.lastVerifiedDate,
+                dateModified: article.lastVerifiedDate,
+                articleSection: categoryMeta.name,
+                keywords: article.keywords.join(', '),
+                author: {
+                  '@type': 'Organization',
+                  name: SITE_CONFIG.brandName,
+                  url: `${origin}/`,
+                },
+                publisher: {
+                  '@type': 'Organization',
+                  name: SITE_CONFIG.brandName,
+                  url: `${origin}/`,
+                },
+              },
+            ],
+          },
+        };
+      }
+    }
+
+    if (categoryMeta) {
+      const canonical = `${origin}/knowledge/${categoryMeta.slug}`;
+      return {
+        title: `${categoryMeta.name} — Knowledge Centre | ${SITE_CONFIG.brandName}`,
+        description: `${categoryMeta.description} Reference authority: ${categoryMeta.officialAuthority}.`,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+            { '@type': 'ListItem', position: 2, name: 'Knowledge Centre', item: `${origin}/knowledge` },
+            { '@type': 'ListItem', position: 3, name: categoryMeta.name, item: canonical },
+          ],
+        },
+      };
+    }
+
+    return {
+      title: `Financial Knowledge Centre — 49 Articles, Glossary, Checklists & Quizzes | ${SITE_CONFIG.brandName}`,
+      description:
+        'Explore FinAura Capital’s free Indian financial literacy library: 49 educational articles across 7 categories, 126-term A–Z financial glossary, 9 document checklists, and 7 financial quizzes.',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+          { '@type': 'ListItem', position: 2, name: 'Knowledge Centre', item: `${origin}/knowledge` },
+        ],
+      },
     };
   }
 

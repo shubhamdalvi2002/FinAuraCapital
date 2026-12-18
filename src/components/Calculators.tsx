@@ -1,6 +1,15 @@
-import React, { Suspense, useEffect, useId, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  ArrowRight,
+  Check,
+  Download,
+  FileText,
+  Info,
+  Search,
+  X,
+} from 'lucide-react';
 import { formatCurrency, formatCurrencyShort } from '../lib/utils';
-import { Share2, Check, Info, FileText, Download } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
 import { SIPSummarySheetModal } from './SIPSummarySheetModal';
 import { SWPSummarySheetModal } from './SWPSummarySheetModal';
@@ -18,22 +27,40 @@ import { downloadElssSummaryPdf } from '../lib/elssPdfExport';
 import { downloadRetirementSummaryPdf } from '../lib/retirementPdfExport';
 import { downloadTaxSummaryPdf } from '../lib/taxPdfExport';
 import { loadCompanyLogo } from '../lib/pdfBranding';
-import { lazyWithRetry } from '../lib/lazyWithRetry';
-import type {
-  GrowthChartProps,
-  DonutSummaryProps,
-  TaxComparisonChartProps,
-} from './CalculatorCharts';
-
-const LazyGrowthChart = lazyWithRetry(() =>
-  import('./CalculatorCharts').then((m) => ({ default: m.GrowthChart }))
-);
-const LazyDonutSummary = lazyWithRetry(() =>
-  import('./CalculatorCharts').then((m) => ({ default: m.DonutSummary }))
-);
-const LazyTaxComparisonChart = lazyWithRetry(() =>
-  import('./CalculatorCharts').then((m) => ({ default: m.TaxComparisonChart }))
-);
+import {
+  ALL_CALC_TABS,
+  CALCULATOR_CATEGORIES,
+  CALCULATOR_REGISTRY,
+  CalculatorCategory,
+  getCalculatorEntry,
+  searchCalculators,
+} from '../lib/calculatorRegistry';
+import { getServiceById } from '../data/servicesData';
+import {
+  CAGRCalculator,
+  EmergencyFundCalculator,
+  FDCalculator,
+  GSTCalculator,
+  HLVCalculator,
+  InflationCalculator,
+  PPFCalculator,
+  RDCalculator,
+  StepUpSIPCalculator,
+} from './calculators/AdvancedCalculators';
+import { GoalMilestoneRoadmap } from './calculators/GoalMilestoneRoadmap';
+import {
+  DonutSummary,
+  GrowthChart,
+  PrimaryCta,
+  SERIES_PRIMARY,
+  SERIES_SECONDARY,
+  SERIES_TERTIARY,
+  ShareButton,
+  Slider,
+  SummaryRow,
+  TaxComparisonChart,
+  buildCalculatorWhatsAppHref,
+} from './calculators/CalculatorPrimitives';
 import {
   CalcType,
   calculateSIP,
@@ -52,39 +79,24 @@ import {
   TaxFinancialYear,
 } from '../lib/calculatorMath';
 
-const CALC_TABS: Array<{ id: CalcType; label: string }> = [
-  { id: 'sip', label: 'SIP' },
-  { id: 'lumpsum', label: 'Lumpsum' },
-  { id: 'elss', label: 'ELSS' },
-  { id: 'swp', label: 'SWP' },
-  { id: 'stp', label: 'STP' },
-  { id: 'retirement', label: 'Retirement' },
-  { id: 'emi', label: 'Loan EMI' },
-  { id: 'goal', label: 'Goal SIP' },
-  { id: 'epf', label: 'EPF / PF' },
-  { id: 'tax', label: 'Income Tax' },
-];
-
-const CALC_TAB_ORDER: CalcType[] = CALC_TABS.map((t) => t.id);
-
-const SERIES_PRIMARY = '#5367FF';
-const SERIES_SECONDARY = '#00B386';
-const SERIES_TERTIARY = '#F59E0B';
-
 interface CalculatorsProps {
   initialTab?: CalcType;
 }
 
 export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
+  const navigate = useNavigate();
   const startTab: CalcType = initialTab ?? 'sip';
   const [activeTab, setActiveTab] = useState<CalcType>(startTab);
   const [visitedTabs, setVisitedTabs] = useState<CalcType[]>([startTab]);
   const [plans, setPlans] = useState<CalculatorPlansState>(DEFAULT_CALCULATOR_PLANS_STATE);
   const [showBulkModal, setShowBulkModal] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<CalculatorCategory | 'All'>('All');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const selectTab = (tab: CalcType) => {
     setActiveTab(tab);
     setVisitedTabs((prev) => (prev.includes(tab) ? prev : [...prev, tab]));
+    navigate(`/calculators/${tab}`, { replace: false });
   };
 
   const updatePlan = <K extends keyof CalculatorPlansState>(
@@ -108,54 +120,186 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
     }
   }, [initialTab]);
 
+  const filteredCalculators = useMemo(
+    () => searchCalculators(searchQuery, selectedCategory),
+    [searchQuery, selectedCategory]
+  );
+
+  const activeEntry = getCalculatorEntry(activeTab);
+
+  const relatedCalculators = useMemo(
+    () => activeEntry.relatedCalculatorIds.map((id) => getCalculatorEntry(id)).filter(Boolean),
+    [activeEntry]
+  );
+
+  const relatedServices = useMemo(
+    () =>
+      activeEntry.relatedServiceIds
+        .map((id) => getServiceById(id))
+        .filter((svc): svc is NonNullable<typeof svc> => Boolean(svc)),
+    [activeEntry]
+  );
+
   return (
     <section id="calculators" className="py-16 px-4 sm:px-6 max-w-5xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 dark:text-white mb-2">
-            Financial Calculators
+          <span className="inline-block text-xs font-bold uppercase tracking-wider text-emerald-brand dark:text-emerald-glow mb-1.5">
+            {CALCULATOR_REGISTRY.length} Interactive Financial Tools &middot; {CALCULATOR_CATEGORIES.length} Categories
+          </span>
+          <h1 className="font-serif text-2xl sm:text-4xl font-bold tracking-tight text-navy dark:text-white mb-2">
+            Financial Calculator Hub
           </h1>
-          <p className="text-sm text-stone-600 dark:text-stone-400 max-w-2xl">
-            Simple, interactive financial calculators for SIP, Lumpsum, ELSS (Tax Saver), SWP, STP, Retirement, Loan EMI, Goals, EPF, and Income Tax.
+          <p className="text-sm text-muted-foreground max-w-2xl">
+            Interactive calculators for Mutual Funds (SIP, Step-up SIP, Lumpsum, ELSS, SWP, STP, CAGR), Banking (FD, RD, PPF), Insurance (HLV), Loans (EMI), Taxation (Income Tax &amp; GST), Planning (Retirement, Goal, Inflation, Emergency Fund), and EPF.
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => setShowBulkModal(true)}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/35 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-navy hover:bg-navy-light dark:bg-emerald-brand dark:hover:bg-emerald-bright text-xs font-semibold text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-sm"
         >
           <Download size={14} />
-          <span>Bulk PDF Report</span>
+          <span>Bulk PDF Report ({CALCULATOR_REGISTRY.length})</span>
         </button>
       </div>
 
-      {/* Minimal Underline Tabs */}
-      <div className="border-b border-stone-200 dark:border-zinc-800 mb-8">
+      {/* Hub Search & 7 Category Filters */}
+      <div className="space-y-3 mb-6">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="relative flex-1">
+            <Search
+              size={15}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-brand dark:text-gold pointer-events-none"
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Search calculators"
+              placeholder="Search calculators (FD, RD, PPF, GST, CAGR, HLV, Inflation, Emergency Fund, Step-up SIP, Tax...)"
+              className="w-full pl-9 pr-9 py-2.5 rounded-xl border border-navy/15 dark:border-gold/20 bg-surface-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-emerald-brand focus:ring-2 focus:ring-emerald-brand/15 transition-all"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                aria-label="Clear calculator search"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-navy dark:hover:text-white cursor-pointer"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+
+          <div className="text-xs font-medium text-muted-foreground shrink-0 px-1 tabular-nums">
+            Showing {filteredCalculators.length} of {CALCULATOR_REGISTRY.length} calculators
+          </div>
+        </div>
+
         <div
-          role="tablist"
-          aria-label="Financial calculator types"
-          className="flex overflow-x-auto no-scrollbar gap-6"
+          role="group"
+          aria-label="Calculator categories"
+          className="flex flex-wrap gap-1.5"
         >
-          {CALC_TABS.map((tab) => {
-            const isActive = activeTab === tab.id;
+          <button
+            type="button"
+            onClick={() => setSelectedCategory('All')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+              selectedCategory === 'All'
+                ? 'border-emerald-brand bg-emerald-brand/12 text-emerald-brand dark:text-emerald-glow'
+                : 'border-navy/12 dark:border-gold/18 bg-surface-card text-muted-foreground hover:border-emerald-brand/45 hover:text-navy dark:hover:text-white'
+            }`}
+          >
+            All ({CALCULATOR_REGISTRY.length})
+          </button>
+          {CALCULATOR_CATEGORIES.map((cat) => {
+            const count = CALCULATOR_REGISTRY.filter((c) => c.category === cat).length;
+            const isSelected = selectedCategory === cat;
             return (
               <button
-                key={tab.id}
+                key={cat}
                 type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => selectTab(tab.id)}
-                className={`pb-3 text-sm font-semibold whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
-                  isActive
-                    ? 'border-[#00B386] text-[#00B386]'
-                    : 'border-transparent text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                onClick={() => {
+                  setSelectedCategory(cat);
+                  const firstInCat = CALCULATOR_REGISTRY.find((c) => c.category === cat);
+                  if (firstInCat && activeEntry.category !== cat) {
+                    selectTab(firstInCat.id);
+                  }
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'border-emerald-brand bg-emerald-brand/12 text-emerald-brand dark:text-emerald-glow font-semibold'
+                    : 'border-navy/12 dark:border-gold/18 bg-surface-card text-muted-foreground hover:border-emerald-brand/45 hover:text-navy dark:hover:text-white'
                 }`}
               >
-                {tab.label}
+                {cat} ({count})
               </button>
             );
           })}
+        </div>
+      </div>
+
+      {/* Calculator Selector Tabs */}
+      <div className="border-b border-navy/12 dark:border-gold/15 mb-6">
+        {filteredCalculators.length > 0 ? (
+          <div
+            role="tablist"
+            aria-label="Financial calculator types"
+            className="flex flex-wrap gap-2 pb-3"
+          >
+            {filteredCalculators.map((calc) => {
+              const isActive = activeTab === calc.id;
+              return (
+                <button
+                  key={calc.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => selectTab(calc.id)}
+                  className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer border ${
+                    isActive
+                      ? 'border-emerald-brand bg-emerald-brand text-white shadow-xs'
+                      : 'border-navy/12 dark:border-gold/18 bg-surface-card text-navy/85 dark:text-slate-300 hover:border-emerald-brand/60 hover:text-emerald-brand dark:hover:text-emerald-glow'
+                  }`}
+                >
+                  {calc.shortLabel}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="py-4 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+            <span>No calculators matched &ldquo;{searchQuery}&rdquo; in {selectedCategory}.</span>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedCategory('All');
+              }}
+              className="text-emerald-brand dark:text-emerald-glow font-semibold underline cursor-pointer"
+            >
+              Reset filters
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Active Calculator Banner */}
+      <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
+        <div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h2 className="text-lg sm:text-xl font-bold text-navy dark:text-white">
+              {activeEntry.name}
+            </h2>
+            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-navy/8 dark:bg-gold/15 text-navy dark:text-gold-light">
+              {activeEntry.category}
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 mt-0.5">
+            {activeEntry.description}
+          </p>
         </div>
       </div>
 
@@ -163,6 +307,12 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
         <SIPCalculator
           state={plans.sip}
           onChange={(patch) => updatePlan('sip', patch)}
+        />
+      )}
+      {activeTab === 'step-up-sip' && (
+        <StepUpSIPCalculator
+          state={plans['step-up-sip']}
+          onChange={(patch) => updatePlan('step-up-sip', patch)}
         />
       )}
       {activeTab === 'lumpsum' && (
@@ -187,6 +337,24 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
         <STPCalculator
           state={plans.stp}
           onChange={(patch) => updatePlan('stp', patch)}
+        />
+      )}
+      {activeTab === 'fd' && (
+        <FDCalculator
+          state={plans.fd}
+          onChange={(patch) => updatePlan('fd', patch)}
+        />
+      )}
+      {activeTab === 'rd' && (
+        <RDCalculator
+          state={plans.rd}
+          onChange={(patch) => updatePlan('rd', patch)}
+        />
+      )}
+      {activeTab === 'ppf' && (
+        <PPFCalculator
+          state={plans.ppf}
+          onChange={(patch) => updatePlan('ppf', patch)}
         />
       )}
       {activeTab === 'retirement' && (
@@ -219,12 +387,116 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
           onChange={(patch) => updatePlan('tax', patch)}
         />
       )}
+      {activeTab === 'gst' && (
+        <GSTCalculator
+          state={plans.gst}
+          onChange={(patch) => updatePlan('gst', patch)}
+        />
+      )}
+      {activeTab === 'cagr' && (
+        <CAGRCalculator
+          state={plans.cagr}
+          onChange={(patch) => updatePlan('cagr', patch)}
+        />
+      )}
+      {activeTab === 'hlv' && (
+        <HLVCalculator
+          state={plans.hlv}
+          onChange={(patch) => updatePlan('hlv', patch)}
+        />
+      )}
+      {activeTab === 'inflation' && (
+        <InflationCalculator
+          state={plans.inflation}
+          onChange={(patch) => updatePlan('inflation', patch)}
+        />
+      )}
+      {activeTab === 'emergency-fund' && (
+        <EmergencyFundCalculator
+          state={plans['emergency-fund']}
+          onChange={(patch) => updatePlan('emergency-fund', patch)}
+        />
+      )}
 
-      <div className="mt-6 flex items-start gap-2.5 text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
-        <Info className="w-4 h-4 text-[#00B386] shrink-0 mt-0.5" />
+      {/* Related Calculators & Related Services Cross-Links */}
+      {(relatedCalculators.length > 0 || relatedServices.length > 0) && (
+        <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-5">
+          {relatedCalculators.length > 0 && (
+            <div className="rounded-2xl border border-navy/12 dark:border-gold/18 bg-surface-card p-5 shadow-xs">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">
+                Related Calculators
+              </h3>
+              <div className="space-y-2">
+                {relatedCalculators.map((rel) => (
+                  <button
+                    key={rel.id}
+                    type="button"
+                    onClick={() => selectTab(rel.id)}
+                    className="w-full flex items-center justify-between gap-3 rounded-xl border border-navy/10 dark:border-gold/15 px-3.5 py-2.5 text-left hover:border-emerald-brand transition-colors cursor-pointer group"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-navy dark:text-white group-hover:text-emerald-brand dark:group-hover:text-emerald-glow">
+                        {rel.name}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground truncate">
+                        {rel.category}
+                      </div>
+                    </div>
+                    <ArrowRight size={14} className="text-muted-foreground group-hover:text-emerald-brand shrink-0" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {relatedServices.length > 0 && (
+            <div className="rounded-2xl border border-navy/12 dark:border-gold/18 bg-surface-card p-5 shadow-xs">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">
+                Related FinAura Services
+              </h3>
+              <div className="space-y-2">
+                {relatedServices.map((svc) => (
+                  <Link
+                    key={svc.id}
+                    to={`/services/${svc.verticalSlug}/${svc.slug}`}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-navy/10 dark:border-gold/15 px-3.5 py-2.5 hover:border-emerald-brand transition-colors group"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-semibold text-navy dark:text-white group-hover:text-emerald-brand dark:group-hover:text-emerald-glow truncate">
+                          {svc.name}
+                        </span>
+                        <span
+                          className={`text-[10px] px-1.5 py-0.5 rounded font-medium shrink-0 ${
+                            svc.authorization.verified
+                              ? 'bg-emerald-brand/12 text-emerald-brand dark:text-emerald-glow'
+                              : 'bg-navy/8 dark:bg-white/10 text-muted-foreground'
+                          }`}
+                        >
+                          {svc.authorization.verified ? 'Verified MFD' : 'Literacy Guide'}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-muted-foreground truncate mt-0.5">
+                        {svc.shortDescription}
+                      </div>
+                    </div>
+                    <ArrowRight size={14} className="text-muted-foreground group-hover:text-emerald-brand shrink-0" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="mt-6 flex items-start gap-2.5 text-xs text-muted-foreground leading-relaxed">
+        <Info className="w-4 h-4 text-emerald-brand shrink-0 mt-0.5" />
         <p>
-          <strong className="text-stone-700 dark:text-stone-300 font-medium">Illustrative &amp; Regulatory Note:</strong>{' '}
-          All calculator outputs are mathematical estimates based solely on your assumptions — not personalized investment advice, scheme recommendations, or a certified financial plan. Mutual fund investments are subject to market risks; Regular Plans distributed under AMFI {SITE_CONFIG.amfiArn} via NJ Wealth carry AMC trail commissions (Direct Plans remain available separately), and outputs exclude exit loads, capital gains taxes, and statutory changes unless explicitly modeled.
+          <strong className="text-stone-700 dark:text-stone-300 font-medium">
+            {activeEntry.name} — Regulatory &amp; Calculation Note:
+          </strong>{' '}
+          {activeEntry.disclosure}{' '}
+          Mutual Fund distribution (Regular Plans) is provided by {SITE_CONFIG.founderName} under AMFI {SITE_CONFIG.amfiArn} via NJ Wealth (Direct Plans remain available separately). Outputs are mathematical illustrations, not personalized investment, insurance, tax, or legal advice.
         </p>
       </div>
 
@@ -233,236 +505,14 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
         onClose={() => setShowBulkModal(false)}
         plans={plans}
         visitedTabs={visitedTabs}
-        tabOrder={CALC_TAB_ORDER}
+        tabOrder={ALL_CALC_TABS}
       />
     </section>
   );
 };
 
-const ShareButton = ({ title, summary }: { title: string; summary: string }) => {
-  const [copied, setCopied] = useState(false);
-
-  const handleShare = async () => {
-    const text = `FinAura Capital — ${title}\n\n${summary}\n\n${SITE_CONFIG.siteUrl}/calculators`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: `FinAura Capital — ${title}`, text });
-      } else {
-        await navigator.clipboard.writeText(text);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      }
-    } catch {
-      // Ignore canceled share sheets
-    }
-  };
-
-  return (
-    <button
-      type="button"
-      onClick={handleShare}
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-600 dark:text-stone-300 hover:border-[#00B386] hover:text-[#00B386] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-    >
-      {copied ? <Check size={13} className="text-[#00B386]" /> : <Share2 size={13} />}
-      <span>{copied ? 'Copied' : 'Share'}</span>
-    </button>
-  );
-};
-
-function buildCalculatorWhatsAppHref(title: string, summary: string): string {
-  const text = `Hi FinAura Capital! I reviewed the ${title} on your website and would like to enquire about this calculation:\n\n${summary}`;
-  return `https://wa.me/${SITE_CONFIG.whatsappDigits}?text=${encodeURIComponent(text)}`;
-}
-
-const ChartLoadingBlock = ({ heightClass = 'h-64' }: { heightClass?: string }) => (
-  <div
-    aria-hidden="true"
-    className={`w-full ${heightClass} rounded-xl bg-stone-100/80 dark:bg-zinc-800/40 animate-pulse flex items-center justify-center`}
-  >
-    <span className="text-xs font-medium text-stone-500 dark:text-stone-400">
-      Loading chart...
-    </span>
-  </div>
-);
-
-const GrowthChart: React.FC<GrowthChartProps> = (props) => (
-  <Suspense
-    fallback={
-      <div className="border-t border-stone-200 dark:border-zinc-800 p-6 sm:p-8 bg-stone-50/50 dark:bg-[#111317]">
-        <ChartLoadingBlock heightClass="h-64" />
-      </div>
-    }
-  >
-    <LazyGrowthChart {...props} />
-  </Suspense>
-);
-
-const SummaryRow = ({
-  label,
-  value,
-  emphasized = false,
-}: {
-  label: string;
-  value: string;
-  emphasized?: boolean;
-}) => (
-  <div className="flex items-center justify-between gap-4 py-2">
-    <span
-      className={
-        emphasized
-          ? 'text-sm font-medium text-stone-900 dark:text-white'
-          : 'text-sm text-stone-600 dark:text-stone-400'
-      }
-    >
-      {label}
-    </span>
-    <span
-      className={`tabular-nums ${
-        emphasized
-          ? 'text-lg sm:text-xl font-bold text-stone-900 dark:text-white'
-          : 'text-sm sm:text-base font-semibold text-stone-900 dark:text-stone-100'
-      }`}
-    >
-      {value}
-    </span>
-  </div>
-);
-
-const DonutSummary: React.FC<DonutSummaryProps> = (props) => (
-  <Suspense fallback={<ChartLoadingBlock heightClass="h-[252px]" />}>
-    <LazyDonutSummary {...props} />
-  </Suspense>
-);
-
-const TaxComparisonChart: React.FC<TaxComparisonChartProps> = (props) => (
-  <Suspense
-    fallback={
-      <div className="border-t border-stone-200 dark:border-zinc-800 p-6 sm:p-8 bg-stone-50/50 dark:bg-[#111317]">
-        <ChartLoadingBlock heightClass="h-64" />
-      </div>
-    }
-  >
-    <LazyTaxComparisonChart {...props} />
-  </Suspense>
-);
-
-const Slider = ({
-  label,
-  value,
-  onChange,
-  min,
-  max,
-  step,
-  prefix,
-  suffix,
-}: {
-  label: string;
-  value: number;
-  onChange: (v: number) => void;
-  min: number;
-  max: number;
-  step: number;
-  prefix?: string;
-  suffix?: string;
-}) => {
-  const id = useId();
-  const [inputValue, setInputValue] = useState<string>(value.toString());
-
-  useEffect(() => {
-    const parsed = parseFloat(inputValue);
-    if (inputValue !== '' && parsed !== value) {
-      setInputValue(value.toString());
-    }
-  }, [value]);
-
-  return (
-    <div>
-      <div className="flex items-center justify-between gap-4 mb-3">
-        <label htmlFor={id} className="text-sm font-medium text-stone-700 dark:text-stone-300">
-          {label}
-        </label>
-        <div className="inline-flex items-center gap-1 bg-[#EBF9F5] dark:bg-[#00B386]/15 rounded-md px-2.5 py-1.5 min-w-[110px] justify-end focus-within:ring-1 focus-within:ring-[#00B386]">
-          {prefix && (
-            <span className="text-sm font-semibold text-[#009E75] dark:text-[#00D09C] select-none">
-              {prefix}
-            </span>
-          )}
-          <input
-            id={id}
-            type="number"
-            min={min}
-            max={max}
-            step={step}
-            value={inputValue}
-            onChange={(e) => {
-              const raw = e.target.value;
-              setInputValue(raw);
-              const parsed = parseFloat(raw);
-              if (Number.isFinite(parsed)) {
-                const upperClamped = Math.min(max, parsed);
-                const bounded = min >= 0 ? Math.max(0, upperClamped) : upperClamped;
-                if (bounded !== parsed) {
-                  setInputValue(bounded.toString());
-                }
-                onChange(bounded);
-              }
-            }}
-            onBlur={() => {
-              const parsed = parseFloat(inputValue);
-              const safe = !Number.isFinite(parsed)
-                ? min
-                : Math.max(min, Math.min(max, parsed));
-              setInputValue(safe.toString());
-              onChange(safe);
-            }}
-            className="w-24 bg-transparent text-right text-sm font-semibold tabular-nums text-[#009E75] dark:text-[#00D09C] focus:outline-none"
-          />
-          {suffix && (
-            <span className="text-sm font-semibold text-[#009E75] dark:text-[#00D09C] select-none">
-              {suffix}
-            </span>
-          )}
-        </div>
-      </div>
-
-      <input
-        type="range"
-        aria-label={`${label} slider`}
-        min={min}
-        max={max}
-        step={step}
-        value={Math.max(min, Math.min(max, value))}
-        onChange={(e) => {
-          const val = parseFloat(e.target.value);
-          setInputValue(val.toString());
-          onChange(val);
-        }}
-        className="w-full h-1.5 bg-stone-200 dark:bg-zinc-700 rounded-full appearance-none cursor-pointer accent-[#00B386]"
-      />
-    </div>
-  );
-};
-
-const PrimaryCta = ({ href, label }: { href: string; label: string }) => {
-  const externalTitle =
-    href === SITE_CONFIG.investNowUrl
-      ? `Opens external NJ Wealth partner portal (Partner Code ${SITE_CONFIG.njPartnerCode} • Regular Plans)`
-      : href.startsWith('https://wa.me')
-        ? 'Opens external WhatsApp enquiry chat — do not share OTPs, PINs, or passwords'
-        : undefined;
-
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      title={externalTitle}
-      className="w-full sm:w-auto inline-flex items-center justify-center bg-[#00B386] hover:bg-[#009E75] text-white text-sm font-semibold px-7 py-3 rounded-lg transition-colors whitespace-nowrap shrink-0"
-    >
-      {label}
-    </a>
-  );
-};
+// Shared UI primitives (ShareButton, GrowthChart, DonutSummary, TaxComparisonChart, Slider, SummaryRow, PrimaryCta)
+// are imported from ./calculators/CalculatorPrimitives.
 
 const SIPCalculator = ({
   state,
@@ -576,9 +626,9 @@ const SIPCalculator = ({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  disabled={pdfDownloading}
+                  disabled={pdfDownloading || amount <= 0 || years <= 0}
                   onClick={handleDirectPdfDownload}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {pdfSaved ? <Check size={13} /> : <Download size={13} />}
                   <span>
@@ -587,8 +637,9 @@ const SIPCalculator = ({
                 </button>
                 <button
                   type="button"
+                  disabled={amount <= 0 || years <= 0}
                   onClick={() => setShowExportModal(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <FileText size={13} />
                   <span>Summary Sheet</span>
@@ -832,9 +883,9 @@ const LumpsumCalculator = ({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  disabled={pdfDownloading}
+                  disabled={pdfDownloading || principal <= 0 || years <= 0}
                   onClick={handleDirectPdfDownload}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {pdfSaved ? <Check size={13} /> : <Download size={13} />}
                   <span>
@@ -843,8 +894,9 @@ const LumpsumCalculator = ({
                 </button>
                 <button
                   type="button"
+                  disabled={principal <= 0 || years <= 0}
                   onClick={() => setShowExportModal(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <FileText size={13} />
                   <span>Summary Sheet</span>
@@ -1039,9 +1091,9 @@ const ELSSCalculator = ({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  disabled={pdfDownloading}
+                  disabled={pdfDownloading || activeAmount <= 0 || years <= 0}
                   onClick={handleDirectPdfDownload}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {pdfSaved ? <Check size={13} /> : <Download size={13} />}
                   <span>
@@ -1050,8 +1102,9 @@ const ELSSCalculator = ({
                 </button>
                 <button
                   type="button"
+                  disabled={activeAmount <= 0 || years <= 0}
                   onClick={() => setShowExportModal(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <FileText size={13} />
                   <span>Summary Sheet</span>
@@ -1294,9 +1347,9 @@ const SWPCalculator = ({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  disabled={pdfDownloading}
+                  disabled={pdfDownloading || corpus <= 0 || withdrawal <= 0}
                   onClick={handleDirectPdfDownload}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {pdfSaved ? <Check size={13} /> : <Download size={13} />}
                   <span>
@@ -1305,8 +1358,9 @@ const SWPCalculator = ({
                 </button>
                 <button
                   type="button"
+                  disabled={corpus <= 0 || withdrawal <= 0}
                   onClick={() => setShowExportModal(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <FileText size={13} />
                   <span>Summary Sheet</span>
@@ -1583,9 +1637,9 @@ const RetirementCalculator = ({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  disabled={pdfDownloading}
+                  disabled={pdfDownloading || expenses <= 0 || safeRetireAge <= currentAge || payoutYears <= 0}
                   onClick={handleDirectPdfDownload}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {pdfSaved ? <Check size={13} /> : <Download size={13} />}
                   <span>
@@ -1962,6 +2016,25 @@ const GoalCalculator = ({
             : 'Illustrative SIP trajectory toward your inflation-adjusted milestone assuming ₹0 existing dedicated goal savings and constant return.'
         }
       />
+
+      <GoalMilestoneRoadmap
+        activeGoal={{
+          target,
+          years,
+          returns,
+          inflationRate,
+          existingSavings,
+        }}
+        onLoadIntoCalculator={(milestone) => {
+          onChange({
+            target: milestone.costToday,
+            years: milestone.targetYears,
+            returns: milestone.expectedReturn,
+            inflationRate: milestone.inflationRate,
+            existingSavings: milestone.existingSavings,
+          });
+        }}
+      />
     </div>
   );
 };
@@ -2239,9 +2312,9 @@ const TaxCalculator = ({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  disabled={pdfDownloading}
+                  disabled={pdfDownloading || grossIncome <= 0}
                   onClick={handleDirectPdfDownload}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {pdfSaved ? <Check size={13} /> : <Download size={13} />}
                   <span>

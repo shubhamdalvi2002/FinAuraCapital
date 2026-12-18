@@ -66,15 +66,84 @@
   <url><loc>https://finncap-in.vercel.app/services/pf-epfo/pf-passbook-and-balance-assistance</loc><priority>0.75</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators</loc><priority>0.9</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators/sip</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/step-up-sip</loc><priority>0.8</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators/lumpsum</loc><priority>0.8</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators/elss</loc><priority>0.8</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators/swp</loc><priority>0.75</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators/stp</loc><priority>0.75</priority></url>
-  <url><loc>https://finncap-in.vercel.app/calculators/retirement</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/cagr</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/fd</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/rd</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/ppf</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/hlv</loc><priority>0.75</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators/emi</loc><priority>0.8</priority></url>
-  <url><loc>https://finncap-in.vercel.app/calculators/goal</loc><priority>0.8</priority></url>
-  <url><loc>https://finncap-in.vercel.app/calculators/epf</loc><priority>0.8</priority></url>
   <url><loc>https://finncap-in.vercel.app/calculators/tax</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/gst</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/retirement</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/goal</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/inflation</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/emergency-fund</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/calculators/epf</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge</loc><priority>0.9</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/glossary</loc><priority>0.85</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/guides</loc><priority>0.85</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/quizzes</loc><priority>0.8</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/investments</loc><priority>0.85</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/investments/mutual-fund-fundamentals</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/investments/sip-systematic-investment-plan</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/investments/step-up-sip-lumpsum-swp-stp</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/investments/elss-tax-saving-funds-guide</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/investments/index-funds-and-etfs-basics</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/investments/risk-diversification-asset-allocation</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/investments/compounding-nav-expense-ratios</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/insurance</loc><priority>0.85</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/insurance/term-life-insurance-fundamentals</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/insurance/health-insurance-basics-guide</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/insurance/super-top-up-health-insurance-explained</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/insurance/motor-insurance-third-party-own-damage</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/insurance/critical-illness-personal-accident-basics</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/insurance/insurance-terminology-glossary-guide</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/insurance/policy-exclusions-waiting-periods-claims</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/banking</loc><priority>0.85</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/banking/savings-vs-current-accounts-sweep</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/banking/fixed-deposits-compounding-rules</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/banking/recurring-deposits-short-term-saving</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/banking/public-provident-fund-ppf-rules</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/banking/bank-account-kyc-nominee-documentation</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/banking/dicgc-deposit-insurance-banking-safety</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/banking/nri-banking-nre-nro-fcnr-basics</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/loans</loc><priority>0.85</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/loans/home-loans-and-lap-fundamentals</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/loans/personal-vehicle-education-loans-compared</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/loans/gold-loans-and-lamf-risks</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/loans/reducing-balance-emi-amortization-math</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/loans/credit-scores-utilization-repayment-habits</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/loans/kfs-apr-loan-documentation-checklist</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/loans/loan-prepayment-vs-investing-principles</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/tax-gst-accounting</loc><priority>0.85</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/tax-gst-accounting/itr-fundamentals-and-forms</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/tax-gst-accounting/old-vs-new-tax-regime-comparison</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/tax-gst-accounting/mutual-fund-capital-gains-basics</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/tax-gst-accounting/tds-26as-ais-tis-reconciliation</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/tax-gst-accounting/gst-registration-and-gstin-basics</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/tax-gst-accounting/gst-returns-gstr1-gstr3b-itc</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/tax-gst-accounting/balance-sheet-pnl-accounting-basics</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/pf-epfo</loc><priority>0.85</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/pf-epfo/uan-activation-epfo-portal-guide</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/pf-epfo/epfo-aadhaar-pan-bank-kyc-guide</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/pf-epfo/pf-withdrawals-form31-form19-rules</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/pf-epfo/pf-account-transfer-form13-guide</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/pf-epfo/epfo-profile-name-dob-corrections</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/pf-epfo/epfo-date-of-exit-update-guide</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/pf-epfo/eps-pension-edli-e-nomination-guide</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/personal-finance</loc><priority>0.85</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/personal-finance/building-a-monthly-household-budget</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/personal-finance/emergency-fund-sizing-and-liquidity</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/personal-finance/inflation-purchasing-power-erosion</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/personal-finance/goal-based-financial-planning-guide</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/personal-finance/retirement-planning-accumulation-drawdown</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/personal-finance/financial-risk-awareness-framework</loc><priority>0.75</priority></url>
+  <url><loc>https://finncap-in.vercel.app/knowledge/personal-finance/financial-fraud-and-phishing-awareness</loc><priority>0.75</priority></url>
   <url><loc>https://finncap-in.vercel.app/about</loc><priority>0.8</priority></url>
   <url><loc>https://finncap-in.vercel.app/contact</loc><priority>0.8</priority></url>
   <url><loc>https://finncap-in.vercel.app/legal</loc><priority>0.6</priority></url>

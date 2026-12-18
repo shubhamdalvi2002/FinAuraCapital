@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { MessageSquare, Compass, TrendingUp, RefreshCw } from 'lucide-react';
+import { MessageSquare, Compass, TrendingUp, RefreshCw, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
 
 interface WorkStep {
@@ -59,10 +59,10 @@ export const HowWeWork: React.FC = () => {
           className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-12"
         >
           <div className="max-w-2xl">
-            <p className="text-gold-dim dark:text-gold text-xs tracking-[0.2em] uppercase font-bold mb-3">
+            <p className="text-emerald-brand dark:text-gold text-xs tracking-[0.2em] uppercase font-bold mb-3">
               How We Work
             </p>
-            <h2 className="font-serif text-3xl md:text-5xl font-black text-stone-900 dark:text-white leading-tight">
+            <h2 className="font-serif text-3xl md:text-5xl font-black text-navy dark:text-white leading-tight">
               A Disciplined Path From Goal to Portfolio
             </h2>
           </div>
@@ -77,27 +77,27 @@ export const HowWeWork: React.FC = () => {
             return (
               <motion.div
                 key={step.number}
-                initial={{ opacity: 0, y: 18 }}
+                initial={{ opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.2 }}
                 transition={{
-                  duration: 0.45,
-                  delay: idx * 0.08,
+                  duration: 0.42,
+                  delay: idx * 0.06,
                   ease: [0.22, 1, 0.36, 1],
                 }}
                 whileHover={{ y: -4 }}
-                className="group bg-surface-card border border-gold/15 hover:border-gold/45 rounded-2xl p-6 flex flex-col justify-between transition-colors shadow-xs"
+                className="group bg-surface-card border border-navy/12 dark:border-gold/18 hover:border-emerald-brand/50 dark:hover:border-gold/45 rounded-2xl p-6 flex flex-col justify-between transition-all shadow-xs"
               >
                 <div>
                   <div className="flex items-center justify-between mb-5">
-                    <span className="font-mono text-xs font-bold tracking-[0.14em] text-gold-dim dark:text-gold tabular-nums">
+                    <span className="font-mono text-xs font-bold tracking-[0.14em] text-emerald-brand dark:text-gold tabular-nums">
                       STEP {step.number}
                     </span>
-                    <div className="w-9 h-9 rounded-lg bg-gold/10 border border-gold/20 group-hover:border-gold/45 group-hover:scale-105 flex items-center justify-center text-gold-dim dark:text-gold transition-all">
+                    <div className="w-9 h-9 rounded-lg bg-navy/6 dark:bg-gold/12 border border-navy/12 dark:border-gold/25 group-hover:border-emerald-brand/45 group-hover:scale-105 flex items-center justify-center text-navy dark:text-gold transition-all">
                       <Icon className="w-4 h-4" />
                     </div>
                   </div>
-                  <h3 className="font-serif text-2xl font-bold text-stone-900 dark:text-white mb-1.5">
+                  <h3 className="font-serif text-2xl font-bold text-navy dark:text-white mb-1.5">
                     {step.title}
                   </h3>
                   <p className="text-xs font-semibold text-gold-dim dark:text-gold mb-3">
@@ -112,25 +112,27 @@ export const HowWeWork: React.FC = () => {
           })}
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-gold/15">
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-navy/10 dark:border-gold/15">
           <p className="text-sm text-muted-foreground">
             Ready to map your first goal or review an existing mutual fund portfolio?
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <Link
               to="/contact"
-              className="inline-flex items-center gap-2 bg-gold text-stone-950 font-bold px-6 py-2.5 rounded-full text-sm hover:bg-gold-light transition-colors"
+              className="inline-flex items-center gap-2 bg-emerald-brand hover:bg-emerald-bright text-white font-bold px-6 py-2.5 rounded-full text-sm transition-colors whitespace-nowrap"
             >
-              Send an Enquiry
+              <span>Send an Enquiry</span>
+              <ArrowRight className="w-4 h-4" />
             </Link>
             <a
               href={SITE_CONFIG.investNowUrl}
               target="_blank"
               rel="noopener noreferrer"
               title={`Opens external NJ Wealth portal (Partner Code ${SITE_CONFIG.njPartnerCode} • Regular Plans)`}
-              className="inline-flex items-center gap-2 border border-gold/30 text-stone-900 dark:text-white font-semibold px-5 py-2.5 rounded-full text-sm hover:border-gold hover:text-gold-dim dark:hover:text-gold transition-colors"
+              className="inline-flex items-center gap-2 border border-navy/20 dark:border-gold/30 text-navy dark:text-white font-semibold px-5 py-2.5 rounded-full text-sm hover:border-emerald-brand hover:text-emerald-brand dark:hover:border-gold dark:hover:text-gold transition-colors whitespace-nowrap"
             >
-              NJ Wealth Portal (External)
+              <span>NJ Wealth Portal (External)</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
             </a>
           </div>
         </div>

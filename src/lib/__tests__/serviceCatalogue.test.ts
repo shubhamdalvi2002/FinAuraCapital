@@ -11,6 +11,13 @@ import {
   searchServices,
 } from '../../data/servicesData';
 import { VALID_CALC_TABS, getSeoForPathname } from '../seo';
+import {
+  ALL_CALC_TABS,
+  CALCULATOR_BY_ID,
+  CALCULATOR_CATEGORIES,
+  CALCULATOR_REGISTRY,
+  searchCalculators,
+} from '../calculatorRegistry';
 import { buildWhatsAppUrl } from '../../config/site';
 
 describe('FinAura Capital Phase 4 Financial Service Catalogue', () => {
@@ -123,12 +130,57 @@ describe('FinAura Capital Phase 4 Financial Service Catalogue', () => {
     expect(types).toContain('FAQPage');
   });
 
-  it('includes all 56 service URLs in public/sitemap.xml', () => {
+  it('includes all 56 service URLs and all 19 calculator URLs in public/sitemap.xml', () => {
     const sitemapPath = path.resolve(process.cwd(), 'public/sitemap.xml');
     const xml = fs.readFileSync(sitemapPath, 'utf8');
 
     for (const svc of SERVICE_CATALOG) {
       expect(xml).toContain(`/services/${svc.verticalSlug}/${svc.slug}</loc>`);
     }
+    for (const tab of ALL_CALC_TABS) {
+      expect(xml).toContain(`/calculators/${tab}</loc>`);
+    }
   });
 });
+
+describe('FinAura Capital Phase 5 Calculator Registry & SEO', () => {
+  it('registers all 19 calculators across 7 categories with valid cross-links', () => {
+    expect(CALCULATOR_CATEGORIES).toHaveLength(7);
+    expect(CALCULATOR_REGISTRY).toHaveLength(19);
+    expect(VALID_CALC_TABS).toHaveLength(19);
+
+    const seenIds = new Set<string>();
+    const seenTitles = new Set<string>();
+
+    for (const calc of CALCULATOR_REGISTRY) {
+      expect(seenIds.has(calc.id)).toBe(false);
+      seenIds.add(calc.id);
+      expect(CALCULATOR_CATEGORIES).toContain(calc.category);
+      expect(calc.disclosure.length).toBeGreaterThan(20);
+
+      for (const relCalc of calc.relatedCalculatorIds) {
+        expect(CALCULATOR_BY_ID[relCalc]).toBeDefined();
+      }
+      for (const relSvc of calc.relatedServiceIds) {
+        expect(getServiceById(relSvc)).toBeDefined();
+      }
+
+      const seo = getSeoForPathname(`/calculators/${calc.id}`);
+      expect(seenTitles.has(seo.title)).toBe(false);
+      seenTitles.add(seo.title);
+      expect(seo.description.length).toBeGreaterThan(60);
+
+      const graph = (seo.jsonLd as { '@graph': Array<{ '@type': string }> })['@graph'];
+      const types = graph.map((node) => node['@type']);
+      expect(types).toContain('BreadcrumbList');
+      expect(types).toContain('WebApplication');
+    }
+
+    expect(searchCalculators('ppf').map((c) => c.id)).toContain('ppf');
+    expect(searchCalculators('step up').map((c) => c.id)).toContain('step-up-sip');
+    expect(searchCalculators('gst').map((c) => c.id)).toContain('gst');
+    expect(searchCalculators('hlv').map((c) => c.id)).toContain('hlv');
+    expect(searchCalculators('fd').map((c) => c.id)).toContain('fd');
+  });
+});
+

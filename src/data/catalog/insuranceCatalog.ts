@@ -59,7 +59,8 @@ export const INSURANCE_CATALOG: FinancialServiceItem[] = [
     ],
     relatedServiceIds: ['ins-super-top-up', 'ins-critical-illness', 'ins-personal-accident'],
     relatedCalculators: [
-      { tab: 'goal', label: 'Medical Buffer Goal' },
+      { tab: 'emergency-fund', label: 'Emergency Fund Calculator' },
+      { tab: 'inflation', label: 'Medical Inflation Estimator' },
       { tab: 'tax', label: 'Sec 80D Tax Estimator' },
     ],
     officialResources: [OFFICIAL_PORTALS.irdaiBimaBharosa],
@@ -133,6 +134,7 @@ export const INSURANCE_CATALOG: FinancialServiceItem[] = [
     ],
     relatedServiceIds: ['ins-health', 'ins-personal-accident', 'ins-critical-illness'],
     relatedCalculators: [
+      { tab: 'hlv', label: 'Human Life Value (HLV) Calculator' },
       { tab: 'retirement', label: 'Retirement Corpus' },
       { tab: 'tax', label: 'Sec 80C Tax Estimator' },
     ],
@@ -320,7 +322,10 @@ export const INSURANCE_CATALOG: FinancialServiceItem[] = [
       },
     ],
     relatedServiceIds: ['ins-term-life', 'ins-health', 'ins-critical-illness'],
-    relatedCalculators: [{ tab: 'goal', label: 'Emergency Buffer Goal' }],
+    relatedCalculators: [
+      { tab: 'emergency-fund', label: 'Emergency Fund Calculator' },
+      { tab: 'hlv', label: 'Human Life Value (HLV) Calculator' },
+    ],
     officialResources: [OFFICIAL_PORTALS.irdaiBimaBharosa],
     disclosure: INSURANCE_DISCLOSURE,
     enquiryValue: 'Insurance — Personal Accident Insurance (Educational Literacy)',
@@ -381,7 +386,10 @@ export const INSURANCE_CATALOG: FinancialServiceItem[] = [
       },
     ],
     relatedServiceIds: ['ins-health', 'ins-super-top-up', 'ins-term-life'],
-    relatedCalculators: [{ tab: 'goal', label: 'Contingency Goal Estimator' }],
+    relatedCalculators: [
+      { tab: 'emergency-fund', label: 'Emergency Fund Calculator' },
+      { tab: 'inflation', label: 'Medical Inflation Estimator' },
+    ],
     officialResources: [OFFICIAL_PORTALS.irdaiBimaBharosa],
     disclosure: INSURANCE_DISCLOSURE,
     enquiryValue: 'Insurance — Critical Illness Insurance (Educational Literacy)',
@@ -442,7 +450,10 @@ export const INSURANCE_CATALOG: FinancialServiceItem[] = [
       },
     ],
     relatedServiceIds: ['ins-health', 'ins-critical-illness', 'bank-savings-account'],
-    relatedCalculators: [{ tab: 'goal', label: 'Emergency Corpus Goal' }],
+    relatedCalculators: [
+      { tab: 'emergency-fund', label: 'Emergency Fund Calculator' },
+      { tab: 'inflation', label: 'Medical Inflation Estimator' },
+    ],
     officialResources: [OFFICIAL_PORTALS.irdaiBimaBharosa],
     disclosure: INSURANCE_DISCLOSURE,
     enquiryValue: 'Insurance — Super Top-up Health Insurance (Educational Literacy)',

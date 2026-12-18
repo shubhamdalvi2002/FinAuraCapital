@@ -68,7 +68,10 @@ export async function createSipSummaryPdfDocument(
 
   const marginX = PDF_LAYOUT.marginX;
   const contentW = PDF_LAYOUT.contentWidth;
-  const reportTitle = 'SIP Projection Summary Sheet';
+  const cmp = payload.comparison;
+  const reportTitle = cmp
+    ? 'Step-up SIP Comparison Summary Sheet'
+    : 'SIP Projection Summary Sheet';
 
   const formattedDate = formatReportDate(payload.generatedAt ?? new Date());
   const stepUpLabel = getPdfStepUpLabel(payload);
@@ -125,30 +128,64 @@ export async function createSipSummaryPdfDocument(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
   doc.setTextColor(PDF_COLORS.navy[0], PDF_COLORS.navy[1], PDF_COLORS.navy[2]);
-  doc.text('PROJECTED SUMMARY', marginX, y);
+  doc.text(
+    cmp ? 'STANDARD SIP VS STEP-UP SIP COMPARISON' : 'PROJECTED SUMMARY',
+    marginX,
+    y
+  );
 
   y += 2.8;
-  const metrics: Array<{ label: string; value: string; highlight?: boolean }> = [
-    { label: 'Total Invested Amount', value: formatPdfCurrency(payload.totalInvested) },
-    { label: 'Estimated Returns', value: formatPdfCurrency(payload.estimatedReturns) },
-  ];
-  if (payload.stepUpEnabled) {
-    metrics.push({
-      label: `Final Monthly SIP (Yr ${payload.years})`,
-      value: formatPdfCurrency(payload.finalMonthlySip),
-    });
-  }
-  metrics.push({
-    label: 'Projected Total Value',
-    value: formatPdfCurrency(payload.futureValue),
-    highlight: true,
-  });
+  const metrics: Array<{ label: string; value: string; highlight?: boolean }> = cmp
+    ? [
+        { label: 'Standard SIP Invested', value: formatPdfCurrency(cmp.flatTotalInvested) },
+        { label: 'Standard SIP Corpus', value: formatPdfCurrency(cmp.flatFutureValue) },
+        { label: 'Step-up SIP Invested', value: formatPdfCurrency(payload.totalInvested) },
+        { label: 'Step-up SIP Corpus', value: formatPdfCurrency(payload.futureValue), highlight: true },
+        {
+          label: 'Additional Invested',
+          value: `+${formatPdfCurrency(cmp.additionalInvestedFromStepUp)}`,
+        },
+        {
+          label: 'Additional Est. Gains',
+          value: `+${formatPdfCurrency(cmp.additionalGainFromStepUp)}`,
+        },
+        {
+          label: 'Difference in Corpus',
+          value: `+${formatPdfCurrency(cmp.additionalCorpusFromStepUp)}`,
+          highlight: true,
+        },
+        {
+          label: `Final Monthly SIP (Yr ${payload.years})`,
+          value: formatPdfCurrency(payload.finalMonthlySip),
+        },
+      ]
+    : [
+        { label: 'Total Invested Amount', value: formatPdfCurrency(payload.totalInvested) },
+        { label: 'Estimated Returns', value: formatPdfCurrency(payload.estimatedReturns) },
+        ...(payload.stepUpEnabled
+          ? [
+              {
+                label: `Final Monthly SIP (Yr ${payload.years})`,
+                value: formatPdfCurrency(payload.finalMonthlySip),
+              },
+            ]
+          : []),
+        {
+          label: 'Projected Total Value',
+          value: formatPdfCurrency(payload.futureValue),
+          highlight: true,
+        },
+      ];
 
+  const mCols = Math.min(4, Math.max(1, metrics.length));
   const mGap = 3;
-  const mBoxW = (contentW - mGap * (metrics.length - 1)) / metrics.length;
-  const mBoxH = 16.5;
+  const mBoxW = (contentW - mGap * (mCols - 1)) / mCols;
+  const mBoxH = cmp ? 14.5 : 16.5;
   metrics.forEach((card, idx) => {
-    const cx = marginX + idx * (mBoxW + mGap);
+    const rowIdx = Math.floor(idx / mCols);
+    const colIdx = idx % mCols;
+    const cx = marginX + colIdx * (mBoxW + mGap);
+    const cy = y + rowIdx * (mBoxH + 2.5);
     if (card.highlight) {
       doc.setFillColor(235, 249, 245);
       doc.setDrawColor(167, 243, 208);
@@ -156,22 +193,24 @@ export async function createSipSummaryPdfDocument(
       doc.setFillColor(255, 255, 255);
       doc.setDrawColor(226, 232, 240);
     }
-    doc.roundedRect(cx, y, mBoxW, mBoxH, 2.5, 2.5, 'FD');
+    doc.roundedRect(cx, cy, mBoxW, mBoxH, 2.5, 2.5, 'FD');
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.5);
+    doc.setFontSize(cmp ? 7.1 : 7.5);
     doc.setTextColor(card.highlight ? 0 : 87, card.highlight ? 122 : 83, card.highlight ? 92 : 78);
-    doc.text(card.label, cx + 3.5, y + 5.2);
+    doc.text(card.label, cx + 3.2, cy + 4.9, { maxWidth: mBoxW - 6.4 });
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10.8);
+    doc.setFontSize(cmp ? 9.6 : 10.8);
     doc.setTextColor(card.highlight ? 0 : 28, card.highlight ? 122 : 25, card.highlight ? 92 : 23);
-    doc.text(card.value, cx + 3.5, y + 12.1, { maxWidth: mBoxW - 7 });
+    doc.text(card.value, cx + 3.2, cy + (cmp ? 10.9 : 12.1), { maxWidth: mBoxW - 6.4 });
   });
+  const mRows = Math.ceil(metrics.length / mCols);
+  const metricsBlockH = mRows * mBoxH + (mRows - 1) * 2.5;
 
   // 4. Charts Section (Donut + Growth Trajectory)
-  y += mBoxH + 5;
-  const chartsH = 60;
+  y += metricsBlockH + 4.5;
+  const chartsH = 56;
   const donutCardW = 58;
   const trajCardX = marginX + donutCardW + 4;
   const trajCardW = contentW - donutCardW - 4;
@@ -184,7 +223,7 @@ export async function createSipSummaryPdfDocument(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
   doc.setTextColor(28, 25, 23);
-  doc.text('Portfolio Split', marginX + 4, y + 6.5);
+  doc.text(cmp ? 'Step-up Portfolio Split' : 'Portfolio Split', marginX + 4, y + 6.5);
 
   const donutCx = marginX + donutCardW / 2;
   const donutCy = y + 29;
@@ -241,9 +280,12 @@ export async function createSipSummaryPdfDocument(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
   doc.setTextColor(28, 25, 23);
-  doc.text(`SIP Growth Trajectory (${stepUpLabel})`, trajCardX + 4, y + 6.5, {
-    maxWidth: trajCardW - 22,
-  });
+  doc.text(
+    cmp ? 'Standard vs Step-up SIP Trajectory' : `SIP Growth Trajectory (${stepUpLabel})`,
+    trajCardX + 4,
+    y + 6.5,
+    { maxWidth: trajCardW - 22 }
+  );
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7);
@@ -255,11 +297,21 @@ export async function createSipSummaryPdfDocument(
     { align: 'right' }
   );
 
-  const geo = computeTrajectoryGeometry(payload.chartData, 640, 230);
+  const geo = computeTrajectoryGeometry(
+    cmp
+      ? cmp.chartData.map((d) => ({
+          name: d.name,
+          Invested: d['Standard SIP'],
+          Value: d['Step-up SIP'],
+        }))
+      : payload.chartData,
+    640,
+    230
+  );
   const plotX = trajCardX + 19;
   const plotY = y + 10.5;
   const plotW = trajCardW - 24;
-  const plotH = 37;
+  const plotH = 33.5;
 
   const geoPlotW = geo.width - geo.padLeft - geo.padRight;
   const geoPlotH = geo.height - geo.padTop - geo.padBottom;
@@ -345,33 +397,48 @@ export async function createSipSummaryPdfDocument(
   const tLegendY = y + chartsH - 4.5;
   const tLegendMid = trajCardX + trajCardW / 2;
   doc.setFillColor(83, 103, 255);
-  doc.rect(tLegendMid - 20, tLegendY - 1.8, 3.5, 1.8, 'F');
+  doc.rect(tLegendMid - 24, tLegendY - 1.8, 3.5, 1.8, 'F');
   doc.setFontSize(7.5);
   doc.setTextColor(87, 83, 78);
-  doc.text('Invested', tLegendMid - 15, tLegendY);
+  doc.text(cmp ? 'Standard SIP' : 'Invested', tLegendMid - 19, tLegendY);
 
   doc.setFillColor(0, 179, 134);
-  doc.rect(tLegendMid + 4, tLegendY - 1.8, 3.5, 1.8, 'F');
-  doc.text('Value', tLegendMid + 9, tLegendY);
+  doc.rect(tLegendMid + 5, tLegendY - 1.8, 3.5, 1.8, 'F');
+  doc.text(cmp ? 'Step-up SIP' : 'Value', tLegendMid + 10, tLegendY);
 
   // 5. Projection Schedule Table (auto-paginated with compact continuation header)
-  y += chartsH + 5.5;
+  y += chartsH + 5;
+  if (y + 18 > headerLayout.maxContentY) {
+    const next = addBrandedContinuationPage(doc, {
+      reportTitle,
+      generatedDate: formattedDate,
+      logo,
+    });
+    y = next.contentStartY;
+  }
+
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
   doc.setTextColor(PDF_COLORS.navy[0], PDF_COLORS.navy[1], PDF_COLORS.navy[2]);
   doc.text(
-    payload.years <= 2 ? 'MONTHLY PROJECTION SCHEDULE' : 'YEAR-BY-YEAR PROJECTION SCHEDULE',
+    cmp
+      ? `${payload.years <= 2 ? 'MONTHLY' : 'YEAR-BY-YEAR'} STANDARD VS STEP-UP COMPARISON SCHEDULE`
+      : payload.years <= 2
+        ? 'MONTHLY PROJECTION SCHEDULE'
+        : 'YEAR-BY-YEAR PROJECTION SCHEDULE',
     marginX,
     y
   );
 
   y += 2.8;
 
-  const colPeriodX = marginX + 3;
-  const colSipX = marginX + 54;
-  const colInvestedX = marginX + 96;
-  const colReturnsX = marginX + 138;
-  const colValueX = marginX + contentW - 3;
+  const colPeriodX = marginX + 2.5;
+  const colSipX = marginX + (cmp ? 43 : 54);
+  const colInvestedX = marginX + (cmp ? 70 : 96);
+  const colStdValX = marginX + 97;
+  const colReturnsX = marginX + (cmp ? 124 : 138);
+  const colStepValX = marginX + 151;
+  const colValueX = marginX + contentW - 2.5;
 
   const drawTableHeader = (topY: number) => {
     doc.setFillColor(244, 246, 250);
@@ -379,14 +446,24 @@ export async function createSipSummaryPdfDocument(
     doc.rect(marginX, topY, contentW, 7, 'FD');
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.4);
+    doc.setFontSize(cmp ? 6.8 : 7.4);
     doc.setTextColor(PDF_COLORS.navy[0], PDF_COLORS.navy[1], PDF_COLORS.navy[2]);
     const textY = topY + 4.7;
-    doc.text('Period', colPeriodX, textY);
-    doc.text('Monthly SIP', colSipX, textY, { align: 'right' });
-    doc.text('Cumulative Invested', colInvestedX, textY, { align: 'right' });
-    doc.text('Est. Returns', colReturnsX, textY, { align: 'right' });
-    doc.text('Projected Value', colValueX, textY, { align: 'right' });
+    if (cmp) {
+      doc.text('Period', colPeriodX, textY);
+      doc.text('Monthly SIP', colSipX, textY, { align: 'right' });
+      doc.text('Std Invested', colInvestedX, textY, { align: 'right' });
+      doc.text('Std Value', colStdValX, textY, { align: 'right' });
+      doc.text('Step-up Inv.', colReturnsX, textY, { align: 'right' });
+      doc.text('Step-up Val.', colStepValX, textY, { align: 'right' });
+      doc.text('Corpus Diff', colValueX, textY, { align: 'right' });
+    } else {
+      doc.text('Period', colPeriodX, textY);
+      doc.text('Monthly SIP', colSipX, textY, { align: 'right' });
+      doc.text('Cumulative Invested', colInvestedX, textY, { align: 'right' });
+      doc.text('Est. Returns', colReturnsX, textY, { align: 'right' });
+      doc.text('Projected Value', colValueX, textY, { align: 'right' });
+    }
   };
 
   drawTableHeader(y);
@@ -414,21 +491,42 @@ export async function createSipSummaryPdfDocument(
 
     const textY = y + 4.1;
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.4);
+    doc.setFontSize(cmp ? 6.8 : 7.4);
     doc.setTextColor(41, 37, 36);
     doc.text(row.period, colPeriodX, textY);
 
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(68, 64, 60);
-    doc.text(formatPdfCurrency(row.monthlySip), colSipX, textY, { align: 'right' });
-    doc.text(formatPdfCurrency(row.invested), colInvestedX, textY, { align: 'right' });
+    if (cmp) {
+      const flatRow = cmp.flatSchedule[idx];
+      const flatInvested = flatRow?.invested ?? 0;
+      const flatValue = flatRow?.value ?? 0;
+      const diff = Math.max(0, row.value - flatValue);
 
-    doc.setTextColor(0, 138, 104);
-    doc.text(formatPdfCurrency(row.returns), colReturnsX, textY, { align: 'right' });
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(68, 64, 60);
+      doc.text(formatPdfCurrency(row.monthlySip), colSipX, textY, { align: 'right' });
+      doc.text(formatPdfCurrency(flatInvested), colInvestedX, textY, { align: 'right' });
+      doc.text(formatPdfCurrency(flatValue), colStdValX, textY, { align: 'right' });
+      doc.text(formatPdfCurrency(row.invested), colReturnsX, textY, { align: 'right' });
 
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(28, 25, 23);
-    doc.text(formatPdfCurrency(row.value), colValueX, textY, { align: 'right' });
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(28, 25, 23);
+      doc.text(formatPdfCurrency(row.value), colStepValX, textY, { align: 'right' });
+
+      doc.setTextColor(0, 138, 104);
+      doc.text(`+${formatPdfCurrency(diff)}`, colValueX, textY, { align: 'right' });
+    } else {
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(68, 64, 60);
+      doc.text(formatPdfCurrency(row.monthlySip), colSipX, textY, { align: 'right' });
+      doc.text(formatPdfCurrency(row.invested), colInvestedX, textY, { align: 'right' });
+
+      doc.setTextColor(0, 138, 104);
+      doc.text(formatPdfCurrency(row.returns), colReturnsX, textY, { align: 'right' });
+
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(28, 25, 23);
+      doc.text(formatPdfCurrency(row.value), colValueX, textY, { align: 'right' });
+    }
 
     y += rowH;
   });
@@ -444,5 +542,9 @@ export async function createSipSummaryPdfDocument(
 
 export async function downloadSipSummaryPdf(payload: SipSummaryExportPayload): Promise<void> {
   const doc = await createSipSummaryPdfDocument(payload);
-  doc.save(`FinAura-SIP-Summary-${payload.years}Yr.pdf`);
+  doc.save(
+    payload.comparison
+      ? `FinAura-StepUp-SIP-Comparison-${payload.years}Yr.pdf`
+      : `FinAura-SIP-Summary-${payload.years}Yr.pdf`
+  );
 }

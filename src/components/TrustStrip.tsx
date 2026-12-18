@@ -9,7 +9,9 @@ import {
 } from 'motion/react';
 import { ShieldCheck, Award, Landmark } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
-import { SERVICE_VERTICALS } from '../data/servicesData';
+import { useAmfiModal } from '../context/AmfiModalContext';
+import { SERVICE_CATALOG, SERVICE_VERTICALS } from '../data/servicesData';
+import { CALCULATOR_CATEGORIES, CALCULATOR_REGISTRY } from '../lib/calculatorRegistry';
 
 interface AnimatedCounterProps {
   target: number;
@@ -48,7 +50,7 @@ const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
     }
 
     const controls = animate(motionValue, target, {
-      duration: 0.9,
+      duration: 0.85,
       ease: [0.22, 1, 0.36, 1],
     });
     return () => controls.stop();
@@ -74,6 +76,7 @@ interface TrustBadgeItem {
   icon: React.ComponentType<{ className?: string }>;
   to?: string;
   href?: string;
+  opensAmfiModal?: boolean;
 }
 
 const TRUST_BADGES: TrustBadgeItem[] = [
@@ -81,8 +84,9 @@ const TRUST_BADGES: TrustBadgeItem[] = [
     id: 'amfi',
     eyebrow: `AMFI ${SITE_CONFIG.amfiArn}`,
     title: 'Registered Mutual Fund Distributor (Not SEBI RIA)',
-    actionLabel: 'View regulatory disclosures',
+    actionLabel: 'Verify ARN-353581 & validity',
     icon: ShieldCheck,
+    opensAmfiModal: true,
     to: '/legal',
   },
   {
@@ -115,18 +119,18 @@ interface PlatformStatItem {
 
 const PLATFORM_STATS: PlatformStatItem[] = [
   {
-    id: 'verticals',
-    target: SERVICE_VERTICALS.length,
+    id: 'services',
+    target: SERVICE_CATALOG.length,
     padZero: true,
-    label: 'Focus Verticals',
-    detail: 'MF Distribution + 5 educational financial literacy guides',
+    label: `Services in ${SERVICE_VERTICALS.length} Verticals`,
+    detail: 'MF Distribution + Insurance, Banking, Loans, Tax/GST & EPFO guides',
   },
   {
     id: 'calculators',
-    target: 10,
+    target: CALCULATOR_REGISTRY.length,
     padZero: true,
-    label: 'Financial Calculators',
-    detail: 'SIP, Lumpsum, ELSS, SWP, STP, Retirement, EMI, Goal, EPF & Tax',
+    label: `Financial Calculators`,
+    detail: `${CALCULATOR_CATEGORIES.length} categories incl. SIP, Step-up SIP, PPF, FD/RD, GST, HLV & Tax`,
   },
   {
     id: 'min-sip',
@@ -145,48 +149,69 @@ const PLATFORM_STATS: PlatformStatItem[] = [
 ];
 
 export const TrustStrip: React.FC = () => {
+  const { openModal } = useAmfiModal();
+
   return (
     <section
       aria-label="Regulatory credentials and platform metrics"
-      className="border-y border-gold/15 bg-bg-dark-2/65 dark:bg-bg-dark-2/80"
+      className="border-y border-navy/10 dark:border-gold/15 bg-bg-dark-2/85"
     >
-      <div className="max-w-6xl mx-auto px-6 py-8 space-y-7">
-        {/* Trust Strip Badges */}
+      <div className="max-w-6xl mx-auto px-6 py-9 space-y-7">
+        {/* Verified Credential Badges */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {TRUST_BADGES.map((badge, idx) => {
             const Icon = badge.icon;
             return (
               <motion.div
                 key={badge.id}
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 14 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.25 }}
                 transition={{
-                  duration: 0.45,
-                  delay: idx * 0.08,
+                  duration: 0.42,
+                  delay: idx * 0.06,
                   ease: [0.22, 1, 0.36, 1],
                 }}
                 whileHover={{ y: -3 }}
-                className="group rounded-2xl border border-gold/15 bg-surface-card/75 hover:border-gold/45 hover:bg-surface-card p-5 flex items-start gap-3.5 transition-colors shadow-xs"
+                className="group rounded-2xl border border-navy/12 dark:border-gold/18 bg-surface-card hover:border-emerald-brand/45 dark:hover:border-gold/45 p-5 flex items-start gap-3.5 transition-all shadow-xs"
               >
-                <motion.div
-                  whileHover={{ scale: 1.06 }}
-                  transition={{ duration: 0.2 }}
-                  className="w-10 h-10 rounded-xl bg-gold/10 border border-gold/20 group-hover:border-gold/45 group-hover:bg-gold/15 flex items-center justify-center shrink-0 text-gold-dim dark:text-gold transition-colors"
-                >
+                <div className="w-10 h-10 rounded-xl bg-emerald-brand/10 dark:bg-gold/12 border border-emerald-brand/25 dark:border-gold/25 flex items-center justify-center shrink-0 text-emerald-brand dark:text-gold transition-colors">
                   <Icon className="w-5 h-5" />
-                </motion.div>
+                </div>
                 <div className="min-w-0">
-                  <p className="text-[11px] uppercase tracking-[0.14em] font-bold text-gold-dim dark:text-gold">
+                  <p className="text-[11px] uppercase tracking-[0.14em] font-bold text-emerald-brand dark:text-gold">
                     {badge.eyebrow}
                   </p>
-                  <p className="text-sm font-semibold text-stone-900 dark:text-white mt-0.5">
+                  <p className="text-sm font-semibold text-navy dark:text-white mt-0.5">
                     {badge.title}
                   </p>
-                  {badge.to ? (
+                  {badge.opensAmfiModal ? (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                      <button
+                        type="button"
+                        onClick={() => openModal('registry')}
+                        className="text-xs text-emerald-brand dark:text-gold hover:underline transition-colors inline-flex items-center gap-1 font-semibold cursor-pointer"
+                      >
+                        <span>{badge.actionLabel}</span>
+                      </button>
+                      {badge.to && (
+                        <>
+                          <span aria-hidden="true" className="text-xs text-muted-foreground/50">
+                            &middot;
+                          </span>
+                          <Link
+                            to={badge.to}
+                            className="text-xs text-muted-foreground hover:text-emerald-brand dark:hover:text-gold transition-colors font-medium"
+                          >
+                            Disclosures
+                          </Link>
+                        </>
+                      )}
+                    </div>
+                  ) : badge.to ? (
                     <Link
                       to={badge.to}
-                      className="text-xs text-muted-foreground hover:text-gold-dim dark:hover:text-gold transition-colors mt-1.5 inline-flex items-center gap-1"
+                      className="text-xs text-muted-foreground hover:text-emerald-brand dark:hover:text-gold transition-colors mt-1.5 inline-flex items-center gap-1 font-medium"
                     >
                       <span>{badge.actionLabel}</span>
                     </Link>
@@ -195,7 +220,7 @@ export const TrustStrip: React.FC = () => {
                       href={badge.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-xs text-muted-foreground hover:text-gold-dim dark:hover:text-gold transition-colors mt-1.5 inline-flex items-center gap-1"
+                      className="text-xs text-muted-foreground hover:text-emerald-brand dark:hover:text-gold transition-colors mt-1.5 inline-flex items-center gap-1 font-medium"
                     >
                       <span>{badge.actionLabel}</span>
                     </a>
@@ -206,23 +231,23 @@ export const TrustStrip: React.FC = () => {
           })}
         </div>
 
-        {/* Platform Statistics Counters */}
-        <div className="pt-6 border-t border-gold/15 grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Verified Platform Counters */}
+        <div className="pt-6 border-t border-navy/10 dark:border-gold/15 grid grid-cols-2 lg:grid-cols-4 gap-4">
           {PLATFORM_STATS.map((stat, idx) => (
             <motion.div
               key={stat.id}
-              initial={{ opacity: 0, y: 14 }}
+              initial={{ opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.25 }}
               transition={{
-                duration: 0.45,
-                delay: 0.14 + idx * 0.06,
+                duration: 0.42,
+                delay: 0.1 + idx * 0.05,
                 ease: [0.22, 1, 0.36, 1],
               }}
-              whileHover={{ y: -3, scale: 1.01 }}
-              className="group rounded-xl border border-gold/15 bg-surface-card/60 hover:border-gold/40 hover:bg-surface-card p-4 transition-colors"
+              whileHover={{ y: -2 }}
+              className="group rounded-xl border border-navy/10 dark:border-gold/15 bg-surface-card hover:border-emerald-brand/40 dark:hover:border-gold/40 p-4 transition-colors"
             >
-              <div className="font-serif text-2xl sm:text-3xl font-black text-gold-dim dark:text-gold leading-none mb-1.5">
+              <div className="font-serif text-2xl sm:text-3xl font-black text-navy dark:text-gold leading-none mb-1.5">
                 <AnimatedCounter
                   target={stat.target}
                   prefix={stat.prefix}
@@ -230,7 +255,7 @@ export const TrustStrip: React.FC = () => {
                   padZero={stat.padZero}
                 />
               </div>
-              <p className="text-xs sm:text-sm font-bold text-stone-900 dark:text-white">
+              <p className="text-xs sm:text-sm font-bold text-navy dark:text-white">
                 {stat.label}
               </p>
               <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">

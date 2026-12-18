@@ -8,6 +8,17 @@ import {
   loadCompanyLogo,
 } from './pdfBranding';
 
+export interface SipComparisonSummaryData {
+  flatTotalInvested: number;
+  flatEstimatedReturns: number;
+  flatFutureValue: number;
+  additionalInvestedFromStepUp: number;
+  additionalGainFromStepUp: number;
+  additionalCorpusFromStepUp: number;
+  chartData: Array<{ name: string; 'Standard SIP': number; 'Step-up SIP': number }>;
+  flatSchedule: SIPScheduleRow[];
+}
+
 export interface SipSummaryExportPayload {
   monthlyAmount: number;
   annualRate: number;
@@ -25,6 +36,7 @@ export interface SipSummaryExportPayload {
   chartData: Array<{ name: string; Invested: number; Value: number }>;
   schedule: SIPScheduleRow[];
   generatedAt?: Date;
+  comparison?: SipComparisonSummaryData;
 }
 
 export interface TrajectoryGeometry {
@@ -219,7 +231,17 @@ function buildDonutSvgMarkup(payload: SipSummaryExportPayload): string {
 }
 
 function buildTrajectorySvgMarkup(payload: SipSummaryExportPayload): string {
-  const geo = computeTrajectoryGeometry(payload.chartData, 640, 230);
+  const geo = payload.comparison
+    ? computeDualSeriesGeometry(
+        payload.comparison.chartData.map((d) => ({
+          name: d.name,
+          seriesA: d['Standard SIP'],
+          seriesB: d['Step-up SIP'],
+        })),
+        640,
+        230
+      )
+    : computeTrajectoryGeometry(payload.chartData, 640, 230);
   const gridLines = geo.yTicks
     .map(
       (t) => `
@@ -254,7 +276,9 @@ function buildTrajectorySvgMarkup(payload: SipSummaryExportPayload): string {
       : '';
 
   return `
-    <svg viewBox="0 0 ${geo.width} ${geo.height}" width="100%" height="230" role="img" aria-label="SIP Growth Trajectory Chart">
+    <svg viewBox="0 0 ${geo.width} ${geo.height}" width="100%" height="230" role="img" aria-label="${
+      payload.comparison ? 'Standard vs Step-up SIP Trajectory Chart' : 'SIP Growth Trajectory Chart'
+    }">
       ${gridLines}
       ${areas}
       <path d="${geo.investedLinePath}" fill="none" stroke="#5367FF" stroke-width="2.2" />
@@ -269,10 +293,34 @@ export function buildSipSummaryHtml(payload: SipSummaryExportPayload): string {
   const formattedDate = formatReportDate(payload.generatedAt ?? new Date());
   const stepUpLabel = getStepUpLabel(payload);
   const timingLabel = payload.timing === 'beginning' ? 'Start of Month' : 'End of Month';
+  const cmp = payload.comparison;
+  const reportTitle = cmp
+    ? 'Step-up SIP Comparison Summary Sheet'
+    : 'SIP Projection Summary Sheet';
 
-  const scheduleRowsHtml = payload.schedule
-    .map(
-      (row) => `
+  const scheduleRowsHtml = cmp
+    ? payload.schedule
+        .map((row, idx) => {
+          const flatRow = cmp.flatSchedule[idx];
+          const flatInvested = flatRow?.invested ?? 0;
+          const flatValue = flatRow?.value ?? 0;
+          const corpusDiff = Math.max(0, row.value - flatValue);
+          return `
+      <tr>
+        <td>${escapeHtml(row.period)}</td>
+        <td class="num">${escapeHtml(formatCurrency(row.monthlySip))}</td>
+        <td class="num">${escapeHtml(formatCurrency(flatInvested))}</td>
+        <td class="num">${escapeHtml(formatCurrency(flatValue))}</td>
+        <td class="num">${escapeHtml(formatCurrency(row.invested))}</td>
+        <td class="num bold">${escapeHtml(formatCurrency(row.value))}</td>
+        <td class="num pos">+${escapeHtml(formatCurrency(corpusDiff))}</td>
+      </tr>
+    `;
+        })
+        .join('')
+    : payload.schedule
+        .map(
+          (row) => `
       <tr>
         <td>${escapeHtml(row.period)}</td>
         <td class="num">${escapeHtml(formatCurrency(row.monthlySip))}</td>
@@ -281,8 +329,8 @@ export function buildSipSummaryHtml(payload: SipSummaryExportPayload): string {
         <td class="num bold">${escapeHtml(formatCurrency(row.value))}</td>
       </tr>
     `
-    )
-    .join('');
+        )
+        .join('');
 
   const finalSipCardHtml = payload.stepUpEnabled
     ? `
@@ -298,7 +346,7 @@ export function buildSipSummaryHtml(payload: SipSummaryExportPayload): string {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FinAura Capital — SIP Projection Summary Sheet</title>
+  <title>FinAura Capital — ${escapeHtml(reportTitle)}</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -453,7 +501,7 @@ export function buildSipSummaryHtml(payload: SipSummaryExportPayload): string {
   </div>
   <main class="sheet">
     ${buildHtmlBrandedHeader({
-      reportTitle: 'SIP Projection Summary Sheet',
+      reportTitle,
       formattedDate,
     })}
 
@@ -484,7 +532,45 @@ export function buildSipSummaryHtml(payload: SipSummaryExportPayload): string {
     </section>
 
     <section>
-      <h2 class="section-title">Projected Summary</h2>
+      <h2 class="section-title">${cmp ? 'Standard SIP vs Step-up SIP Comparison' : 'Projected Summary'}</h2>
+      ${
+        cmp
+          ? `
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Standard SIP Invested</div>
+          <div class="metric-value">${escapeHtml(formatCurrency(cmp.flatTotalInvested))}</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Standard SIP Corpus</div>
+          <div class="metric-value">${escapeHtml(formatCurrency(cmp.flatFutureValue))}</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Step-up SIP Invested</div>
+          <div class="metric-value">${escapeHtml(formatCurrency(payload.totalInvested))}</div>
+        </div>
+        <div class="metric-card highlight">
+          <div class="metric-label">Step-up SIP Corpus</div>
+          <div class="metric-value">${escapeHtml(formatCurrency(payload.futureValue))}</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Additional Invested Capital</div>
+          <div class="metric-value">+${escapeHtml(formatCurrency(cmp.additionalInvestedFromStepUp))}</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Additional Estimated Gains</div>
+          <div class="metric-value">+${escapeHtml(formatCurrency(cmp.additionalGainFromStepUp))}</div>
+        </div>
+        <div class="metric-card highlight">
+          <div class="metric-label">Difference in Final Corpus</div>
+          <div class="metric-value">+${escapeHtml(formatCurrency(cmp.additionalCorpusFromStepUp))}</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Final Monthly SIP (Yr ${payload.years})</div>
+          <div class="metric-value">${escapeHtml(formatCurrency(payload.finalMonthlySip))}</div>
+        </div>
+      </div>`
+          : `
       <div class="metrics-grid">
         <div class="metric-card">
           <div class="metric-label">Total Invested Amount</div>
@@ -499,12 +585,13 @@ export function buildSipSummaryHtml(payload: SipSummaryExportPayload): string {
           <div class="metric-label">Projected Total Value</div>
           <div class="metric-value">${escapeHtml(formatCurrency(payload.futureValue))}</div>
         </div>
-      </div>
+      </div>`
+      }
     </section>
 
     <section class="charts-grid">
       <div class="chart-box">
-        <h3 class="chart-heading">Portfolio Split</h3>
+        <h3 class="chart-heading">${cmp ? 'Step-up Portfolio Split' : 'Portfolio Split'}</h3>
         <div class="donut-wrap">
           ${buildDonutSvgMarkup(payload)}
           <div class="legend">
@@ -514,26 +601,48 @@ export function buildSipSummaryHtml(payload: SipSummaryExportPayload): string {
         </div>
       </div>
       <div class="chart-box">
-        <h3 class="chart-heading">SIP Growth Trajectory (${escapeHtml(stepUpLabel)})</h3>
+        <h3 class="chart-heading">${
+          cmp
+            ? 'Standard SIP vs Step-up SIP Trajectory'
+            : `SIP Growth Trajectory (${escapeHtml(stepUpLabel)})`
+        }</h3>
         ${buildTrajectorySvgMarkup(payload)}
         <div class="legend">
-          <span class="legend-item"><span class="dot dot-primary"></span>Invested</span>
-          <span class="legend-item"><span class="dot dot-secondary"></span>Value</span>
+          <span class="legend-item"><span class="dot dot-primary"></span>${cmp ? 'Standard SIP' : 'Invested'}</span>
+          <span class="legend-item"><span class="dot dot-secondary"></span>${cmp ? 'Step-up SIP' : 'Value'}</span>
         </div>
       </div>
     </section>
 
     <section>
-      <h2 class="section-title">${payload.years <= 2 ? 'Monthly' : 'Year-by-Year'} Projection Schedule</h2>
+      <h2 class="section-title">${
+        cmp
+          ? `${payload.years <= 2 ? 'Monthly' : 'Year-by-Year'} Standard vs Step-up SIP Schedule`
+          : `${payload.years <= 2 ? 'Monthly' : 'Year-by-Year'} Projection Schedule`
+      }</h2>
       <table>
         <thead>
+          ${
+            cmp
+              ? `
+          <tr>
+            <th>Period</th>
+            <th class="num">Monthly SIP</th>
+            <th class="num">Std SIP Invested</th>
+            <th class="num">Std SIP Value</th>
+            <th class="num">Step-up Invested</th>
+            <th class="num">Step-up Value</th>
+            <th class="num">Corpus Diff</th>
+          </tr>`
+              : `
           <tr>
             <th>Period</th>
             <th class="num">Monthly SIP</th>
             <th class="num">Cumulative Invested</th>
             <th class="num">Est. Returns</th>
             <th class="num">Projected Value</th>
-          </tr>
+          </tr>`
+          }
         </thead>
         <tbody>
           ${scheduleRowsHtml}
@@ -558,7 +667,9 @@ export async function downloadSipSummarySheet(
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = `FinAura-SIP-Summary-${payload.years}Yr.html`;
+  anchor.download = payload.comparison
+    ? `FinAura-StepUp-SIP-Comparison-${payload.years}Yr.html`
+    : `FinAura-SIP-Summary-${payload.years}Yr.html`;
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);

@@ -24,7 +24,7 @@ export const Hero: React.FC = () => {
   return (
     <section
       id="hero"
-      className="flex flex-col items-center justify-center text-center px-6 pt-28 md:pt-32 pb-16 md:pb-20 relative overflow-hidden"
+      className="flex flex-col items-center justify-center text-center px-6 pt-32 md:pt-36 pb-16 md:pb-20 relative overflow-hidden"
     >
       <HeroBackground />
 

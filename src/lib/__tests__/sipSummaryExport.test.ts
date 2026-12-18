@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { jsPDF } from 'jspdf';
 import {
   calculateSIP,
+  calculateStepUpSIPComparison,
   calculateSWP,
   calculateLumpsum,
   calculateELSS,
@@ -869,6 +870,76 @@ describe('Retirement & Income Tax branded vector PDF reports', () => {
     expect(text25).toContain('FY 2025-26');
     expect(text25).toContain('AY 2026-27');
   });
+
+  it('generates Step-up SIP Comparison HTML Summary Sheet and PDF reusing calculateSIP without duplicate math', async () => {
+    const date = new Date('2026-12-16T00:00:00Z');
+    const comp = calculateStepUpSIPComparison(10000, 12, 15, 'beginning', 10, 'percentage');
+    const directFlat = calculateSIP(10000, 12, 15, 'beginning', 0, 'percentage');
+    const directStep = calculateSIP(10000, 12, 15, 'beginning', 10, 'percentage');
+
+    expect(comp.flatResult.futureValue).toBeCloseTo(directFlat.futureValue, 6);
+    expect(comp.stepUpResult.futureValue).toBeCloseTo(directStep.futureValue, 6);
+
+    const payload = {
+      monthlyAmount: 10000,
+      annualRate: 12,
+      years: 15,
+      timing: 'beginning' as const,
+      stepUpEnabled: true,
+      stepUpType: 'percentage' as const,
+      stepUpPct: 10,
+      stepUpAmount: 1000,
+      totalInvested: comp.stepUpResult.totalInvested,
+      estimatedReturns: comp.stepUpResult.estimatedReturns,
+      futureValue: comp.stepUpResult.futureValue,
+      finalMonthlySip: comp.stepUpResult.finalMonthlySip,
+      chartType: 'area' as const,
+      chartData: comp.stepUpResult.chartData,
+      schedule: comp.stepUpResult.schedule,
+      generatedAt: date,
+      comparison: {
+        flatTotalInvested: comp.flatResult.totalInvested,
+        flatEstimatedReturns: comp.flatResult.estimatedReturns,
+        flatFutureValue: comp.flatResult.futureValue,
+        additionalInvestedFromStepUp: comp.additionalInvestedFromStepUp,
+        additionalGainFromStepUp: comp.additionalGainFromStepUp,
+        additionalCorpusFromStepUp: comp.additionalCorpusFromStepUp,
+        chartData: comp.comparisonChartData,
+        flatSchedule: comp.flatResult.schedule,
+      },
+    };
+
+    const html = buildSipSummaryHtml(payload);
+    assertReportBrandingCompliance(html, 'html');
+    expect(html).toContain('Step-up SIP Comparison Summary Sheet');
+    expect(html).toContain('Standard SIP Invested');
+    expect(html).toContain('Standard SIP Corpus');
+    expect(html).toContain('Step-up SIP Invested');
+    expect(html).toContain('Step-up SIP Corpus');
+    expect(html).toContain('Additional Invested Capital');
+    expect(html).toContain('Additional Estimated Gains');
+    expect(html).toContain('Difference in Final Corpus');
+    expect(html).toContain('Standard SIP vs Step-up SIP Trajectory');
+    expect(html).toContain('Std SIP Value');
+    expect(html).toContain('Corpus Diff');
+
+    const pdfDoc = await createSipSummaryPdfDocument(payload);
+    expect(pdfDoc.getNumberOfPages()).toBeGreaterThanOrEqual(1);
+    const pdfText = decodePdfText(pdfDoc);
+    assertReportBrandingCompliance(pdfText, 'pdf');
+    expect(pdfText).toContain('Step-up SIP Comparison Summary Sheet');
+    expect(pdfText).toContain('Standard SIP Invested');
+    expect(pdfText).toContain('Standard SIP Corpus');
+    expect(pdfText).toContain('Step-up SIP Invested');
+    expect(pdfText).toContain('Step-up SIP Corpus');
+    expect(pdfText).toContain('Additional Invested');
+    expect(pdfText).toContain('Additional Est. Gains');
+    expect(pdfText).toContain('Difference in Corpus');
+    expect(pdfText).toContain('Standard vs Step-up SIP Trajectory');
+    expect(pdfText).toContain('Std Value');
+    expect(pdfText).toContain('Diff');
+  });
 });
+
 
 
