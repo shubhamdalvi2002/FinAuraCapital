@@ -2,6 +2,7 @@ import React, { Suspense, useEffect, useId, useState } from 'react';
 import { Check, Share2 } from 'lucide-react';
 import { SITE_CONFIG } from '../../config/site';
 import { lazyWithRetry } from '../../lib/lazyWithRetry';
+import { formatCurrency } from '../../lib/utils';
 import type {
   DonutSummaryProps,
   GrowthChartProps,
@@ -19,8 +20,8 @@ const LazyTaxComparisonChart = lazyWithRetry(() =>
 );
 
 export const SERIES_PRIMARY = '#2563EB';
-export const SERIES_SECONDARY = '#00B386';
-export const SERIES_TERTIARY = '#C9A84C';
+export const SERIES_SECONDARY = '#059669';
+export const SERIES_TERTIARY = '#D4AF37';
 
 export function buildCalculatorWhatsAppHref(title: string, summary: string): string {
   const text = `Hi FinAura Capital! I reviewed the ${title} on your website and would like to enquire about this calculation:\n\n${summary}`;
@@ -52,9 +53,13 @@ export const ShareButton: React.FC<{ title: string; summary: string }> = ({
     <button
       type="button"
       onClick={handleShare}
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-navy/15 dark:border-gold/25 text-xs font-medium text-navy/80 dark:text-slate-300 hover:border-emerald-brand hover:text-emerald-brand dark:hover:border-emerald-bright dark:hover:text-emerald-bright transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-[#0F172A] text-xs font-medium text-[#0F172A] dark:text-slate-200 hover:border-[#059669] hover:text-[#059669] dark:hover:border-[#34D399] dark:hover:text-[#34D399] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
     >
-      {copied ? <Check size={13} className="text-emerald-brand dark:text-emerald-bright" /> : <Share2 size={13} />}
+      {copied ? (
+        <Check size={13} className="text-[#059669] dark:text-[#34D399]" aria-hidden="true" />
+      ) : (
+        <Share2 size={13} aria-hidden="true" />
+      )}
       <span>{copied ? 'Copied' : 'Share'}</span>
     </button>
   );
@@ -65,9 +70,9 @@ export const ChartLoadingBlock: React.FC<{ heightClass?: string }> = ({
 }) => (
   <div
     aria-hidden="true"
-    className={`w-full ${heightClass} rounded-xl bg-navy/5 dark:bg-white/5 flex items-center justify-center`}
+    className={`w-full ${heightClass} rounded-xl bg-slate-100 dark:bg-slate-800/50 flex items-center justify-center`}
   >
-    <span className="text-xs font-medium text-muted-foreground">
+    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
       Loading chart...
     </span>
   </div>
@@ -76,7 +81,7 @@ export const ChartLoadingBlock: React.FC<{ heightClass?: string }> = ({
 export const GrowthChart: React.FC<GrowthChartProps> = (props) => (
   <Suspense
     fallback={
-      <div className="border-t border-navy/10 dark:border-gold/15 p-6 sm:p-8 bg-bg-dark-2/70">
+      <div className="border-t border-[#E2E8F0] dark:border-slate-800 p-6 sm:p-8 bg-[#F8FAFC] dark:bg-[#0B1120]">
         <ChartLoadingBlock heightClass="h-64" />
       </div>
     }
@@ -94,7 +99,7 @@ export const DonutSummary: React.FC<DonutSummaryProps> = (props) => (
 export const TaxComparisonChart: React.FC<TaxComparisonChartProps> = (props) => (
   <Suspense
     fallback={
-      <div className="border-t border-navy/10 dark:border-gold/15 p-6 sm:p-8 bg-bg-dark-2/70">
+      <div className="border-t border-[#E2E8F0] dark:border-slate-800 p-6 sm:p-8 bg-[#F8FAFC] dark:bg-[#0B1120]">
         <ChartLoadingBlock heightClass="h-64" />
       </div>
     }
@@ -108,21 +113,21 @@ export const SummaryRow: React.FC<{
   value: string;
   emphasized?: boolean;
 }> = ({ label, value, emphasized = false }) => (
-  <div className="flex items-center justify-between gap-4 py-2">
+  <div className="flex items-baseline justify-between gap-4 py-2 min-w-0">
     <span
       className={
         emphasized
-          ? 'text-sm font-semibold text-navy dark:text-white'
-          : 'text-sm text-muted-foreground'
+          ? 'text-sm font-semibold text-[#0F172A] dark:text-white'
+          : 'text-xs sm:text-[13px] text-slate-600 dark:text-slate-400'
       }
     >
       {label}
     </span>
     <span
-      className={`tabular-nums text-right ${
+      className={`tabular-nums text-right shrink-0 ${
         emphasized
-          ? 'text-lg sm:text-xl font-bold text-navy dark:text-white'
-          : 'text-sm sm:text-base font-semibold text-navy dark:text-slate-100'
+          ? 'text-lg sm:text-xl font-bold text-[#059669] dark:text-[#34D399]'
+          : 'text-sm sm:text-[15px] font-semibold text-[#0F172A] dark:text-slate-100'
       }`}
     >
       {value}
@@ -150,15 +155,30 @@ export const Slider: React.FC<{
     }
   }, [value]);
 
+  const clampedValue = Math.max(min, Math.min(max, value));
+  const progressPct = max > min ? ((clampedValue - min) / (max - min)) * 100 : 0;
+  const showIndianHint = prefix === '₹' && Number.isFinite(value) && value >= 100000;
+
   return (
-    <div>
-      <div className="flex items-center justify-between gap-4 mb-3">
-        <label htmlFor={id} className="text-sm font-medium text-navy/85 dark:text-slate-200">
-          {label}
-        </label>
-        <div className="inline-flex items-center gap-1 bg-emerald-brand/10 dark:bg-emerald-brand/15 border border-emerald-brand/20 rounded-lg px-2.5 py-1.5 min-w-[112px] justify-end focus-within:ring-2 focus-within:ring-emerald-bright/50">
+    <div className="min-w-0">
+      <div className="flex items-center justify-between gap-3 mb-2">
+        <div className="min-w-0">
+          <label
+            htmlFor={id}
+            className="block text-[13px] sm:text-sm font-medium text-[#0F172A] dark:text-slate-200 leading-snug"
+          >
+            {label}
+          </label>
+          {showIndianHint && (
+            <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
+              {formatCurrency(value)}
+            </span>
+          )}
+        </div>
+
+        <div className="inline-flex items-center gap-1 bg-[#ECFDF5] dark:bg-[#059669]/15 border border-[#059669]/25 dark:border-[#10B981]/30 rounded-lg px-2.5 py-1.5 min-w-[104px] sm:min-w-[122px] max-w-[172px] shrink-0 justify-end focus-within:border-[#059669] focus-within:ring-2 focus-within:ring-[#059669]/20 transition-colors">
           {prefix && (
-            <span className="text-sm font-semibold text-emerald-brand dark:text-emerald-glow select-none">
+            <span className="text-sm font-semibold text-[#059669] dark:text-[#34D399] select-none shrink-0">
               {prefix}
             </span>
           )}
@@ -191,30 +211,42 @@ export const Slider: React.FC<{
               setInputValue(safe.toString());
               onChange(safe);
             }}
-            className="w-24 bg-transparent text-right text-sm font-semibold tabular-nums text-emerald-brand dark:text-emerald-glow focus:outline-none"
+            className={`${prefix === '₹' ? 'w-24 sm:w-28' : 'w-16 sm:w-20'} bg-transparent text-right text-sm font-semibold tabular-nums text-[#059669] dark:text-[#34D399] focus:outline-none`}
           />
           {suffix && (
-            <span className="text-sm font-semibold text-emerald-brand dark:text-emerald-glow select-none">
+            <span className="text-xs sm:text-sm font-semibold text-[#059669] dark:text-[#34D399] select-none shrink-0">
               {suffix}
             </span>
           )}
         </div>
       </div>
 
-      <input
-        type="range"
-        aria-label={`${label} slider`}
-        min={min}
-        max={max}
-        step={step}
-        value={Math.max(min, Math.min(max, value))}
-        onChange={(e) => {
-          const val = parseFloat(e.target.value);
-          setInputValue(val.toString());
-          onChange(val);
-        }}
-        className="w-full h-1.5 bg-navy/12 dark:bg-white/15 rounded-full appearance-none cursor-pointer accent-emerald-bright"
-      />
+      <div className="py-1.5 flex items-center">
+        <input
+          type="range"
+          aria-label={`${label} slider`}
+          min={min}
+          max={max}
+          step={step}
+          value={clampedValue}
+          onChange={(e) => {
+            const val = parseFloat(e.target.value);
+            setInputValue(val.toString());
+            onChange(val);
+          }}
+          style={{ '--calc-progress': `${progressPct}%` } as React.CSSProperties}
+          className="calc-range w-full cursor-pointer"
+        />
+      </div>
+
+      <div className="flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500 tabular-nums mt-0.5">
+        <span>
+          {prefix === '₹' ? formatCurrency(min) : `${prefix ?? ''}${min.toLocaleString('en-IN')}${suffix ?? ''}`}
+        </span>
+        <span>
+          {prefix === '₹' ? formatCurrency(max) : `${prefix ?? ''}${max.toLocaleString('en-IN')}${suffix ?? ''}`}
+        </span>
+      </div>
     </div>
   );
 };
@@ -233,7 +265,7 @@ export const PrimaryCta: React.FC<{ href: string; label: string }> = ({ href, la
       target="_blank"
       rel="noopener noreferrer"
       title={externalTitle}
-      className="w-full inline-flex items-center justify-center bg-emerald-brand hover:bg-emerald-bright text-white font-semibold text-sm tracking-wide py-3.5 px-6 rounded-xl transition-colors whitespace-nowrap text-center shadow-sm"
+      className="w-full inline-flex items-center justify-center bg-[#059669] hover:bg-[#047857] text-white font-semibold text-sm tracking-wide py-3 px-6 rounded-xl transition-colors whitespace-nowrap text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#059669] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0F172A]"
     >
       {label}
     </a>

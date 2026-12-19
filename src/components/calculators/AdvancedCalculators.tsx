@@ -101,7 +101,7 @@ const ReportActionBar: React.FC<ActionButtonsProps> = ({
         disabled={disabled || pdfDownloading}
         title={disabled ? disabledReason : undefined}
         onClick={handlePdf}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] border border-[#059669] text-xs font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
       >
         {pdfSaved ? <Check size={13} /> : <Download size={13} />}
         <span>{pdfDownloading ? 'Generating...' : pdfSaved ? 'PDF Saved' : pdfLabel}</span>
@@ -113,7 +113,7 @@ const ReportActionBar: React.FC<ActionButtonsProps> = ({
         onClick={() => {
           if (!disabled) onOpenSummary();
         }}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-slate-700 text-xs font-medium text-[#0F172A] dark:text-slate-200 hover:border-[#059669] hover:text-[#059669] dark:hover:text-[#34D399] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
       >
         <FileText size={13} />
         <span>Summary Sheet</span>
@@ -133,11 +133,11 @@ const ExpandableScheduleTable: React.FC<{
   if (rows.length === 0) return null;
 
   return (
-    <div className="border-t border-stone-200 dark:border-zinc-800 px-6 sm:px-8 py-4 bg-white dark:bg-[#14161A]">
+    <div className="border-t border-[#E2E8F0] dark:border-slate-800 px-6 sm:px-8 py-4 bg-white dark:bg-[#0F172A]">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="w-full flex items-center justify-between gap-3 text-xs font-semibold text-stone-700 dark:text-stone-200 hover:text-[#00B386] transition-colors cursor-pointer"
+        className="w-full flex items-center justify-between gap-3 text-xs font-semibold text-[#0F172A] dark:text-slate-200 hover:text-[#059669] dark:hover:text-[#34D399] transition-colors cursor-pointer"
       >
         <span>
           {title} ({rows.length} rows{truncationNote ? ' — capped' : ''})
@@ -147,9 +147,9 @@ const ExpandableScheduleTable: React.FC<{
 
       {expanded && (
         <div className="mt-4 space-y-2.5">
-          <div className="overflow-x-auto border border-stone-200 dark:border-zinc-800 rounded-xl max-h-72">
+          <div className="overflow-x-auto border border-[#E2E8F0] dark:border-slate-800 rounded-xl max-h-72">
             <table className="w-full text-left text-xs border-collapse">
-              <thead className="sticky top-0 bg-stone-50 dark:bg-zinc-900 border-b border-stone-200 dark:border-zinc-800 text-stone-600 dark:text-stone-400">
+              <thead className="sticky top-0 bg-[#F8FAFC] dark:bg-slate-900 border-b border-[#E2E8F0] dark:border-slate-800 text-slate-600 dark:text-slate-400">
                 <tr>
                   {headers.map((h) => (
                     <th
@@ -163,15 +163,15 @@ const ExpandableScheduleTable: React.FC<{
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100 dark:divide-zinc-800">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {rows.map((row, idx) => (
-                  <tr key={idx} className="hover:bg-stone-50/70 dark:hover:bg-zinc-800/30">
+                  <tr key={idx} className="hover:bg-[#F8FAFC] dark:hover:bg-slate-800/40">
                     {row.map((cell, cIdx) => (
                       <td
                         key={cIdx}
                         className={`py-2 px-3 whitespace-nowrap tabular-nums ${
                           headers[cIdx]?.align === 'right' ? 'text-right' : 'text-left'
-                        } ${cIdx === 0 ? 'font-medium text-stone-900 dark:text-white' : 'text-stone-600 dark:text-stone-300'}`}
+                        } ${cIdx === 0 ? 'font-medium text-[#0F172A] dark:text-white' : 'text-slate-600 dark:text-slate-300'}`}
                       >
                         {cell}
                       </td>
@@ -287,12 +287,12 @@ export const FDCalculator: React.FC<{
   const shareSummary = `Principal: ${formatCurrency(principal)}\nInterest Rate: ${rate.toFixed(1)}% p.a. (${compoundingLabel})\nTenure: ${durationLabel}\nTotal Interest: ${formatCurrency(res.totalInterest)}\nMaturity Amount: ${formatCurrency(res.maturityAmount)}`;
 
   return (
-    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+    <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-7">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-              <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-1 rounded-lg">
+              <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
                 {(
                   [
                     { label: 'Years', unit: 'years' },
@@ -311,8 +311,8 @@ export const FDCalculator: React.FC<{
                     }}
                     className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       durationUnit === opt.unit
-                        ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
-                        : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                        ? 'bg-white dark:bg-[#0F172A] text-[#059669] dark:text-[#34D399] shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
                     }`}
                   >
                     {opt.label}
@@ -360,7 +360,7 @@ export const FDCalculator: React.FC<{
               />
 
               <div>
-                <div className="text-xs font-medium text-stone-600 dark:text-stone-400 mb-2">
+                <div className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-2">
                   Compounding frequency
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -378,8 +378,8 @@ export const FDCalculator: React.FC<{
                       onClick={() => onChange({ compounding: freq.id })}
                       className={`py-2 px-2.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
                         compounding === freq.id
-                          ? 'border-[#00B386] bg-[#EBF9F5] dark:bg-[#00B386]/15 text-[#008A68] dark:text-[#00D09C]'
-                          : 'border-stone-200 dark:border-zinc-700 text-stone-600 dark:text-stone-300 hover:border-stone-300'
+                          ? 'border-[#059669] bg-[#ECFDF5] dark:bg-[#059669]/15 text-[#047857] dark:text-[#34D399]'
+                          : 'border-[#E2E8F0] dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-[#CBD5E1]'
                       }`}
                     >
                       {freq.label}
@@ -390,20 +390,20 @@ export const FDCalculator: React.FC<{
             </div>
           </div>
 
-          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+          <div className="pt-5 border-t border-[#E2E8F0]/80 dark:border-slate-800">
             <SummaryRow label="Principal amount" value={formatCurrency(res.principal)} />
             <SummaryRow label="Total interest earned" value={formatCurrency(res.totalInterest)} />
             <SummaryRow
               label="Effective annual yield"
               value={`${res.effectiveAnnualYieldPct.toFixed(2)}% p.a.`}
             />
-            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+            <div className="mt-1 pt-2 border-t border-[#E2E8F0]/80 dark:border-slate-800">
               <SummaryRow label="Maturity amount" value={formatCurrency(res.maturityAmount)} emphasized />
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col justify-between gap-6">
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC]/60 dark:bg-[#0B1120]/40 flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <DonutSummary
               data={[
@@ -413,7 +413,7 @@ export const FDCalculator: React.FC<{
               centerValue={formatCurrency(res.maturityAmount)}
               centerLabel="Maturity Amount"
             />
-            <p className="text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">
+            <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
               {entry.disclosure}
             </p>
           </div>
@@ -543,13 +543,13 @@ export const RDCalculator: React.FC<{
   const shareSummary = `Monthly RD: ${formatCurrency(monthlyDeposit)}\nRate: ${rate.toFixed(1)}% p.a. (Quarterly compounding)\nTenure: ${durationLabel}\nTotal Deposits: ${formatCurrency(res.totalDeposits)}\nInterest Earned: ${formatCurrency(res.totalInterest)}\nMaturity Value: ${formatCurrency(res.maturityValue)}`;
 
   return (
-    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+    <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-7">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-1 rounded-lg">
+                <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
                   {(
                     [
                       { label: 'Months', unit: 'months' },
@@ -568,15 +568,15 @@ export const RDCalculator: React.FC<{
                       }}
                       className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         durationUnit === opt.unit
-                          ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
-                          : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                          ? 'bg-white dark:bg-[#0F172A] text-[#059669] dark:text-[#34D399] shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
                       }`}
                     >
                       {opt.label}
                     </button>
                   ))}
                 </div>
-                <span className="text-[11px] font-medium text-stone-500 dark:text-stone-400 px-2 py-1 rounded bg-stone-100 dark:bg-zinc-800">
+                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 px-2 py-1 rounded bg-slate-100 dark:bg-slate-800">
                   Quarterly compounding
                 </span>
               </div>
@@ -622,16 +622,16 @@ export const RDCalculator: React.FC<{
             </div>
           </div>
 
-          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+          <div className="pt-5 border-t border-[#E2E8F0]/80 dark:border-slate-800">
             <SummaryRow label="Total deposits" value={formatCurrency(res.totalDeposits)} />
             <SummaryRow label="Total interest earned" value={formatCurrency(res.totalInterest)} />
-            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+            <div className="mt-1 pt-2 border-t border-[#E2E8F0]/80 dark:border-slate-800">
               <SummaryRow label="Maturity value" value={formatCurrency(res.maturityValue)} emphasized />
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col justify-between gap-6">
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC]/60 dark:bg-[#0B1120]/40 flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <DonutSummary
               data={[
@@ -641,7 +641,7 @@ export const RDCalculator: React.FC<{
               centerValue={formatCurrency(res.maturityValue)}
               centerLabel="Maturity Value"
             />
-            <p className="text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">
+            <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
               {entry.disclosure}
             </p>
           </div>
@@ -836,13 +836,13 @@ export const PPFCalculator: React.FC<{
   const shareSummary = `Opening FY: ${res.openingFYLabel}\nStatutory Initial Maturity: ${res.statutoryMaturityDateLabel} (16 FYs incl. opening FY)\nFinal Projected Period: ${res.projectedWithdrawalDateLabel} (${res.projectedPeriodsCount} FYs)\nMode: ${contributionMode === 'annual' ? 'Annual' : 'Monthly'} (${formatCurrency(res.qualifyingAnnualDeposit)}/FY qualifying)\nRate: ${annualRate.toFixed(1)}% p.a. (${PPF_RATE_EFFECTIVE_PERIOD})\nTotal Contributed: ${formatCurrency(res.totalContributions)}\nInterest Earned: ${formatCurrency(res.totalInterest)}\nMaturity Corpus: ${formatCurrency(res.maturityCorpus)}`;
 
   return (
-    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+    <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-7">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-1 rounded-lg">
+                <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
                   {(
                     [
                       { id: 'annual', label: 'Yearly Deposit' },
@@ -863,8 +863,8 @@ export const PPFCalculator: React.FC<{
                       }}
                       className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         contributionMode === opt.id
-                          ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
-                          : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                          ? 'bg-white dark:bg-[#0F172A] text-[#059669] dark:text-[#34D399] shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
                       }`}
                     >
                       {opt.label}
@@ -872,7 +872,7 @@ export const PPFCalculator: React.FC<{
                   ))}
                 </div>
 
-                <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-1 rounded-lg">
+                <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
                   {(
                     [
                       { id: 'before-5th', label: 'By 5th' },
@@ -885,8 +885,8 @@ export const PPFCalculator: React.FC<{
                       onClick={() => onChange({ timing: opt.id })}
                       className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         timing === opt.id
-                          ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
-                          : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                          ? 'bg-white dark:bg-[#0F172A] text-[#059669] dark:text-[#34D399] shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
                       }`}
                     >
                       {opt.label}
@@ -911,7 +911,7 @@ export const PPFCalculator: React.FC<{
                   <div>
                     <label
                       htmlFor="ppf-opening-fy"
-                      className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1"
+                      className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1"
                     >
                       Account-opening Financial Year
                     </label>
@@ -919,7 +919,7 @@ export const PPFCalculator: React.FC<{
                       id="ppf-opening-fy"
                       value={openingFinancialYear}
                       onChange={(e) => onChange({ openingFinancialYear: Number(e.target.value) })}
-                      className="w-full rounded-lg border border-stone-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-stone-800 dark:text-stone-100 focus:outline-none focus:border-[#00B386]"
+                      className="w-full rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-[#0F172A] dark:text-slate-100 focus:outline-none focus:border-[#059669]"
                     >
                       {[2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028, 2029, 2030].map((yr) => (
                         <option key={yr} value={yr}>
@@ -931,7 +931,7 @@ export const PPFCalculator: React.FC<{
                   <div>
                     <label
                       htmlFor="ppf-opening-month"
-                      className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1"
+                      className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1"
                     >
                       Opening Month (Opening FY Proration)
                     </label>
@@ -939,7 +939,7 @@ export const PPFCalculator: React.FC<{
                       id="ppf-opening-month"
                       value={openingMonth}
                       onChange={(e) => onChange({ openingMonth: Number(e.target.value) })}
-                      className="w-full rounded-lg border border-stone-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-stone-800 dark:text-stone-100 focus:outline-none focus:border-[#00B386]"
+                      className="w-full rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-[#0F172A] dark:text-slate-100 focus:outline-none focus:border-[#059669]"
                     >
                       {PPF_OPENING_MONTH_OPTIONS.map((m) => (
                         <option key={m.value} value={m.value}>
@@ -950,19 +950,19 @@ export const PPFCalculator: React.FC<{
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                  <div className="rounded-lg border border-stone-200 dark:border-zinc-800 bg-stone-50/70 dark:bg-zinc-900/40 px-3 py-2">
-                    <div className="text-[11px] text-stone-500 dark:text-stone-400">
+                  <div className="rounded-lg border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-800/40 px-3 py-2">
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
                       Initial Statutory Maturity (15 Complete FYs)
                     </div>
-                    <div className="font-semibold text-stone-900 dark:text-white mt-0.5 tabular-nums">
+                    <div className="font-semibold text-[#0F172A] dark:text-white mt-0.5 tabular-nums">
                       {res.statutoryMaturityDateLabel} ({formatFinancialYearLabel(openingFinancialYear + 15)} end)
                     </div>
                   </div>
-                  <div className="rounded-lg border border-emerald-200/80 dark:border-[#00B386]/30 bg-[#EBF9F5]/70 dark:bg-[#00B386]/10 px-3 py-2">
-                    <div className="text-[11px] text-[#007A5C] dark:text-[#00D09C]">
+                  <div className="rounded-lg border border-[#059669]/25 dark:border-[#10B981]/30 bg-[#ECFDF5] dark:bg-[#059669]/12 px-3 py-2">
+                    <div className="text-[11px] text-[#047857] dark:text-[#34D399]">
                       Final Projected Horizon ({res.projectedPeriodsCount} FYs total)
                     </div>
-                    <div className="font-semibold text-[#007A5C] dark:text-[#00D09C] mt-0.5 tabular-nums">
+                    <div className="font-semibold text-[#047857] dark:text-[#34D399] mt-0.5 tabular-nums">
                       {res.projectedWithdrawalDateLabel}
                       {res.extensionBlocks > 0 ? ` (${res.extensionBlocks}×5Y ext)` : ' (Initial Maturity)'}
                     </div>
@@ -1007,7 +1007,7 @@ export const PPFCalculator: React.FC<{
                   step={0.1}
                   suffix="%"
                 />
-                <div className="mt-1.5 text-[11px] text-stone-500 dark:text-stone-400">
+                <div className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                   Official rate: <strong>7.1% p.a.</strong> · {PPF_RATE_EFFECTIVE_PERIOD} ·{' '}
                   {PPF_RATE_SOURCE} (Verified {PPF_RATE_VERIFIED_DATE})
                 </div>
@@ -1015,7 +1015,7 @@ export const PPFCalculator: React.FC<{
 
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  <span className="text-xs font-medium text-stone-600 dark:text-stone-400">
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
                     Post-opening complete FYs (15Y base + 5Y extension blocks)
                   </span>
                   <div className="flex gap-1.5">
@@ -1026,8 +1026,8 @@ export const PPFCalculator: React.FC<{
                         onClick={() => onChange({ years: preset })}
                         className={`px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer ${
                           years === preset
-                            ? 'border-[#00B386] bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#008A68] dark:text-[#00D09C]'
-                            : 'border-stone-200 dark:border-zinc-700 text-stone-600 dark:text-stone-400'
+                            ? 'border-[#059669] bg-[#ECFDF5] dark:bg-[#059669]/15 text-[#047857] dark:text-[#34D399]'
+                            : 'border-[#E2E8F0] dark:border-slate-700 text-slate-600 dark:text-slate-400'
                         }`}
                       >
                         {preset} Yrs
@@ -1047,16 +1047,16 @@ export const PPFCalculator: React.FC<{
               </div>
 
               {years > 15 && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 dark:border-zinc-800 bg-stone-50/70 dark:bg-zinc-900/40 px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-800/40 px-4 py-3">
                   <div>
-                    <div className="text-xs font-semibold text-stone-800 dark:text-stone-200">
+                    <div className="text-xs font-semibold text-[#0F172A] dark:text-slate-200">
                       5-Year Extension Mode (Post-Opening Years 16–{years})
                     </div>
-                    <div className="text-[11px] text-stone-500 dark:text-stone-400">
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
                       Form 4 allows extending in 5-year blocks with or without fresh contributions.
                     </div>
                   </div>
-                  <div className="inline-flex bg-stone-200/80 dark:bg-zinc-800 p-0.5 rounded-lg">
+                  <div className="inline-flex bg-slate-200/70 dark:bg-slate-800 p-0.5 rounded-lg">
                     {(
                       [
                         { label: 'With Contributions', val: true },
@@ -1069,8 +1069,8 @@ export const PPFCalculator: React.FC<{
                         onClick={() => onChange({ extendWithContribution: opt.val })}
                         className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
                           extendWithContribution === opt.val
-                            ? 'bg-white dark:bg-zinc-700 text-[#008A68] dark:text-[#00D09C] shadow-xs'
-                            : 'text-stone-600 dark:text-stone-400'
+                            ? 'bg-white dark:bg-slate-700 text-[#059669] dark:text-[#34D399] shadow-xs'
+                            : 'text-slate-600 dark:text-slate-400'
                         }`}
                       >
                         {opt.label}
@@ -1082,14 +1082,14 @@ export const PPFCalculator: React.FC<{
             </div>
           </div>
 
-          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+          <div className="pt-5 border-t border-[#E2E8F0]/80 dark:border-slate-800">
             <SummaryRow
               label="Total financial years modeled"
               value={res.isValid ? `${res.projectedPeriodsCount} FYs (1 Open + ${res.completePostOpeningYears})` : '—'}
             />
             <SummaryRow label="Total contributions" value={formatCurrency(res.totalContributions)} />
             <SummaryRow label="Total interest earned" value={formatCurrency(res.totalInterest)} />
-            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+            <div className="mt-1 pt-2 border-t border-[#E2E8F0]/80 dark:border-slate-800">
               <SummaryRow
                 label={res.extensionBlocks > 0 ? `Extended corpus (${res.projectedWithdrawalDateLabel})` : `Maturity corpus (${res.statutoryMaturityDateLabel})`}
                 value={res.isValid ? formatCurrency(res.maturityCorpus) : '—'}
@@ -1099,7 +1099,7 @@ export const PPFCalculator: React.FC<{
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col justify-between gap-6">
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC]/60 dark:bg-[#0B1120]/40 flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <DonutSummary
               data={[
@@ -1109,7 +1109,7 @@ export const PPFCalculator: React.FC<{
               centerValue={res.isValid ? formatCurrency(res.maturityCorpus) : '—'}
               centerLabel={res.isValid ? res.projectedWithdrawalDateLabel : 'Check Inputs'}
             />
-            <p className="text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">
+            <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
               {rateDisclosure} {entry.disclosure}
             </p>
           </div>
@@ -1242,13 +1242,13 @@ export const GSTCalculator: React.FC<{
   const shareSummary = `Mode: ${mode === 'exclusive' ? 'GST Exclusive' : 'GST Inclusive'} | Rate: ${res.gstRatePct}%\nSupply: ${supplyType === 'intra-state' ? `Intra-State (CGST ${res.cgstRatePct}% + SGST ${res.sgstRatePct}%)` : `Inter-State (IGST ${res.igstRatePct}%)`}\nTaxable Base: ${formatExactInr(res.taxableAmount)}\nTotal GST: ${formatExactInr(res.totalGstAmount)}\nInvoice Total: ${formatExactInr(res.finalInvoiceAmount)}`;
 
   return (
-    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+    <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-7">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-1 rounded-lg">
+                <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
                   {(
                     [
                       { id: 'exclusive', label: 'GST Exclusive' },
@@ -1261,8 +1261,8 @@ export const GSTCalculator: React.FC<{
                       onClick={() => onChange({ mode: opt.id })}
                       className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         mode === opt.id
-                          ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
-                          : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                          ? 'bg-white dark:bg-[#0F172A] text-[#059669] dark:text-[#34D399] shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
                       }`}
                     >
                       {opt.label}
@@ -1270,7 +1270,7 @@ export const GSTCalculator: React.FC<{
                   ))}
                 </div>
 
-                <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-1 rounded-lg">
+                <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
                   {(
                     [
                       { id: 'intra-state', label: 'Intra-State (CGST+SGST)' },
@@ -1283,8 +1283,8 @@ export const GSTCalculator: React.FC<{
                       onClick={() => onChange({ supplyType: opt.id })}
                       className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         supplyType === opt.id
-                          ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
-                          : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                          ? 'bg-white dark:bg-[#0F172A] text-[#059669] dark:text-[#34D399] shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
                       }`}
                     >
                       {opt.label}
@@ -1323,7 +1323,7 @@ export const GSTCalculator: React.FC<{
 
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="text-xs font-medium text-stone-600 dark:text-stone-400">
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
                     GST 2.0 Rate Presets (56th GST Council · eff. Sep 22, 2025)
                   </span>
                 </div>
@@ -1335,15 +1335,15 @@ export const GSTCalculator: React.FC<{
                       onClick={() => onChange({ rate: slab })}
                       className={`px-3 py-1.5 rounded-lg border text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
                         rate === slab
-                          ? 'border-[#00B386] bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#008A68] dark:text-[#00D09C]'
-                          : 'border-stone-200 dark:border-zinc-700 text-stone-700 dark:text-stone-300 hover:border-stone-300'
+                          ? 'border-[#059669] bg-[#ECFDF5] dark:bg-[#059669]/15 text-[#047857] dark:text-[#34D399]'
+                          : 'border-[#E2E8F0] dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-[#CBD5E1]'
                       }`}
                     >
                       {slab}%
                     </button>
                   ))}
                 </div>
-                <p className="text-[11px] text-stone-500 dark:text-stone-400 mb-4">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-4">
                   Legacy 12% and 28% rates were phased out under GST 2.0; use the custom rate control below for any specialized or historical rates.
                 </p>
 
@@ -1360,7 +1360,7 @@ export const GSTCalculator: React.FC<{
             </div>
           </div>
 
-          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+          <div className="pt-5 border-t border-[#E2E8F0]/80 dark:border-slate-800">
             <SummaryRow label="Taxable base amount" value={formatExactInr(res.taxableAmount)} />
             {supplyType === 'intra-state' ? (
               <>
@@ -1380,7 +1380,7 @@ export const GSTCalculator: React.FC<{
               />
             )}
             <SummaryRow label="Total GST amount" value={formatExactInr(res.totalGstAmount)} />
-            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+            <div className="mt-1 pt-2 border-t border-[#E2E8F0]/80 dark:border-slate-800">
               <SummaryRow
                 label="Final invoice amount"
                 value={formatExactInr(res.finalInvoiceAmount)}
@@ -1390,7 +1390,7 @@ export const GSTCalculator: React.FC<{
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col justify-between gap-6">
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC]/60 dark:bg-[#0B1120]/40 flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <DonutSummary
               data={[
@@ -1400,7 +1400,7 @@ export const GSTCalculator: React.FC<{
               centerValue={formatExactInr(res.finalInvoiceAmount)}
               centerLabel="Invoice Total"
             />
-            <p className="text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">
+            <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
               Reconciled exact 2-decimal INR: CGST + SGST + IGST = Total GST; Taxable Base + Total GST = Final Invoice. {entry.disclosure}
             </p>
           </div>
@@ -1518,12 +1518,12 @@ export const CAGRCalculator: React.FC<{
   const shareSummary = `Initial Value: ${formatCurrency(initialValue)}\nFinal Value: ${formatCurrency(finalValue)}\nDuration: ${durationValue} ${durationUnit}\nCAGR: ${res.cagrPct.toFixed(2)}% p.a.\nAbsolute Growth: ${formatCurrency(res.absoluteGrowth)} (${res.totalGrowthPct.toFixed(2)}%)`;
 
   return (
-    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+    <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-7">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-              <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-1 rounded-lg">
+              <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
                 {(
                   [
                     { label: 'Years', unit: 'years' },
@@ -1542,8 +1542,8 @@ export const CAGRCalculator: React.FC<{
                     }}
                     className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       durationUnit === opt.unit
-                        ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
-                        : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                        ? 'bg-white dark:bg-[#0F172A] text-[#059669] dark:text-[#34D399] shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
                     }`}
                   >
                     {opt.label}
@@ -1599,10 +1599,10 @@ export const CAGRCalculator: React.FC<{
             </div>
           </div>
 
-          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+          <div className="pt-5 border-t border-[#E2E8F0]/80 dark:border-slate-800">
             <SummaryRow label="Absolute gain / loss" value={formatCurrency(res.absoluteGrowth)} />
             <SummaryRow label="Cumulative percentage return" value={`${res.totalGrowthPct.toFixed(2)}%`} />
-            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+            <div className="mt-1 pt-2 border-t border-[#E2E8F0]/80 dark:border-slate-800">
               <SummaryRow
                 label="Annualized CAGR"
                 value={res.isValid ? `${res.cagrPct.toFixed(2)}% p.a.` : '—'}
@@ -1612,7 +1612,7 @@ export const CAGRCalculator: React.FC<{
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col justify-between gap-6">
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC]/60 dark:bg-[#0B1120]/40 flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <DonutSummary
               data={[
@@ -1626,7 +1626,7 @@ export const CAGRCalculator: React.FC<{
               centerValue={res.isValid ? `${res.cagrPct.toFixed(2)}%` : '—'}
               centerLabel="Annualized CAGR"
             />
-            <p className="text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">
+            <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
               {entry.disclosure}
             </p>
           </div>
@@ -1772,13 +1772,13 @@ export const HLVCalculator: React.FC<{
   const shareSummary = `Age: ${res.currentAge} (Retire ${res.retireAge}) | Horizon: ${res.effectiveDependencyYears} Yrs\nNet Annual Family Contribution: ${formatCurrency(res.netAnnualContribution)}\nPV of Future Contributions: ${formatCurrency(res.pvOfFutureContributions)}\nTotal Protection Requirement: ${formatCurrency(res.totalProtectionRequirement)}\nExisting Cover: ${formatCurrency(res.existingLifeCover)}\nEstimated Protection Gap: ${formatCurrency(res.estimatedProtectionGap)}`;
 
   return (
-    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+    <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-7">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600 dark:text-stone-300 bg-stone-100 dark:bg-zinc-800 px-3 py-1.5 rounded-lg">
-                <ShieldCheck size={14} className="text-[#00B386]" />
+              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-lg">
+                <ShieldCheck size={14} className="text-[#059669] dark:text-[#34D399]" />
                 <span>Income-Replacement Present Value (No Double-Counting)</span>
               </div>
 
@@ -1902,7 +1902,7 @@ export const HLVCalculator: React.FC<{
             </div>
           </div>
 
-          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+          <div className="pt-5 border-t border-[#E2E8F0]/80 dark:border-slate-800">
             <SummaryRow
               label="Net annual family contribution"
               value={formatCurrency(res.netAnnualContribution)}
@@ -1919,7 +1919,7 @@ export const HLVCalculator: React.FC<{
               label="Total protection requirement (net of assets)"
               value={formatCurrency(res.totalProtectionRequirement)}
             />
-            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+            <div className="mt-1 pt-2 border-t border-[#E2E8F0]/80 dark:border-slate-800">
               <SummaryRow
                 label={res.estimatedProtectionGap > 0 ? 'Estimated protection gap' : 'Coverage surplus'}
                 value={formatCurrency(
@@ -1931,7 +1931,7 @@ export const HLVCalculator: React.FC<{
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col justify-between gap-6">
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC]/60 dark:bg-[#0B1120]/40 flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <DonutSummary
               data={[
@@ -1949,7 +1949,7 @@ export const HLVCalculator: React.FC<{
               centerValue={formatCurrency(res.totalProtectionRequirement)}
               centerLabel="Net Protection Need"
             />
-            <p className="text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">
+            <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
               {entry.disclosure}
             </p>
           </div>
@@ -2078,12 +2078,12 @@ export const InflationCalculator: React.FC<{
   const shareSummary = `Amount: ${formatCurrency(amount)}\nAnnual Inflation: ${rate.toFixed(1)}% over ${years} Yrs\nFuture Cost: ${formatCurrency(res.futureCost)} (+${res.costIncreasePct.toFixed(1)}%)\nPresent Purchasing Power: ${formatCurrency(res.presentPurchasingPower)} (-${res.purchasingPowerReductionPct.toFixed(1)}%)`;
 
   return (
-    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+    <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-7">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-              <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-1 rounded-lg">
+              <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
                 {(
                   [
                     { id: 'future-cost', label: 'Future Cost' },
@@ -2096,8 +2096,8 @@ export const InflationCalculator: React.FC<{
                     onClick={() => onChange({ mode: opt.id })}
                     className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       mode === opt.id
-                        ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
-                        : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                        ? 'bg-white dark:bg-[#0F172A] text-[#059669] dark:text-[#34D399] shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
                     }`}
                   >
                     {opt.label}
@@ -2150,7 +2150,7 @@ export const InflationCalculator: React.FC<{
             </div>
           </div>
 
-          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+          <div className="pt-5 border-t border-[#E2E8F0]/80 dark:border-slate-800">
             <SummaryRow
               label={`Inflated future cost (+${res.costIncreasePct.toFixed(1)}%)`}
               value={formatCurrency(res.futureCost)}
@@ -2164,7 +2164,7 @@ export const InflationCalculator: React.FC<{
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col justify-between gap-6">
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC]/60 dark:bg-[#0B1120]/40 flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <DonutSummary
               data={[
@@ -2176,7 +2176,7 @@ export const InflationCalculator: React.FC<{
               )}
               centerLabel={mode === 'future-cost' ? 'Future Cost' : 'Real Value Today'}
             />
-            <p className="text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">
+            <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
               {entry.disclosure}
             </p>
           </div>
@@ -2339,12 +2339,12 @@ export const EmergencyFundCalculator: React.FC<{
   const shareSummary = `Monthly Essential Outflow: ${formatCurrency(res.totalMonthlyOutflow)}\nCoverage Target: ${res.coverageMonths} Months (${formatCurrency(res.requiredEmergencyFund)})\nExisting Liquid Savings: ${formatCurrency(res.existingLiquidSavings)} (${res.currentlyCoveredMonths.toFixed(1)} mos covered)\nRemaining Gap: ${formatCurrency(res.remainingGap)}\nEstimated Time to Goal: ${timelineText}`;
 
   return (
-    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+    <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-7">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-              <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-1 rounded-lg">
+              <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
                 {[3, 6, 9, 12].map((mos) => (
                   <button
                     key={mos}
@@ -2352,8 +2352,8 @@ export const EmergencyFundCalculator: React.FC<{
                     onClick={() => onChange({ coverageMonths: mos })}
                     className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       state.coverageMonths === mos
-                        ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
-                        : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                        ? 'bg-white dark:bg-[#0F172A] text-[#059669] dark:text-[#34D399] shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
                     }`}
                   >
                     {mos} Months
@@ -2442,7 +2442,7 @@ export const EmergencyFundCalculator: React.FC<{
             </div>
           </div>
 
-          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800 space-y-2">
+          <div className="pt-5 border-t border-[#E2E8F0]/80 dark:border-slate-800 space-y-2">
             <SummaryRow
               label="Combined essential monthly outflow"
               value={formatCurrency(res.totalMonthlyOutflow)}
@@ -2452,7 +2452,7 @@ export const EmergencyFundCalculator: React.FC<{
               value={formatCurrency(res.requiredEmergencyFund)}
             />
             <SummaryRow label="Estimated buildup timeline" value={timelineText} />
-            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+            <div className="mt-1 pt-2 border-t border-[#E2E8F0]/80 dark:border-slate-800">
               <SummaryRow
                 label={res.remainingGap > 0 ? 'Remaining funding gap' : 'Surplus above target'}
                 value={formatCurrency(res.remainingGap > 0 ? res.remainingGap : res.surplusAmount)}
@@ -2462,7 +2462,7 @@ export const EmergencyFundCalculator: React.FC<{
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col justify-between gap-6">
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC]/60 dark:bg-[#0B1120]/40 flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <DonutSummary
               data={[
@@ -2479,7 +2479,7 @@ export const EmergencyFundCalculator: React.FC<{
               centerValue={`${res.coverageProgressPct.toFixed(0)}%`}
               centerLabel={res.isValid ? `${res.currentlyCoveredMonths.toFixed(1)} Mo Covered` : 'Enter Outflow'}
             />
-            <p className="text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">
+            <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
               {entry.disclosure}
             </p>
           </div>
@@ -2612,12 +2612,12 @@ export const StepUpSIPCalculator: React.FC<{
   const shareSummary = `Initial Monthly SIP: ${formatCurrency(amount)}\nAnnual Step-Up: ${stepLabel}\nFinal Year SIP: ${formatCurrency(stepUpRes.finalMonthlySip)}/mo\nStep-up SIP Corpus: ${formatCurrency(stepUpRes.futureValue)} vs Standard SIP: ${formatCurrency(flatRes.futureValue)}\nExtra Wealth Created by Step-up: +${formatCurrency(comparison.additionalCorpusFromStepUp)}`;
 
   return (
-    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+    <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-7">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-              <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-1 rounded-lg">
+              <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
                 {(
                   [
                     { label: 'Start of month', value: 'beginning' },
@@ -2630,8 +2630,8 @@ export const StepUpSIPCalculator: React.FC<{
                     onClick={() => onChange({ timing: opt.value })}
                     className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       timing === opt.value
-                        ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
-                        : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                        ? 'bg-white dark:bg-[#0F172A] text-[#059669] dark:text-[#34D399] shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
                     }`}
                   >
                     {opt.label}
@@ -2644,7 +2644,7 @@ export const StepUpSIPCalculator: React.FC<{
                   type="button"
                   disabled={!isExportValid || pdfDownloading}
                   onClick={handleDirectPdf}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] border border-[#059669] text-xs font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {pdfSaved ? <Check size={13} /> : <Download size={13} />}
                   <span>
@@ -2657,7 +2657,7 @@ export const StepUpSIPCalculator: React.FC<{
                   onClick={() => {
                     if (isExportValid) setShowSummarySheet(true);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-slate-700 text-xs font-medium text-[#0F172A] dark:text-slate-200 hover:border-[#059669] hover:text-[#059669] dark:hover:text-[#34D399] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <FileText size={13} />
                   <span>Summary Sheet</span>
@@ -2677,12 +2677,12 @@ export const StepUpSIPCalculator: React.FC<{
                 prefix="₹"
               />
 
-              <div className="rounded-xl border border-stone-200 dark:border-zinc-800 bg-stone-50/70 dark:bg-zinc-900/40 p-4 space-y-4">
+              <div className="rounded-xl border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-800/40 p-4 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-stone-800 dark:text-stone-200">
+                  <span className="text-xs font-semibold text-[#0F172A] dark:text-slate-200">
                     Annual Step-Up Increment Mode
                   </span>
-                  <div className="inline-flex bg-stone-200/80 dark:bg-zinc-800 p-0.5 rounded-lg">
+                  <div className="inline-flex bg-slate-200/70 dark:bg-slate-800 p-0.5 rounded-lg">
                     {(
                       [
                         { id: 'percentage', label: 'Percentage (%)' },
@@ -2695,8 +2695,8 @@ export const StepUpSIPCalculator: React.FC<{
                         onClick={() => onChange({ stepUpType: m.id })}
                         className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                           stepUpType === m.id
-                            ? 'bg-white dark:bg-zinc-700 text-[#008A68] dark:text-[#00D09C] shadow-xs'
-                            : 'text-stone-600 dark:text-stone-400'
+                            ? 'bg-white dark:bg-slate-700 text-[#059669] dark:text-[#34D399] shadow-xs'
+                            : 'text-slate-600 dark:text-slate-400'
                         }`}
                       >
                         {m.label}
@@ -2751,34 +2751,34 @@ export const StepUpSIPCalculator: React.FC<{
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t border-stone-100 dark:border-zinc-800">
-            <div className="rounded-xl border border-stone-200 dark:border-zinc-800 bg-stone-50/70 dark:bg-zinc-900/40 p-3.5">
-              <div className="text-[11px] font-medium text-stone-500 dark:text-stone-400">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t border-[#E2E8F0]/80 dark:border-slate-800">
+            <div className="rounded-xl border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-800/40 p-3.5">
+              <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                 Standard Flat SIP ({formatCurrency(amount)}/mo)
               </div>
-              <div className="text-base font-bold tabular-nums text-stone-900 dark:text-white mt-1">
+              <div className="text-base font-bold tabular-nums text-[#0F172A] dark:text-white mt-1">
                 {formatCurrency(flatRes.futureValue)}
               </div>
-              <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 tabular-nums">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
                 Invested: {formatCurrency(flatRes.totalInvested)}
               </div>
             </div>
 
-            <div className="rounded-xl border border-emerald-200 dark:border-[#00B386]/40 bg-[#EBF9F5] dark:bg-[#00B386]/10 p-3.5">
-              <div className="text-[11px] font-semibold text-[#007A5C] dark:text-[#00D09C]">
+            <div className="rounded-xl border border-[#059669]/30 dark:border-[#10B981]/35 bg-[#ECFDF5] dark:bg-[#059669]/12 p-3.5">
+              <div className="text-[11px] font-semibold text-[#047857] dark:text-[#34D399]">
                 Step-up SIP ({stepLabel} · Final {formatCurrency(stepUpRes.finalMonthlySip)}/mo)
               </div>
-              <div className="text-base font-bold tabular-nums text-[#007A5C] dark:text-[#00D09C] mt-1">
+              <div className="text-base font-bold tabular-nums text-[#047857] dark:text-[#34D399] mt-1">
                 {formatCurrency(stepUpRes.futureValue)}
               </div>
-              <div className="text-[11px] font-medium text-[#008A68] dark:text-[#00D09C] mt-0.5 tabular-nums">
+              <div className="text-[11px] font-medium text-[#059669] dark:text-[#34D399] mt-0.5 tabular-nums">
                 Extra wealth vs. flat: +{formatCurrency(comparison.additionalCorpusFromStepUp)}
               </div>
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col justify-between gap-6">
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC]/60 dark:bg-[#0B1120]/40 flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <DonutSummary
               data={[
@@ -2788,16 +2788,16 @@ export const StepUpSIPCalculator: React.FC<{
               centerValue={formatCurrency(stepUpRes.futureValue)}
               centerLabel="Step-up Value"
             />
-            <div className="rounded-xl border border-stone-200 dark:border-zinc-800 px-3.5 py-2.5 text-xs space-y-1">
+            <div className="rounded-xl border border-[#E2E8F0] dark:border-slate-800 px-3.5 py-2.5 text-xs space-y-1">
               <div className="flex justify-between">
-                <span className="text-stone-500 dark:text-stone-400">Extra Invested Capital</span>
-                <span className="font-semibold tabular-nums text-stone-900 dark:text-white">
+                <span className="text-slate-500 dark:text-slate-400">Extra Invested Capital</span>
+                <span className="font-semibold tabular-nums text-[#0F172A] dark:text-white">
                   +{formatCurrency(comparison.additionalInvestedFromStepUp)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-stone-500 dark:text-stone-400">Extra Compounded Gain</span>
-                <span className="font-semibold tabular-nums text-[#008A68] dark:text-[#00D09C]">
+                <span className="text-slate-500 dark:text-slate-400">Extra Compounded Gain</span>
+                <span className="font-semibold tabular-nums text-[#059669] dark:text-[#34D399]">
                   +{formatCurrency(comparison.additionalGainFromStepUp)}
                 </span>
               </div>
@@ -2830,8 +2830,8 @@ export const StepUpSIPCalculator: React.FC<{
 };
 
 export const AdvancedInfoNotice: React.FC<{ text: string }> = ({ text }) => (
-  <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-stone-200 dark:border-zinc-800 bg-stone-50/70 dark:bg-[#111317] px-4 py-3 text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
-    <Info className="w-4 h-4 text-[#00B386] shrink-0 mt-0.5" />
+  <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0B1120]/70 px-4 py-3 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+    <Info className="w-4 h-4 text-[#059669] dark:text-[#34D399] shrink-0 mt-0.5" />
     <span>{text}</span>
   </div>
 );

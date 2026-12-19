@@ -1,13 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
-  ArrowRight,
   Check,
   Download,
   FileText,
-  Info,
-  Search,
-  X,
 } from 'lucide-react';
 import { formatCurrency, formatCurrencyShort } from '../lib/utils';
 import { SITE_CONFIG } from '../config/site';
@@ -29,11 +25,9 @@ import { downloadTaxSummaryPdf } from '../lib/taxPdfExport';
 import { loadCompanyLogo } from '../lib/pdfBranding';
 import {
   ALL_CALC_TABS,
-  CALCULATOR_CATEGORIES,
   CALCULATOR_REGISTRY,
   CalculatorCategory,
   getCalculatorEntry,
-  searchCalculators,
 } from '../lib/calculatorRegistry';
 import { getServiceById } from '../data/servicesData';
 import {
@@ -48,6 +42,8 @@ import {
   StepUpSIPCalculator,
 } from './calculators/AdvancedCalculators';
 import { GoalMilestoneRoadmap } from './calculators/GoalMilestoneRoadmap';
+import { CalculatorDirectory } from './calculators/CalculatorDirectory';
+import { CalculatorPageShell } from './calculators/CalculatorPageShell';
 import {
   DonutSummary,
   GrowthChart,
@@ -85,17 +81,22 @@ interface CalculatorsProps {
 
 export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
   const navigate = useNavigate();
-  const startTab: CalcType = initialTab ?? 'sip';
-  const [activeTab, setActiveTab] = useState<CalcType>(startTab);
-  const [visitedTabs, setVisitedTabs] = useState<CalcType[]>([startTab]);
+  const [activeTab, setActiveTab] = useState<CalcType | null>(initialTab ?? null);
+  const [visitedTabs, setVisitedTabs] = useState<CalcType[]>(
+    initialTab ? [initialTab] : ['sip']
+  );
   const [plans, setPlans] = useState<CalculatorPlansState>(DEFAULT_CALCULATOR_PLANS_STATE);
   const [showBulkModal, setShowBulkModal] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<CalculatorCategory | 'All'>('All');
   const [searchQuery, setSearchQuery] = useState('');
 
+  const markVisited = (tab: CalcType) => {
+    setVisitedTabs((prev) => (prev.includes(tab) ? prev : [...prev, tab]));
+  };
+
   const selectTab = (tab: CalcType) => {
     setActiveTab(tab);
-    setVisitedTabs((prev) => (prev.includes(tab) ? prev : [...prev, tab]));
+    markVisited(tab);
     navigate(`/calculators/${tab}`, { replace: false });
   };
 
@@ -117,391 +118,170 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
     if (initialTab) {
       setActiveTab(initialTab);
       setVisitedTabs((prev) => (prev.includes(initialTab) ? prev : [...prev, initialTab]));
+    } else {
+      setActiveTab(null);
     }
   }, [initialTab]);
 
-  const filteredCalculators = useMemo(
-    () => searchCalculators(searchQuery, selectedCategory),
-    [searchQuery, selectedCategory]
-  );
+  const activeEntry = activeTab
+    ? (getCalculatorEntry(activeTab) ?? CALCULATOR_REGISTRY[0])
+    : null;
 
-  const activeEntry = getCalculatorEntry(activeTab) ?? CALCULATOR_REGISTRY[0];
+  const relatedCalculators = useMemo(() => {
+    if (!activeEntry) return [];
+    return activeEntry.relatedCalculatorIds
+      .map((id) => getCalculatorEntry(id))
+      .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
+  }, [activeEntry]);
 
-  const relatedCalculators = useMemo(
-    () =>
-      activeEntry.relatedCalculatorIds
-        .map((id) => getCalculatorEntry(id))
-        .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry)),
-    [activeEntry]
-  );
-
-  const relatedServices = useMemo(
-    () =>
-      activeEntry.relatedServiceIds
-        .map((id) => getServiceById(id))
-        .filter((svc): svc is NonNullable<typeof svc> => Boolean(svc)),
-    [activeEntry]
-  );
+  const relatedServices = useMemo(() => {
+    if (!activeEntry) return [];
+    return activeEntry.relatedServiceIds
+      .map((id) => getServiceById(id))
+      .filter((svc): svc is NonNullable<typeof svc> => Boolean(svc));
+  }, [activeEntry]);
 
   return (
-    <section id="calculators" className="py-16 px-4 sm:px-6 max-w-5xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-        <div>
-          <span className="inline-block text-xs font-bold uppercase tracking-wider text-emerald-brand dark:text-emerald-glow mb-1.5">
-            {CALCULATOR_REGISTRY.length} Interactive Financial Tools &middot; {CALCULATOR_CATEGORIES.length} Categories
-          </span>
-          <h1 className="font-serif text-2xl sm:text-4xl font-bold tracking-tight text-navy dark:text-white mb-2">
-            Financial Calculator Hub
-          </h1>
-          <p className="text-sm text-muted-foreground max-w-2xl">
-            Interactive calculators for Mutual Funds (SIP, Step-up SIP, Lumpsum, ELSS, SWP, STP, CAGR), Banking (FD, RD, PPF), Insurance (HLV), Loans (EMI), Taxation (Income Tax &amp; GST), Planning (Retirement, Goal, Inflation, Emergency Fund), and EPF.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setShowBulkModal(true)}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-navy hover:bg-navy-light dark:bg-emerald-brand dark:hover:bg-emerald-bright text-xs font-semibold text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-sm"
+    <section
+      id="calculators"
+      className="calc-hub-theme -mb-8 min-h-[calc(100vh-5rem)] bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-slate-100 transition-colors"
+    >
+      {!activeTab || !activeEntry ? (
+        <CalculatorDirectory
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          selectedCategory={selectedCategory}
+          onCategoryChange={setSelectedCategory}
+          onSelectCalculator={(id) => {
+            setActiveTab(id);
+            markVisited(id);
+          }}
+          onOpenBulkPdf={() => setShowBulkModal(true)}
+        />
+      ) : (
+        <CalculatorPageShell
+          activeEntry={activeEntry}
+          relatedCalculators={relatedCalculators}
+          relatedServices={relatedServices}
+          onSelectCalculator={selectTab}
+          onOpenBulkPdf={() => setShowBulkModal(true)}
         >
-          <Download size={14} />
-          <span>Bulk PDF Report ({CALCULATOR_REGISTRY.length})</span>
-        </button>
-      </div>
-
-      {/* Hub Search & 7 Category Filters */}
-      <div className="space-y-3 mb-6">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div className="relative flex-1">
-            <Search
-              size={15}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-brand dark:text-gold pointer-events-none"
+          {activeTab === 'sip' && (
+            <SIPCalculator
+              state={plans.sip}
+              onChange={(patch) => updatePlan('sip', patch)}
             />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              aria-label="Search calculators"
-              placeholder="Search calculators (FD, RD, PPF, GST, CAGR, HLV, Inflation, Emergency Fund, Step-up SIP, Tax...)"
-              className="w-full pl-9 pr-9 py-2.5 rounded-xl border border-navy/15 dark:border-gold/20 bg-surface-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-emerald-brand focus:ring-2 focus:ring-emerald-brand/15 transition-all"
+          )}
+          {activeTab === 'step-up-sip' && (
+            <StepUpSIPCalculator
+              state={plans['step-up-sip']}
+              onChange={(patch) => updatePlan('step-up-sip', patch)}
             />
-            {searchQuery && (
-              <button
-                type="button"
-                aria-label="Clear calculator search"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-navy dark:hover:text-white cursor-pointer"
-              >
-                <X size={14} />
-              </button>
-            )}
-          </div>
-
-          <div className="text-xs font-medium text-muted-foreground shrink-0 px-1 tabular-nums">
-            Showing {filteredCalculators.length} of {CALCULATOR_REGISTRY.length} calculators
-          </div>
-        </div>
-
-        <div
-          role="group"
-          aria-label="Calculator categories"
-          className="flex flex-wrap gap-1.5"
-        >
-          <button
-            type="button"
-            onClick={() => setSelectedCategory('All')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
-              selectedCategory === 'All'
-                ? 'border-emerald-brand bg-emerald-brand/12 text-emerald-brand dark:text-emerald-glow'
-                : 'border-navy/12 dark:border-gold/18 bg-surface-card text-muted-foreground hover:border-emerald-brand/45 hover:text-navy dark:hover:text-white'
-            }`}
-          >
-            All ({CALCULATOR_REGISTRY.length})
-          </button>
-          {CALCULATOR_CATEGORIES.map((cat) => {
-            const count = CALCULATOR_REGISTRY.filter((c) => c.category === cat).length;
-            const isSelected = selectedCategory === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => {
-                  setSelectedCategory(cat);
-                  const firstInCat = CALCULATOR_REGISTRY.find((c) => c.category === cat);
-                  if (firstInCat && activeEntry.category !== cat) {
-                    selectTab(firstInCat.id);
-                  }
-                }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
-                  isSelected
-                    ? 'border-emerald-brand bg-emerald-brand/12 text-emerald-brand dark:text-emerald-glow font-semibold'
-                    : 'border-navy/12 dark:border-gold/18 bg-surface-card text-muted-foreground hover:border-emerald-brand/45 hover:text-navy dark:hover:text-white'
-                }`}
-              >
-                {cat} ({count})
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Calculator Selector Tabs */}
-      <div className="border-b border-navy/12 dark:border-gold/15 mb-6">
-        {filteredCalculators.length > 0 ? (
-          <div
-            role="tablist"
-            aria-label="Financial calculator types"
-            className="flex flex-wrap gap-2 pb-3"
-          >
-            {filteredCalculators.map((calc) => {
-              const isActive = activeTab === calc.id;
-              return (
-                <button
-                  key={calc.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => selectTab(calc.id)}
-                  className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer border ${
-                    isActive
-                      ? 'border-emerald-brand bg-emerald-brand text-white shadow-xs'
-                      : 'border-navy/12 dark:border-gold/18 bg-surface-card text-navy/85 dark:text-slate-300 hover:border-emerald-brand/60 hover:text-emerald-brand dark:hover:text-emerald-glow'
-                  }`}
-                >
-                  {calc.shortLabel}
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="py-4 flex items-center justify-between gap-3 text-xs text-muted-foreground">
-            <span>No calculators matched &ldquo;{searchQuery}&rdquo; in {selectedCategory}.</span>
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery('');
-                setSelectedCategory('All');
-              }}
-              className="text-emerald-brand dark:text-emerald-glow font-semibold underline cursor-pointer"
-            >
-              Reset filters
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Active Calculator Banner */}
-      <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-lg sm:text-xl font-bold text-navy dark:text-white">
-              {activeEntry.name}
-            </h2>
-            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-navy/8 dark:bg-gold/15 text-navy dark:text-gold-light">
-              {activeEntry.category}
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 mt-0.5">
-            {activeEntry.description}
-          </p>
-        </div>
-      </div>
-
-      {activeTab === 'sip' && (
-        <SIPCalculator
-          state={plans.sip}
-          onChange={(patch) => updatePlan('sip', patch)}
-        />
-      )}
-      {activeTab === 'step-up-sip' && (
-        <StepUpSIPCalculator
-          state={plans['step-up-sip']}
-          onChange={(patch) => updatePlan('step-up-sip', patch)}
-        />
-      )}
-      {activeTab === 'lumpsum' && (
-        <LumpsumCalculator
-          state={plans.lumpsum}
-          onChange={(patch) => updatePlan('lumpsum', patch)}
-        />
-      )}
-      {activeTab === 'elss' && (
-        <ELSSCalculator
-          state={plans.elss}
-          onChange={(patch) => updatePlan('elss', patch)}
-        />
-      )}
-      {activeTab === 'swp' && (
-        <SWPCalculator
-          state={plans.swp}
-          onChange={(patch) => updatePlan('swp', patch)}
-        />
-      )}
-      {activeTab === 'stp' && (
-        <STPCalculator
-          state={plans.stp}
-          onChange={(patch) => updatePlan('stp', patch)}
-        />
-      )}
-      {activeTab === 'fd' && (
-        <FDCalculator
-          state={plans.fd}
-          onChange={(patch) => updatePlan('fd', patch)}
-        />
-      )}
-      {activeTab === 'rd' && (
-        <RDCalculator
-          state={plans.rd}
-          onChange={(patch) => updatePlan('rd', patch)}
-        />
-      )}
-      {activeTab === 'ppf' && (
-        <PPFCalculator
-          state={plans.ppf}
-          onChange={(patch) => updatePlan('ppf', patch)}
-        />
-      )}
-      {activeTab === 'retirement' && (
-        <RetirementCalculator
-          state={plans.retirement}
-          onChange={(patch) => updatePlan('retirement', patch)}
-        />
-      )}
-      {activeTab === 'emi' && (
-        <EMICalculator
-          state={plans.emi}
-          onChange={(patch) => updatePlan('emi', patch)}
-        />
-      )}
-      {activeTab === 'goal' && (
-        <GoalCalculator
-          state={plans.goal}
-          onChange={(patch) => updatePlan('goal', patch)}
-        />
-      )}
-      {activeTab === 'epf' && (
-        <EPFCalculator
-          state={plans.epf}
-          onChange={(patch) => updatePlan('epf', patch)}
-        />
-      )}
-      {activeTab === 'tax' && (
-        <TaxCalculator
-          state={plans.tax}
-          onChange={(patch) => updatePlan('tax', patch)}
-        />
-      )}
-      {activeTab === 'gst' && (
-        <GSTCalculator
-          state={plans.gst}
-          onChange={(patch) => updatePlan('gst', patch)}
-        />
-      )}
-      {activeTab === 'cagr' && (
-        <CAGRCalculator
-          state={plans.cagr}
-          onChange={(patch) => updatePlan('cagr', patch)}
-        />
-      )}
-      {activeTab === 'hlv' && (
-        <HLVCalculator
-          state={plans.hlv}
-          onChange={(patch) => updatePlan('hlv', patch)}
-        />
-      )}
-      {activeTab === 'inflation' && (
-        <InflationCalculator
-          state={plans.inflation}
-          onChange={(patch) => updatePlan('inflation', patch)}
-        />
-      )}
-      {activeTab === 'emergency-fund' && (
-        <EmergencyFundCalculator
-          state={plans['emergency-fund']}
-          onChange={(patch) => updatePlan('emergency-fund', patch)}
-        />
-      )}
-
-      {/* Related Calculators & Related Services Cross-Links */}
-      {(relatedCalculators.length > 0 || relatedServices.length > 0) && (
-        <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-5">
-          {relatedCalculators.length > 0 && (
-            <div className="rounded-2xl border border-navy/12 dark:border-gold/18 bg-surface-card p-5 shadow-xs">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">
-                Related Calculators
-              </h3>
-              <div className="space-y-2">
-                {relatedCalculators.map((rel) => (
-                  <button
-                    key={rel.id}
-                    type="button"
-                    onClick={() => selectTab(rel.id)}
-                    className="w-full flex items-center justify-between gap-3 rounded-xl border border-navy/10 dark:border-gold/15 px-3.5 py-2.5 text-left hover:border-emerald-brand transition-colors cursor-pointer group"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-xs font-semibold text-navy dark:text-white group-hover:text-emerald-brand dark:group-hover:text-emerald-glow">
-                        {rel.name}
-                      </div>
-                      <div className="text-[11px] text-muted-foreground truncate">
-                        {rel.category}
-                      </div>
-                    </div>
-                    <ArrowRight size={14} className="text-muted-foreground group-hover:text-emerald-brand shrink-0" />
-                  </button>
-                ))}
-              </div>
-            </div>
           )}
-
-          {relatedServices.length > 0 && (
-            <div className="rounded-2xl border border-navy/12 dark:border-gold/18 bg-surface-card p-5 shadow-xs">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">
-                Related FinAura Services
-              </h3>
-              <div className="space-y-2">
-                {relatedServices.map((svc) => (
-                  <Link
-                    key={svc.id}
-                    to={`/services/${svc.verticalSlug}/${svc.slug}`}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-navy/10 dark:border-gold/15 px-3.5 py-2.5 hover:border-emerald-brand transition-colors group"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-semibold text-navy dark:text-white group-hover:text-emerald-brand dark:group-hover:text-emerald-glow truncate">
-                          {svc.name}
-                        </span>
-                        <span
-                          className={`text-[10px] px-1.5 py-0.5 rounded font-medium shrink-0 ${
-                            svc.authorization.verified
-                              ? 'bg-emerald-brand/12 text-emerald-brand dark:text-emerald-glow'
-                              : 'bg-navy/8 dark:bg-white/10 text-muted-foreground'
-                          }`}
-                        >
-                          {svc.authorization.verified ? 'Verified MFD' : 'Literacy Guide'}
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-muted-foreground truncate mt-0.5">
-                        {svc.shortDescription}
-                      </div>
-                    </div>
-                    <ArrowRight size={14} className="text-muted-foreground group-hover:text-emerald-brand shrink-0" />
-                  </Link>
-                ))}
-              </div>
-            </div>
+          {activeTab === 'lumpsum' && (
+            <LumpsumCalculator
+              state={plans.lumpsum}
+              onChange={(patch) => updatePlan('lumpsum', patch)}
+            />
           )}
-        </div>
+          {activeTab === 'elss' && (
+            <ELSSCalculator
+              state={plans.elss}
+              onChange={(patch) => updatePlan('elss', patch)}
+            />
+          )}
+          {activeTab === 'swp' && (
+            <SWPCalculator
+              state={plans.swp}
+              onChange={(patch) => updatePlan('swp', patch)}
+            />
+          )}
+          {activeTab === 'stp' && (
+            <STPCalculator
+              state={plans.stp}
+              onChange={(patch) => updatePlan('stp', patch)}
+            />
+          )}
+          {activeTab === 'fd' && (
+            <FDCalculator
+              state={plans.fd}
+              onChange={(patch) => updatePlan('fd', patch)}
+            />
+          )}
+          {activeTab === 'rd' && (
+            <RDCalculator
+              state={plans.rd}
+              onChange={(patch) => updatePlan('rd', patch)}
+            />
+          )}
+          {activeTab === 'ppf' && (
+            <PPFCalculator
+              state={plans.ppf}
+              onChange={(patch) => updatePlan('ppf', patch)}
+            />
+          )}
+          {activeTab === 'retirement' && (
+            <RetirementCalculator
+              state={plans.retirement}
+              onChange={(patch) => updatePlan('retirement', patch)}
+            />
+          )}
+          {activeTab === 'emi' && (
+            <EMICalculator
+              state={plans.emi}
+              onChange={(patch) => updatePlan('emi', patch)}
+            />
+          )}
+          {activeTab === 'goal' && (
+            <GoalCalculator
+              state={plans.goal}
+              onChange={(patch) => updatePlan('goal', patch)}
+            />
+          )}
+          {activeTab === 'epf' && (
+            <EPFCalculator
+              state={plans.epf}
+              onChange={(patch) => updatePlan('epf', patch)}
+            />
+          )}
+          {activeTab === 'tax' && (
+            <TaxCalculator
+              state={plans.tax}
+              onChange={(patch) => updatePlan('tax', patch)}
+            />
+          )}
+          {activeTab === 'gst' && (
+            <GSTCalculator
+              state={plans.gst}
+              onChange={(patch) => updatePlan('gst', patch)}
+            />
+          )}
+          {activeTab === 'cagr' && (
+            <CAGRCalculator
+              state={plans.cagr}
+              onChange={(patch) => updatePlan('cagr', patch)}
+            />
+          )}
+          {activeTab === 'hlv' && (
+            <HLVCalculator
+              state={plans.hlv}
+              onChange={(patch) => updatePlan('hlv', patch)}
+            />
+          )}
+          {activeTab === 'inflation' && (
+            <InflationCalculator
+              state={plans.inflation}
+              onChange={(patch) => updatePlan('inflation', patch)}
+            />
+          )}
+          {activeTab === 'emergency-fund' && (
+            <EmergencyFundCalculator
+              state={plans['emergency-fund']}
+              onChange={(patch) => updatePlan('emergency-fund', patch)}
+            />
+          )}
+        </CalculatorPageShell>
       )}
-
-      <div className="mt-6 flex items-start gap-2.5 text-xs text-muted-foreground leading-relaxed">
-        <Info className="w-4 h-4 text-emerald-brand shrink-0 mt-0.5" />
-        <p>
-          <strong className="text-stone-700 dark:text-stone-300 font-medium">
-            {activeEntry.name} — Regulatory &amp; Calculation Note:
-          </strong>{' '}
-          {activeEntry.disclosure}{' '}
-          Mutual Fund distribution (Regular Plans) is provided by {SITE_CONFIG.founderName} under AMFI {SITE_CONFIG.amfiArn} via NJ Wealth (Direct Plans remain available separately). Outputs are mathematical illustrations, not personalized investment, insurance, tax, or legal advice.
-        </p>
-      </div>
 
       <BulkExportModal
         isOpen={showBulkModal}
@@ -597,19 +377,19 @@ const SIPCalculator = ({
     .join('\n');
 
   return (
-    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+    <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-8">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-7">
-              <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-1 rounded-lg">
+              <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
                 <button
                   type="button"
                   onClick={() => onChange({ timing: 'beginning' })}
                   className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     timing === 'beginning'
-                      ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                      ? 'bg-white dark:bg-[#0F172A] text-[#059669] dark:text-[#34D399] shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
                   }`}
                 >
                   Start of Month
@@ -619,8 +399,8 @@ const SIPCalculator = ({
                   onClick={() => onChange({ timing: 'end' })}
                   className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     timing === 'end'
-                      ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                      ? 'bg-white dark:bg-[#0F172A] text-[#059669] dark:text-[#34D399] shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
                   }`}
                 >
                   End of Month
@@ -631,7 +411,7 @@ const SIPCalculator = ({
                   type="button"
                   disabled={pdfDownloading || amount <= 0 || years <= 0}
                   onClick={handleDirectPdfDownload}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] border border-[#059669] text-xs font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {pdfSaved ? <Check size={13} /> : <Download size={13} />}
                   <span>
@@ -642,7 +422,7 @@ const SIPCalculator = ({
                   type="button"
                   disabled={amount <= 0 || years <= 0}
                   onClick={() => setShowExportModal(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-slate-700 text-xs font-medium text-[#0F172A] dark:text-slate-200 hover:border-[#059669] hover:text-[#059669] dark:hover:text-[#34D399] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <FileText size={13} />
                   <span>Summary Sheet</span>
@@ -680,16 +460,16 @@ const SIPCalculator = ({
                 suffix="Yr"
               />
 
-              <div className="pt-4 border-t border-stone-100 dark:border-zinc-800">
+              <div className="pt-4 border-t border-[#E2E8F0]/80 dark:border-slate-800">
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <label
                       htmlFor="sip-step-up-toggle"
-                      className="text-sm font-medium text-stone-700 dark:text-stone-300 cursor-pointer"
+                      className="text-sm font-medium text-slate-700 dark:text-slate-300 cursor-pointer"
                     >
                       Annual step-up / top-up
                     </label>
-                    <p className="text-xs text-stone-500 dark:text-stone-400">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       Increase your monthly SIP by a % or custom amount every year
                     </p>
                   </div>
@@ -699,8 +479,8 @@ const SIPCalculator = ({
                     role="switch"
                     aria-checked={stepUpEnabled}
                     onClick={() => onChange({ stepUpEnabled: !stepUpEnabled })}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00B386] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#14161A] ${
-                      stepUpEnabled ? 'bg-[#00B386]' : 'bg-stone-200 dark:bg-zinc-700'
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#059669] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0F172A] ${
+                      stepUpEnabled ? 'bg-[#059669]' : 'bg-slate-200 dark:bg-slate-700'
                     }`}
                   >
                     <span
@@ -712,19 +492,19 @@ const SIPCalculator = ({
                 </div>
 
                 {stepUpEnabled && (
-                  <div className="mt-5 pt-4 border-t border-stone-100 dark:border-zinc-800/80 space-y-5">
+                  <div className="mt-5 pt-4 border-t border-[#E2E8F0]/80 dark:border-slate-800/80 space-y-5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <span className="text-xs font-medium text-stone-600 dark:text-stone-400">
+                      <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
                         Step-up method
                       </span>
-                      <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-1 rounded-lg">
+                      <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
                         <button
                           type="button"
                           onClick={() => onChange({ stepUpType: 'percentage' })}
                           className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                             stepUpType === 'percentage'
-                              ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
-                              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                              ? 'bg-white dark:bg-[#0F172A] text-[#059669] dark:text-[#34D399] shadow-xs'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
                           }`}
                         >
                           Percentage (%)
@@ -734,8 +514,8 @@ const SIPCalculator = ({
                           onClick={() => onChange({ stepUpType: 'amount' })}
                           className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                             stepUpType === 'amount'
-                              ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
-                              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                              ? 'bg-white dark:bg-[#0F172A] text-[#059669] dark:text-[#34D399] shadow-xs'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
                           }`}
                         >
                           Custom Amount (₹)
@@ -770,7 +550,7 @@ const SIPCalculator = ({
             </div>
           </div>
 
-          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+          <div className="pt-5 border-t border-[#E2E8F0]/80 dark:border-slate-800">
             <SummaryRow label="Invested amount" value={formatCurrency(invested)} />
             <SummaryRow label="Est. returns" value={formatCurrency(returns)} />
             {stepUpEnabled && (
@@ -779,13 +559,13 @@ const SIPCalculator = ({
                 value={formatCurrency(finalMonthlySip)}
               />
             )}
-            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+            <div className="mt-1 pt-2 border-t border-[#E2E8F0]/80 dark:border-slate-800">
               <SummaryRow label="Total value" value={formatCurrency(fv)} emphasized />
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col items-center justify-between gap-6">
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC]/60 dark:bg-[#0B1120]/40 flex flex-col items-center justify-between gap-6">
           <DonutSummary data={data} centerValue={formatCurrencyShort(fv)} centerLabel="Total value" />
           <PrimaryCta href={SITE_CONFIG.investNowUrl} label="INVEST NOW" />
         </div>
@@ -875,20 +655,20 @@ const LumpsumCalculator = ({
   ].join('\n');
 
   return (
-    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+    <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-8">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-7">
-              <h2 className="text-lg font-semibold text-stone-900 dark:text-white">
-                Lumpsum Calculator
+              <h2 className="text-sm font-semibold text-slate-600 dark:text-slate-300">
+                Parameters
               </h2>
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   disabled={pdfDownloading || principal <= 0 || years <= 0}
                   onClick={handleDirectPdfDownload}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] border border-[#059669] text-xs font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {pdfSaved ? <Check size={13} /> : <Download size={13} />}
                   <span>
@@ -899,7 +679,7 @@ const LumpsumCalculator = ({
                   type="button"
                   disabled={principal <= 0 || years <= 0}
                   onClick={() => setShowExportModal(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-slate-700 text-xs font-medium text-[#0F172A] dark:text-slate-200 hover:border-[#059669] hover:text-[#059669] dark:hover:text-[#34D399] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <FileText size={13} />
                   <span>Summary Sheet</span>
@@ -939,16 +719,16 @@ const LumpsumCalculator = ({
             </div>
           </div>
 
-          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+          <div className="pt-5 border-t border-[#E2E8F0]/80 dark:border-slate-800">
             <SummaryRow label="Invested amount" value={formatCurrency(invested)} />
             <SummaryRow label="Est. returns" value={formatCurrency(returns)} />
-            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+            <div className="mt-1 pt-2 border-t border-[#E2E8F0]/80 dark:border-slate-800">
               <SummaryRow label="Total value" value={formatCurrency(fv)} emphasized />
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col items-center justify-between gap-6">
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC]/60 dark:bg-[#0B1120]/40 flex flex-col items-center justify-between gap-6">
           <DonutSummary data={data} centerValue={formatCurrencyShort(fv)} centerLabel="Total value" />
           <PrimaryCta href={SITE_CONFIG.investNowUrl} label="INVEST NOW" />
         </div>
@@ -1062,19 +842,19 @@ const ELSSCalculator = ({
   ].join('\n');
 
   return (
-    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+    <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-8">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-7">
-              <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-1 rounded-lg">
+              <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
                 <button
                   type="button"
                   onClick={() => onChange({ mode: 'sip' })}
                   className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     mode === 'sip'
-                      ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                      ? 'bg-white dark:bg-[#0F172A] text-[#059669] dark:text-[#34D399] shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
                   }`}
                 >
                   Monthly SIP
@@ -1084,8 +864,8 @@ const ELSSCalculator = ({
                   onClick={() => onChange({ mode: 'lumpsum' })}
                   className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     mode === 'lumpsum'
-                      ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                      ? 'bg-white dark:bg-[#0F172A] text-[#059669] dark:text-[#34D399] shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
                   }`}
                 >
                   Lump Sum
@@ -1096,7 +876,7 @@ const ELSSCalculator = ({
                   type="button"
                   disabled={pdfDownloading || activeAmount <= 0 || years <= 0}
                   onClick={handleDirectPdfDownload}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] border border-[#059669] text-xs font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {pdfSaved ? <Check size={13} /> : <Download size={13} />}
                   <span>
@@ -1107,7 +887,7 @@ const ELSSCalculator = ({
                   type="button"
                   disabled={activeAmount <= 0 || years <= 0}
                   onClick={() => setShowExportModal(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-slate-700 text-xs font-medium text-[#0F172A] dark:text-slate-200 hover:border-[#059669] hover:text-[#059669] dark:hover:text-[#34D399] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <FileText size={13} />
                   <span>Summary Sheet</span>
@@ -1160,17 +940,17 @@ const ELSSCalculator = ({
                 />
               </div>
 
-              <div className="pt-4 border-t border-stone-100 dark:border-zinc-800 space-y-5">
+              <div className="pt-4 border-t border-[#E2E8F0]/80 dark:border-slate-800 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <span className="text-sm font-medium text-stone-700 dark:text-stone-300">
+                    <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
                       Old Regime tax slab
                     </span>
-                    <p className="text-xs text-stone-500 dark:text-stone-400">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       Section 80C saves {effectiveTaxRateWithCess.toFixed(1)}% incl. 4% cess up to ₹1.50 L/yr
                     </p>
                   </div>
-                  <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-1 rounded-lg">
+                  <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
                     {ELSS_TAX_SLABS.map((slab) => (
                       <button
                         key={slab.value}
@@ -1178,8 +958,8 @@ const ELSSCalculator = ({
                         onClick={() => onChange({ taxSlab: slab.value })}
                         className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           taxSlab === slab.value
-                            ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
-                            : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                            ? 'bg-white dark:bg-[#0F172A] text-[#059669] dark:text-[#34D399] shadow-xs'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
                         }`}
                       >
                         {slab.label}
@@ -1201,7 +981,7 @@ const ELSSCalculator = ({
             </div>
           </div>
 
-          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+          <div className="pt-5 border-t border-[#E2E8F0]/80 dark:border-slate-800">
             <SummaryRow label="Total invested" value={formatCurrency(totalInvested)} />
             <SummaryRow label="Est. wealth gain" value={formatCurrency(estimatedReturns)} />
             <SummaryRow
@@ -1209,13 +989,13 @@ const ELSSCalculator = ({
               value={formatCurrency(totalTaxSaved)}
             />
             <SummaryRow label="Net effective outlay" value={formatCurrency(effectiveNetInvested)} />
-            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+            <div className="mt-1 pt-2 border-t border-[#E2E8F0]/80 dark:border-slate-800">
               <SummaryRow label="Projected ELSS corpus" value={formatCurrency(futureValue)} emphasized />
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col items-center justify-between gap-6">
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC]/60 dark:bg-[#0B1120]/40 flex flex-col items-center justify-between gap-6">
           <div className="w-full space-y-6">
             <DonutSummary
               data={data}
@@ -1223,7 +1003,7 @@ const ELSSCalculator = ({
               centerLabel="ELSS corpus"
             />
 
-            <div className="pt-4 border-t border-stone-100 dark:border-zinc-800 divide-y divide-stone-100 dark:divide-zinc-800">
+            <div className="pt-4 border-t border-[#E2E8F0]/80 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
               <SummaryRow
                 label={mode === 'sip' ? 'Eligible 80C deduction / yr' : 'Eligible 80C deduction (Yr 1)'}
                 value={`${formatCurrency(eligible80CAmount)} / ${formatCurrency(remaining80CHeadroom)}`}
@@ -1341,18 +1121,18 @@ const SWPCalculator = ({
   ].join('\n');
 
   return (
-    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+    <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-8">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-7">
-              <h2 className="text-lg font-semibold text-stone-900 dark:text-white">SWP Calculator</h2>
+              <h2 className="text-sm font-semibold text-slate-600 dark:text-slate-300">Parameters</h2>
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   disabled={pdfDownloading || corpus <= 0 || withdrawal <= 0}
                   onClick={handleDirectPdfDownload}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] border border-[#059669] text-xs font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {pdfSaved ? <Check size={13} /> : <Download size={13} />}
                   <span>
@@ -1363,7 +1143,7 @@ const SWPCalculator = ({
                   type="button"
                   disabled={corpus <= 0 || withdrawal <= 0}
                   onClick={() => setShowExportModal(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-[#00B386] hover:text-[#00B386] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-slate-700 text-xs font-medium text-[#0F172A] dark:text-slate-200 hover:border-[#059669] hover:text-[#059669] dark:hover:text-[#34D399] disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <FileText size={13} />
                   <span>Summary Sheet</span>
@@ -1403,17 +1183,17 @@ const SWPCalculator = ({
             </div>
           </div>
 
-          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+          <div className="pt-5 border-t border-[#E2E8F0]/80 dark:border-slate-800">
             <SummaryRow label="Total investment" value={formatCurrency(corpus)} />
             <SummaryRow label="Total withdrawal" value={formatCurrency(totalWithdrawn)} />
             <SummaryRow label="Payout horizon" value={durationDisplay} />
-            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+            <div className="mt-1 pt-2 border-t border-[#E2E8F0]/80 dark:border-slate-800">
               <SummaryRow label="Final value" value={formatCurrency(remainingBalance)} emphasized />
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col items-center justify-between gap-6">
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC]/60 dark:bg-[#0B1120]/40 flex flex-col items-center justify-between gap-6">
           <DonutSummary
             data={data}
             centerValue={formatCurrencyShort(remainingBalance)}
@@ -1468,12 +1248,12 @@ const STPCalculator = ({
   ];
 
   return (
-    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+    <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-8">
           <div>
             <div className="flex items-center justify-between gap-3 mb-7">
-              <h2 className="text-lg font-semibold text-stone-900 dark:text-white">STP Calculator</h2>
+              <h2 className="text-sm font-semibold text-slate-600 dark:text-slate-300">Parameters</h2>
               <ShareButton
                 title="STP Calculator"
                 summary={`Initial Lumpsum: ${formatCurrency(lump)}\nMonthly Transfer: ${formatCurrency(transfer)}\nTarget Value: ${formatCurrency(targetFundFinal)}`}
@@ -1522,16 +1302,16 @@ const STPCalculator = ({
             </div>
           </div>
 
-          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+          <div className="pt-5 border-t border-[#E2E8F0]/80 dark:border-slate-800">
             <SummaryRow label="Transfer duration" value={`${yearsActive}y ${remainingMonthsActive}m`} />
             <SummaryRow label="Source remaining" value={formatCurrency(sourceFundRemaining)} />
-            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+            <div className="mt-1 pt-2 border-t border-[#E2E8F0]/80 dark:border-slate-800">
               <SummaryRow label="Target fund value" value={formatCurrency(targetFundFinal)} emphasized />
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col items-center justify-between gap-6">
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC]/60 dark:bg-[#0B1120]/40 flex flex-col items-center justify-between gap-6">
           <DonutSummary
             data={data}
             centerValue={formatCurrencyShort(targetFundFinal)}
@@ -1631,18 +1411,18 @@ const RetirementCalculator = ({
   };
 
   return (
-    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+    <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-8">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-7">
-              <h2 className="text-lg font-semibold text-stone-900 dark:text-white">Retirement Corpus Estimator</h2>
+              <h2 className="text-sm font-semibold text-slate-600 dark:text-slate-300">Parameters</h2>
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   disabled={pdfDownloading || expenses <= 0 || safeRetireAge <= currentAge || payoutYears <= 0}
                   onClick={handleDirectPdfDownload}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] border border-[#059669] text-xs font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {pdfSaved ? <Check size={13} /> : <Download size={13} />}
                   <span>
@@ -1745,7 +1525,7 @@ const RetirementCalculator = ({
             </div>
           </div>
 
-          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+          <div className="pt-5 border-t border-[#E2E8F0]/80 dark:border-slate-800">
             <SummaryRow label={`Monthly expense at age ${safeRetireAge}`} value={formatCurrency(monthlyExpensesAtRetire)} />
             {existingSavings > 0 && (
               <SummaryRow
@@ -1757,13 +1537,13 @@ const RetirementCalculator = ({
               label="Monthly SIP needed"
               value={monthlySavingsRequired === 0 ? '₹0 (Target Met)' : formatCurrency(monthlySavingsRequired)}
             />
-            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+            <div className="mt-1 pt-2 border-t border-[#E2E8F0]/80 dark:border-slate-800">
               <SummaryRow label="Target retirement corpus" value={formatCurrency(corpusRequired)} emphasized />
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col items-center justify-between gap-6">
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC]/60 dark:bg-[#0B1120]/40 flex flex-col items-center justify-between gap-6">
           <DonutSummary
             data={data}
             centerValue={formatCurrencyShort(projectedCorpusAtRetire)}
@@ -1809,12 +1589,12 @@ const EMICalculator = ({
   ];
 
   return (
-    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+    <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-8">
           <div>
             <div className="flex items-center justify-between gap-3 mb-7">
-              <h2 className="text-lg font-semibold text-stone-900 dark:text-white">EMI Calculator</h2>
+              <h2 className="text-sm font-semibold text-slate-600 dark:text-slate-300">Parameters</h2>
               <ShareButton
                 title="Loan EMI Summary"
                 summary={`Loan Amount: ${formatCurrency(loanAmount)}\nInterest: ${interestRate}% p.a.\nTenure: ${tenure} yrs\nMonthly EMI: ${formatCurrency(monthlyEMI)}`}
@@ -1852,17 +1632,17 @@ const EMICalculator = ({
             </div>
           </div>
 
-          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+          <div className="pt-5 border-t border-[#E2E8F0]/80 dark:border-slate-800">
             <SummaryRow label="Monthly EMI" value={formatCurrency(monthlyEMI)} emphasized />
             <SummaryRow label="Principal amount" value={formatCurrency(loanAmount)} />
             <SummaryRow label="Total interest" value={formatCurrency(totalInterest)} />
-            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+            <div className="mt-1 pt-2 border-t border-[#E2E8F0]/80 dark:border-slate-800">
               <SummaryRow label="Total amount" value={formatCurrency(totalPayment)} />
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col items-center justify-between gap-6">
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC]/60 dark:bg-[#0B1120]/40 flex flex-col items-center justify-between gap-6">
           <DonutSummary
             data={data}
             centerValue={formatCurrencyShort(totalPayment)}
@@ -1914,12 +1694,12 @@ const GoalCalculator = ({
   ];
 
   return (
-    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+    <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-8">
           <div>
             <div className="flex items-center justify-between gap-3 mb-7">
-              <h2 className="text-lg font-semibold text-stone-900 dark:text-white">Goal SIP Calculator</h2>
+              <h2 className="text-sm font-semibold text-slate-600 dark:text-slate-300">Parameters</h2>
               <ShareButton
                 title="Goal SIP Summary"
                 summary={`Goal Cost Today: ${formatCurrency(target)}\nExisting Goal Savings: ${formatCurrency(existingSavings)}\nInflation-Adjusted Target: ${formatCurrency(adjustedTargetAmount)}\nMonthly SIP Needed: ${formatCurrency(monthlySavingsNeeded)}`}
@@ -1979,7 +1759,7 @@ const GoalCalculator = ({
             </div>
           </div>
 
-          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+          <div className="pt-5 border-t border-[#E2E8F0]/80 dark:border-slate-800">
             <SummaryRow label="Adjusted target amount" value={formatCurrency(adjustedTargetAmount)} />
             {existingSavings > 0 && (
               <SummaryRow
@@ -1988,7 +1768,7 @@ const GoalCalculator = ({
               />
             )}
             <SummaryRow label="Total principal invested" value={formatCurrency(totalSavingsInvested)} />
-            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+            <div className="mt-1 pt-2 border-t border-[#E2E8F0]/80 dark:border-slate-800">
               <SummaryRow
                 label="Monthly SIP needed"
                 value={monthlySavingsNeeded === 0 ? '₹0 (Target Met)' : formatCurrency(monthlySavingsNeeded)}
@@ -1998,7 +1778,7 @@ const GoalCalculator = ({
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col items-center justify-between gap-6">
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC]/60 dark:bg-[#0B1120]/40 flex flex-col items-center justify-between gap-6">
           <DonutSummary
             data={data}
             centerValue={formatCurrencyShort(projectedGoalValue)}
@@ -2075,12 +1855,12 @@ const EPFCalculator = ({
   ];
 
   return (
-    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+    <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-8">
           <div>
             <div className="flex items-center justify-between gap-3 mb-7">
-              <h2 className="text-lg font-semibold text-stone-900 dark:text-white">EPF / PF Calculator</h2>
+              <h2 className="text-sm font-semibold text-slate-600 dark:text-slate-300">Parameters</h2>
               <ShareButton
                 title="EPF Corpus Summary"
                 summary={`Monthly Basic + DA: ${formatCurrency(basicSalary)}\nService Horizon: ${years} yrs\nInterest Rate: ${rate}% p.a.\nProjected Corpus: ${formatCurrency(finalCorpus)}`}
@@ -2160,16 +1940,16 @@ const EPFCalculator = ({
             </div>
           </div>
 
-          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+          <div className="pt-5 border-t border-[#E2E8F0]/80 dark:border-slate-800">
             <SummaryRow label="Total contributions" value={formatCurrency(totalContributions)} />
             <SummaryRow label="Total interest earned" value={formatCurrency(totalInterestEarned)} />
-            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+            <div className="mt-1 pt-2 border-t border-[#E2E8F0]/80 dark:border-slate-800">
               <SummaryRow label="Projected EPF corpus" value={formatCurrency(finalCorpus)} emphasized />
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col items-center justify-between gap-6">
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC]/60 dark:bg-[#0B1120]/40 flex flex-col items-center justify-between gap-6">
           <DonutSummary
             data={data}
             centerValue={formatCurrencyShort(finalCorpus)}
@@ -2270,13 +2050,13 @@ const TaxCalculator = ({
   };
 
   return (
-    <div className="bg-white dark:bg-[#14161A] border border-stone-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+    <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-8">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-7">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-1 rounded-lg">
+                <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
                   {TAX_FY_OPTIONS.map((fyOpt) => (
                     <button
                       key={fyOpt.value}
@@ -2284,15 +2064,15 @@ const TaxCalculator = ({
                       onClick={() => onChange({ financialYear: fyOpt.value })}
                       className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         financialYear === fyOpt.value
-                          ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
-                          : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                          ? 'bg-white dark:bg-[#0F172A] text-[#059669] dark:text-[#34D399] shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
                       }`}
                     >
                       {fyOpt.label}
                     </button>
                   ))}
                 </div>
-                <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-1 rounded-lg">
+                <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
                   {[
                     { label: 'Salaried', value: true },
                     { label: 'Self-Employed', value: false },
@@ -2303,8 +2083,8 @@ const TaxCalculator = ({
                       onClick={() => onChange({ isSalaried: opt.value })}
                       className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         isSalaried === opt.value
-                          ? 'bg-[#EBF9F5] dark:bg-[#00B386]/20 text-[#009E75] dark:text-[#00D09C]'
-                          : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                          ? 'bg-white dark:bg-[#0F172A] text-[#059669] dark:text-[#34D399] shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
                       }`}
                     >
                       {opt.label}
@@ -2317,7 +2097,7 @@ const TaxCalculator = ({
                   type="button"
                   disabled={pdfDownloading || grossIncome <= 0}
                   onClick={handleDirectPdfDownload}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF9F5] dark:bg-[#00B386]/15 border border-[#00B386]/30 text-xs font-semibold text-[#008A68] dark:text-[#00D09C] hover:bg-[#00B386] hover:text-white dark:hover:bg-[#00B386] dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] border border-[#059669] text-xs font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {pdfSaved ? <Check size={13} /> : <Download size={13} />}
                   <span>
@@ -2373,25 +2153,25 @@ const TaxCalculator = ({
             </div>
           </div>
 
-          <div className="pt-5 border-t border-stone-100 dark:border-zinc-800">
+          <div className="pt-5 border-t border-[#E2E8F0]/80 dark:border-slate-800">
             <SummaryRow label="New Regime Tax (incl. 4% cess)" value={formatCurrency(result.newRegime.totalTax)} />
             <SummaryRow label="Old Regime Tax (incl. 4% cess)" value={formatCurrency(result.oldRegime.totalTax)} />
-            <div className="mt-1 pt-2 border-t border-stone-100 dark:border-zinc-800">
+            <div className="mt-1 pt-2 border-t border-[#E2E8F0]/80 dark:border-slate-800">
               <SummaryRow label="Comparison summary" value={recommendationLabel} emphasized />
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-stone-100 dark:border-zinc-800 flex flex-col justify-between gap-6">
+        <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC]/60 dark:bg-[#0B1120]/40 flex flex-col justify-between gap-6">
           <div>
-            <h3 className="text-base font-semibold text-stone-900 dark:text-white mb-1">
+            <h3 className="text-base font-semibold text-[#0F172A] dark:text-white mb-1">
               FY {financialYear} ({result.assessmentYear}) Breakdown
             </h3>
-            <p className="text-xs text-stone-500 dark:text-stone-400 mb-5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mb-5">
               Includes {isSalaried ? '₹75,000 (New) / ₹50,000 (Old) standard deduction' : 'self-employed rules'}, Sec 87A/156 rebate &amp; marginal relief, surcharge (&gt;₹50L) &amp; 4% cess for resident individuals &lt; 60 yrs.
             </p>
 
-            <div className="divide-y divide-stone-100 dark:divide-zinc-800 text-sm">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
               <SummaryRow label="New taxable income" value={formatCurrency(result.newRegime.taxableIncome)} />
               <SummaryRow label="Old taxable income" value={formatCurrency(result.oldRegime.taxableIncome)} />
               {hasSurcharge && (
@@ -2410,8 +2190,8 @@ const TaxCalculator = ({
               />
             </div>
 
-            <p className="mt-4 text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">
-              <strong className="text-stone-700 dark:text-stone-300 font-medium">Scope &amp; Exclusions:</strong>{' '}
+            <p className="mt-4 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+              <strong className="text-slate-700 dark:text-slate-300 font-medium">Scope &amp; Exclusions:</strong>{' '}
               Covers normal slab-rate income for resident individuals under 60. Excludes senior citizen 60+/80+ slabs, HUF/NRI status, special-rate capital gains (Sec 111A/112A excluded from 87A/156 rebate), and employer NPS 80CCD(2).
             </p>
           </div>

@@ -28,13 +28,14 @@ import {
 } from '../lib/donutMotion';
 
 const SERIES_PRIMARY = '#2563EB';
-const SERIES_SECONDARY = '#00B386';
-const SERIES_TERTIARY = '#C9A84C';
+const SERIES_SECONDARY = '#059669';
+const SERIES_TERTIARY = '#D4AF37';
 
 function legendBgClass(hex?: string): string {
-  if (hex === SERIES_PRIMARY) return 'bg-[#2563EB]';
-  if (hex === SERIES_TERTIARY) return 'bg-[#C9A84C]';
-  return 'bg-[#00B386]';
+  if (hex === '#0F172A' || hex === '#1E3A5F') return 'bg-[#0F172A] dark:bg-blue-400';
+  if (hex === SERIES_PRIMARY || hex === '#3B82F6') return 'bg-[#2563EB]';
+  if (hex === SERIES_TERTIARY || hex === '#C9A84C') return 'bg-[#D4AF37]';
+  return 'bg-[#059669]';
 }
 
 const CustomTooltip = ({
@@ -48,13 +49,13 @@ const CustomTooltip = ({
 }) => {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-white dark:bg-[#181A20] border border-stone-200 dark:border-zinc-700 p-3 rounded-lg shadow-lg text-xs">
-        <p className="font-semibold text-stone-900 dark:text-white mb-1.5">{label}</p>
+      <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-700 p-3 rounded-lg shadow-lg text-xs">
+        <p className="font-semibold text-[#0F172A] dark:text-white mb-1.5">{label}</p>
         <div className="space-y-1">
           {payload.map((p) => (
             <div key={p.name} className="flex items-center justify-between gap-5">
-              <span className="text-stone-600 dark:text-stone-400">{p.name}</span>
-              <span className="font-semibold tabular-nums text-stone-900 dark:text-white">
+              <span className="text-slate-600 dark:text-slate-400">{p.name}</span>
+              <span className="font-semibold tabular-nums text-[#0F172A] dark:text-white">
                 {formatCurrency(p.value)}
               </span>
             </div>
@@ -114,14 +115,14 @@ export const GrowthChart: React.FC<GrowthChartProps> = ({
       initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className="border-t border-stone-200 dark:border-zinc-800 p-6 sm:p-8 bg-stone-50/50 dark:bg-[#111317]"
+      className="border-t border-[#E2E8F0] dark:border-slate-800 p-5 sm:p-8 bg-[#F8FAFC] dark:bg-[#0B1120]/70"
     >
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
         <div>
-          <h3 className="text-base font-semibold text-stone-900 dark:text-white">{title}</h3>
-          {description && <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">{description}</p>}
+          <h3 className="text-base font-semibold text-[#0F172A] dark:text-white">{title}</h3>
+          {description && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{description}</p>}
         </div>
-        <div className="inline-flex bg-stone-200/70 dark:bg-zinc-800 p-0.5 rounded-lg self-start sm:self-center">
+        <div className="inline-flex bg-slate-200/70 dark:bg-slate-800 p-0.5 rounded-lg self-start sm:self-center">
           {(['area', 'line'] as const).map((t) => (
             <button
               key={t}
@@ -129,8 +130,8 @@ export const GrowthChart: React.FC<GrowthChartProps> = ({
               onClick={() => handleChartTypeChange(t)}
               className={`px-3 py-1 rounded-md text-xs font-medium capitalize transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 chartType === t
-                  ? 'bg-white dark:bg-zinc-700 text-stone-900 dark:text-white shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                  ? 'bg-white dark:bg-slate-700 text-[#0F172A] dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
               }`}
             >
               {t}
@@ -245,10 +246,10 @@ export const GrowthChart: React.FC<GrowthChartProps> = ({
               onClick={() => setLockedKey((prev) => (prev === key ? null : key))}
               className={`inline-flex items-center gap-2 px-3 py-1 rounded-lg border text-xs transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-white dark:bg-zinc-800 border-stone-300 dark:border-zinc-600 text-stone-900 dark:text-white font-semibold shadow-xs'
+                  ? 'bg-white dark:bg-[#0F172A] border-[#CBD5E1] dark:border-slate-600 text-[#0F172A] dark:text-white font-semibold shadow-xs'
                   : isDimmed
-                    ? 'border-transparent text-stone-400 dark:text-stone-500 opacity-60 hover:opacity-100'
-                    : 'border-transparent text-stone-600 dark:text-stone-400 hover:bg-white/80 dark:hover:bg-zinc-800/60 hover:border-stone-200 dark:hover:border-zinc-700 hover:text-stone-900 dark:hover:text-white'
+                    ? 'border-transparent text-slate-400 dark:text-slate-500 opacity-60 hover:opacity-100'
+                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-[#0F172A] hover:border-[#E2E8F0] dark:hover:border-slate-700 hover:text-[#0F172A] dark:hover:text-white'
               }`}
             >
               <span
@@ -292,16 +293,16 @@ const PieBreakdownTooltip = ({
   const pct = total > 0 ? (displayValue / total) * 100 : 0;
 
   return (
-    <div className="bg-white dark:bg-[#181A20] border border-stone-200 dark:border-zinc-700 px-3 py-2.5 rounded-lg shadow-lg text-xs min-w-[175px]">
+    <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-700 px-3 py-2.5 rounded-lg shadow-lg text-xs min-w-[175px]">
       <div className="flex items-center gap-2 mb-1">
         <span className={`w-2.5 h-2 rounded-xs ${legendBgClass(item.color)}`} />
-        <span className="font-semibold text-stone-900 dark:text-white">{item.name}</span>
+        <span className="font-semibold text-[#0F172A] dark:text-white">{item.name}</span>
       </div>
       <div className="flex items-center justify-between gap-4 tabular-nums">
-        <span className="font-bold text-stone-900 dark:text-white">
+        <span className="font-bold text-[#0F172A] dark:text-white">
           {formatCurrency(displayValue)}
         </span>
-        <span className="text-stone-500 dark:text-stone-400 font-medium">
+        <span className="text-slate-500 dark:text-slate-400 font-medium">
           {pct.toFixed(1)}%
         </span>
       </div>
@@ -518,14 +519,14 @@ export const DonutSummary: React.FC<DonutSummaryProps> = ({
       className="w-full flex flex-col items-center"
     >
       <div className="w-full flex items-center justify-between gap-2 mb-2">
-        <span className="text-xs font-medium text-stone-500 dark:text-stone-400 truncate">
+        <span className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
           {chartVariant === 'pie'
             ? activeItem
               ? `${activeItem.name}: ${formatCurrencyShort(activeItem.value)} (${activePct.toFixed(1)}%)`
               : `${centerLabel}: ${centerValue}`
-            : 'Maturity split'}
+            : 'Breakdown'}
         </span>
-        <div className="inline-flex bg-stone-100 dark:bg-zinc-800 p-0.5 rounded-lg shrink-0">
+        <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg shrink-0">
           {(
             [
               { id: 'donut', label: 'Donut' },
@@ -538,8 +539,8 @@ export const DonutSummary: React.FC<DonutSummaryProps> = ({
               onClick={() => setChartVariant(variant.id)}
               className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 chartVariant === variant.id
-                  ? 'bg-white dark:bg-zinc-700 text-stone-900 dark:text-white shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                  ? 'bg-white dark:bg-slate-700 text-[#0F172A] dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
               }`}
             >
               {variant.label}
@@ -617,8 +618,8 @@ export const DonutSummary: React.FC<DonutSummaryProps> = ({
           </ResponsiveContainer>
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <div className="w-36 h-36 rounded-full border-[14px] border-stone-200 dark:border-zinc-800 flex items-center justify-center">
-              <span className="text-xs text-stone-400">No data</span>
+            <div className="w-36 h-36 rounded-full border-[14px] border-[#E2E8F0] dark:border-slate-800 flex items-center justify-center">
+              <span className="text-xs text-slate-400">No data</span>
             </div>
           </div>
         )}
@@ -629,10 +630,10 @@ export const DonutSummary: React.FC<DonutSummaryProps> = ({
               chartVariant === 'donut' ? 'opacity-100' : 'opacity-0'
             }`}
           >
-            <div className="text-lg font-bold tabular-nums text-stone-900 dark:text-white leading-tight">
+            <div className="text-lg font-bold tabular-nums text-[#0F172A] dark:text-white leading-tight">
               {activeItem ? formatCurrencyShort(activeItem.value) : centerValue}
             </div>
-            <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 truncate max-w-[125px]">
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate max-w-[125px]">
               {activeItem
                 ? `${activeItem.name} (${activePct.toFixed(0)}%)`
                 : centerLabel}
@@ -668,10 +669,10 @@ export const DonutSummary: React.FC<DonutSummaryProps> = ({
                 canFocus ? 'cursor-pointer' : 'cursor-default opacity-65'
               } ${
                 isSelected
-                  ? 'bg-stone-100/90 dark:bg-zinc-800/90 border-stone-200 dark:border-zinc-700 text-stone-900 dark:text-white shadow-xs'
+                  ? 'bg-[#F8FAFC] dark:bg-slate-800/90 border-[#E2E8F0] dark:border-slate-700 text-[#0F172A] dark:text-white shadow-xs'
                   : isDimmed
-                    ? 'border-transparent text-stone-400 dark:text-stone-500 opacity-70 hover:opacity-100'
-                    : 'border-transparent text-stone-600 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-zinc-800/40'
+                    ? 'border-transparent text-slate-400 dark:text-slate-500 opacity-70 hover:opacity-100'
+                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-[#F8FAFC] dark:hover:bg-slate-800/40'
               }`}
             >
               <span className="inline-flex items-center gap-2 min-w-0">
@@ -683,10 +684,10 @@ export const DonutSummary: React.FC<DonutSummaryProps> = ({
                 <span className="truncate">{d.name}</span>
               </span>
               <span className="inline-flex items-center gap-2 tabular-nums shrink-0">
-                <span className="font-semibold text-stone-900 dark:text-white">
+                <span className="font-semibold text-[#0F172A] dark:text-white">
                   {formatCurrencyShort(d.value)}
                 </span>
-                <span className="text-[11px] text-stone-500 dark:text-stone-400 w-10 text-right">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 w-10 text-right">
                   {pct.toFixed(1)}%
                 </span>
               </span>
@@ -715,31 +716,31 @@ const BracketTooltip = ({
         : 'Both regimes yield equal tax';
 
   return (
-    <div className="bg-white dark:bg-[#181A20] border border-stone-200 dark:border-zinc-700 p-3 rounded-lg shadow-lg text-xs min-w-[205px]">
-      <p className="font-semibold text-stone-900 dark:text-white mb-2">
+    <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-700 p-3 rounded-lg shadow-lg text-xs min-w-[205px]">
+      <p className="font-semibold text-[#0F172A] dark:text-white mb-2">
         {pt.name} Gross Income
       </p>
       <div className="space-y-1">
         <div className="flex items-center justify-between gap-4">
-          <span className="inline-flex items-center gap-1.5 text-stone-600 dark:text-stone-400">
+          <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
             <span className="w-2.5 h-2 rounded-xs bg-[#2563EB]" />
             Old Regime
           </span>
-          <span className="font-semibold tabular-nums text-stone-900 dark:text-white">
+          <span className="font-semibold tabular-nums text-[#0F172A] dark:text-white">
             {formatCurrency(pt['Old Regime'])}
           </span>
         </div>
         <div className="flex items-center justify-between gap-4">
-          <span className="inline-flex items-center gap-1.5 text-stone-600 dark:text-stone-400">
-            <span className="w-2.5 h-2 rounded-xs bg-[#00B386]" />
+          <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
+            <span className="w-2.5 h-2 rounded-xs bg-[#059669]" />
             New Regime
           </span>
-          <span className="font-semibold tabular-nums text-stone-900 dark:text-white">
+          <span className="font-semibold tabular-nums text-[#0F172A] dark:text-white">
             {formatCurrency(pt['New Regime'])}
           </span>
         </div>
       </div>
-      <div className="mt-2 pt-2 border-t border-stone-100 dark:border-zinc-800 text-[11px] font-medium text-[#008A68] dark:text-[#00D09C]">
+      <div className="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] font-medium text-[#059669] dark:text-[#34D399]">
         {advantageText}
       </div>
     </div>
@@ -775,23 +776,23 @@ export const TaxComparisonChart: React.FC<TaxComparisonChartProps> = ({
       initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className="border-t border-stone-200 dark:border-zinc-800 p-6 sm:p-8 bg-stone-50/50 dark:bg-[#111317]"
+      className="border-t border-[#E2E8F0] dark:border-slate-800 p-5 sm:p-8 bg-[#F8FAFC] dark:bg-[#0B1120]/70"
     >
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
         <div>
-          <h3 className="text-base font-semibold text-stone-900 dark:text-white">
+          <h3 className="text-base font-semibold text-[#0F172A] dark:text-white">
             {viewMode === 'brackets'
               ? `Old vs. New Regime Across Income Brackets (FY ${financialYear})`
               : `Old vs. New Regime Breakdown (FY ${financialYear})`}
           </h3>
-          <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             {viewMode === 'brackets'
               ? `Side-by-side estimated tax (incl. surcharge & 4% cess) for FY ${financialYear} (${isSalaried ? 'salaried' : 'self-employed'}) with ${formatCurrency(totalDeductions)} Chapter VI-A deductions.`
               : `Side-by-side FY ${financialYear} comparison of taxable income, estimated tax liability, and net take-home.`}
           </p>
         </div>
 
-        <div className="inline-flex bg-stone-200/70 dark:bg-zinc-800 p-0.5 rounded-lg self-start sm:self-center">
+        <div className="inline-flex bg-slate-200/70 dark:bg-slate-800 p-0.5 rounded-lg self-start sm:self-center">
           {(
             [
               { id: 'brackets', label: 'Income Brackets' },
@@ -804,8 +805,8 @@ export const TaxComparisonChart: React.FC<TaxComparisonChartProps> = ({
               onClick={() => setViewMode(mode.id)}
               className={`px-3 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 viewMode === mode.id
-                  ? 'bg-white dark:bg-zinc-700 text-stone-900 dark:text-white shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                  ? 'bg-white dark:bg-slate-700 text-[#0F172A] dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
               }`}
             >
               {mode.label}
@@ -896,10 +897,10 @@ export const TaxComparisonChart: React.FC<TaxComparisonChartProps> = ({
               onClick={() => setLockedRegime((prev) => (prev === item.key ? null : item.key))}
               className={`inline-flex items-center gap-2 px-3 py-1 rounded-lg border text-xs transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-white dark:bg-zinc-800 border-stone-300 dark:border-zinc-600 text-stone-900 dark:text-white font-semibold shadow-xs'
+                  ? 'bg-white dark:bg-[#0F172A] border-[#CBD5E1] dark:border-slate-600 text-[#0F172A] dark:text-white font-semibold shadow-xs'
                   : isDimmed
-                    ? 'border-transparent text-stone-400 dark:text-stone-500 opacity-60 hover:opacity-100'
-                    : 'border-transparent text-stone-600 dark:text-stone-400 hover:bg-white/80 dark:hover:bg-zinc-800/60 hover:border-stone-200 dark:hover:border-zinc-700 hover:text-stone-900 dark:hover:text-white'
+                    ? 'border-transparent text-slate-400 dark:text-slate-500 opacity-60 hover:opacity-100'
+                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-[#0F172A] hover:border-[#E2E8F0] dark:hover:border-slate-700 hover:text-[#0F172A] dark:hover:text-white'
               }`}
             >
               <span
@@ -914,9 +915,9 @@ export const TaxComparisonChart: React.FC<TaxComparisonChartProps> = ({
       </div>
 
       {viewMode === 'brackets' && bracketData.length > 0 && (
-        <div className="mt-5 overflow-x-auto border border-stone-200 dark:border-zinc-800 rounded-xl bg-white dark:bg-[#14161A]">
+        <div className="mt-5 overflow-x-auto border border-[#E2E8F0] dark:border-slate-800 rounded-xl bg-white dark:bg-[#0F172A]">
           <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-stone-50 dark:bg-zinc-900/60 border-b border-stone-200 dark:border-zinc-800 text-stone-600 dark:text-stone-400">
+            <thead className="bg-[#F8FAFC] dark:bg-slate-900/70 border-b border-[#E2E8F0] dark:border-slate-800 text-slate-600 dark:text-slate-400">
               <tr>
                 <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Gross Income</th>
                 <th
@@ -935,7 +936,7 @@ export const TaxComparisonChart: React.FC<TaxComparisonChartProps> = ({
                     activeRegime === 'Old Regime'
                       ? 'opacity-45'
                       : activeRegime === 'New Regime'
-                        ? 'text-[#008A68] dark:text-[#00D09C]'
+                        ? 'text-[#059669] dark:text-[#34D399]'
                         : ''
                   }`}
                 >
@@ -944,40 +945,40 @@ export const TaxComparisonChart: React.FC<TaxComparisonChartProps> = ({
                 <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Better Option</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-100 dark:divide-zinc-800">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {bracketData.map((row) => (
                 <tr
                   key={row.grossIncome}
-                  className="hover:bg-stone-50/80 dark:hover:bg-zinc-800/30 transition-colors"
+                  className="hover:bg-[#F8FAFC] dark:hover:bg-slate-800/40 transition-colors"
                 >
-                  <td className="py-2 px-3 font-medium text-stone-900 dark:text-stone-100 tabular-nums whitespace-nowrap">
+                  <td className="py-2.5 px-3 font-medium text-[#0F172A] dark:text-slate-100 tabular-nums whitespace-nowrap">
                     {row.name}
                   </td>
                   <td
-                    className={`py-2 px-3 text-right tabular-nums whitespace-nowrap transition-opacity ${
+                    className={`py-2.5 px-3 text-right tabular-nums whitespace-nowrap transition-opacity ${
                       activeRegime === 'New Regime'
-                        ? 'opacity-40 text-stone-500 dark:text-stone-500'
+                        ? 'opacity-40 text-slate-500 dark:text-slate-500'
                         : activeRegime === 'Old Regime'
-                          ? 'font-semibold text-stone-900 dark:text-white'
-                          : 'text-stone-700 dark:text-stone-300'
+                          ? 'font-semibold text-[#0F172A] dark:text-white'
+                          : 'text-slate-700 dark:text-slate-300'
                     }`}
                   >
                     {formatCurrency(row['Old Regime'])}
                   </td>
                   <td
-                    className={`py-2 px-3 text-right tabular-nums whitespace-nowrap transition-opacity ${
+                    className={`py-2.5 px-3 text-right tabular-nums whitespace-nowrap transition-opacity ${
                       activeRegime === 'Old Regime'
-                        ? 'opacity-40 text-stone-500 dark:text-stone-500'
+                        ? 'opacity-40 text-slate-500 dark:text-slate-500'
                         : activeRegime === 'New Regime'
-                          ? 'font-semibold text-stone-900 dark:text-white'
-                          : 'text-stone-700 dark:text-stone-300'
+                          ? 'font-semibold text-[#0F172A] dark:text-white'
+                          : 'text-slate-700 dark:text-slate-300'
                     }`}
                   >
                     {formatCurrency(row['New Regime'])}
                   </td>
-                  <td className="py-2 px-3 text-right tabular-nums font-semibold whitespace-nowrap">
+                  <td className="py-2.5 px-3 text-right tabular-nums font-semibold whitespace-nowrap">
                     {row.recommendedRegime === 'new' ? (
-                      <span className="text-[#008A68] dark:text-[#00D09C]">
+                      <span className="text-[#059669] dark:text-[#34D399]">
                         New (-{formatCurrency(row.taxSavings)})
                       </span>
                     ) : row.recommendedRegime === 'old' ? (
@@ -985,7 +986,7 @@ export const TaxComparisonChart: React.FC<TaxComparisonChartProps> = ({
                         Old (-{formatCurrency(row.taxSavings)})
                       </span>
                     ) : (
-                      <span className="text-stone-500 dark:text-stone-400">Equal</span>
+                      <span className="text-slate-500 dark:text-slate-400">Equal</span>
                     )}
                   </td>
                 </tr>

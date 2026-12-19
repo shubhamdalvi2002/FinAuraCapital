@@ -281,15 +281,15 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
   const surplusPositive = summary.monthlySurplusOrShortfall >= -0.5;
 
   return (
-    <div className="border-t border-stone-200 dark:border-zinc-800 bg-stone-50/75 dark:bg-[#101216] p-6 sm:p-8 space-y-6">
+    <div className="border-t border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0B1120] p-6 sm:p-8 space-y-6">
       {/* Section Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-gold-dim dark:text-gold mb-1">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#9A7418] dark:text-[#D4AF37] mb-1">
             <Layers className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Life Milestone Roadmap Planner</span>
           </div>
-          <h3 className="text-lg font-semibold text-stone-900 dark:text-white">
+          <h3 className="text-lg font-semibold text-[#0F172A] dark:text-white">
             Track Monthly SIP Commitments Across Life Goals
           </h3>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1 max-w-2xl">
@@ -301,7 +301,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
           <button
             type="button"
             onClick={handleCaptureActiveGoal}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-semibold text-stone-800 dark:text-stone-200 hover:border-gold hover:text-gold-dim dark:hover:text-gold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#CBD5E1] dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-[#0F172A] dark:text-slate-200 hover:border-[#D4AF37] hover:text-[#9A7418] dark:hover:text-[#D4AF37] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Capture Sliders</span>
@@ -318,7 +318,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
             type="button"
             onClick={handleResetDefaults}
             title="Restore default sample milestones"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-stone-200 dark:border-zinc-800 text-xs font-medium text-muted-foreground hover:text-stone-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E2E8F0] dark:border-slate-800 text-xs font-medium text-muted-foreground hover:text-[#0F172A] dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Reset</span>
@@ -328,9 +328,9 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
 
       {/* KPI Summary & Monthly Budget Control Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-[#14161A] p-4">
+        <div className="rounded-xl border border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-[#0F172A] p-4">
           <p className="text-xs text-muted-foreground mb-1">Total Required Monthly SIP</p>
-          <p className="text-xl font-bold tabular-nums text-stone-900 dark:text-white">
+          <p className="text-xl font-bold tabular-nums text-[#0F172A] dark:text-white">
             {formatCurrency(summary.totalRequiredMonthlySip)}
             <span className="text-xs font-normal text-muted-foreground">/mo</span>
           </p>
@@ -339,7 +339,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
           </p>
         </div>
 
-        <div className="rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-[#14161A] p-4">
+        <div className="rounded-xl border border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-[#0F172A] p-4">
           <div className="flex items-center justify-between gap-2 mb-1.5">
             <label htmlFor="roadmap-monthly-budget" className="text-xs text-muted-foreground">
               Your Monthly SIP Budget
@@ -354,7 +354,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
               </button>
             )}
           </div>
-          <div className="flex items-center gap-1 rounded-lg border border-stone-300 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-900/70 px-2.5 py-1.5 focus-within:border-emerald-500">
+          <div className="flex items-center gap-1 rounded-lg border border-[#CBD5E1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/60 px-2.5 py-1.5 focus-within:border-emerald-500">
             <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">₹</span>
             <input
               id="roadmap-monthly-budget"
@@ -366,13 +366,13 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
               value={budgetInput}
               onChange={(e) => handleBudgetChange(e.target.value)}
               onBlur={() => setBudgetInput(String(monthlyBudget))}
-              className="w-full bg-transparent text-base font-bold tabular-nums text-stone-900 dark:text-white focus:outline-none"
+              className="w-full bg-transparent text-base font-bold tabular-nums text-[#0F172A] dark:text-white focus:outline-none"
             />
             <span className="text-xs text-muted-foreground shrink-0">/mo</span>
           </div>
         </div>
 
-        <div className="rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-[#14161A] p-4">
+        <div className="rounded-xl border border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-[#0F172A] p-4">
           <p className="text-xs text-muted-foreground mb-1">Monthly Balance Status</p>
           <div className="flex items-center gap-1.5">
             {surplusPositive ? (
@@ -401,9 +401,9 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
           </p>
         </div>
 
-        <div className="rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-[#14161A] p-4">
+        <div className="rounded-xl border border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-[#0F172A] p-4">
           <p className="text-xs text-muted-foreground mb-1">Total Future Goal Corpus</p>
-          <p className="text-xl font-bold tabular-nums text-stone-900 dark:text-white">
+          <p className="text-xl font-bold tabular-nums text-[#0F172A] dark:text-white">
             {formatCurrency(summary.totalAdjustedTarget)}
           </p>
           <p className="text-[11px] text-muted-foreground mt-1.5 tabular-nums">
@@ -419,7 +419,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
           <div
             role="group"
             aria-label="SIP allocation strategy"
-            className="inline-flex items-center p-1 rounded-lg bg-stone-200/70 dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800"
+            className="inline-flex items-center p-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-800"
           >
             <button
               type="button"
@@ -427,8 +427,8 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
               aria-pressed={allocationMode === 'priority'}
               className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 allocationMode === 'priority'
-                  ? 'bg-white dark:bg-zinc-800 text-stone-900 dark:text-white shadow-sm'
-                  : 'text-muted-foreground hover:text-stone-900 dark:hover:text-white'
+                  ? 'bg-white dark:bg-slate-800 text-[#0F172A] dark:text-white shadow-sm'
+                  : 'text-muted-foreground hover:text-[#0F172A] dark:hover:text-white'
               }`}
             >
               Earliest First
@@ -439,8 +439,8 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
               aria-pressed={allocationMode === 'proportional'}
               className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 allocationMode === 'proportional'
-                  ? 'bg-white dark:bg-zinc-800 text-stone-900 dark:text-white shadow-sm'
-                  : 'text-muted-foreground hover:text-stone-900 dark:hover:text-white'
+                  ? 'bg-white dark:bg-slate-800 text-[#0F172A] dark:text-white shadow-sm'
+                  : 'text-muted-foreground hover:text-[#0F172A] dark:hover:text-white'
               }`}
             >
               Proportional Split
@@ -455,7 +455,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
               key={preset.title}
               type="button"
               onClick={() => handleAddPreset(preset)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-stone-200 dark:border-zinc-800 bg-white dark:bg-[#14161A] text-[11px] font-medium text-stone-700 dark:text-stone-300 hover:border-gold hover:text-gold-dim dark:hover:text-gold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-[#0F172A] text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:border-[#D4AF37] hover:text-[#9A7418] dark:hover:text-[#D4AF37] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-3 h-3" aria-hidden="true" />
               <span>{preset.title}</span>
@@ -468,17 +468,17 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
       {(isAdding || editingId) && (
         <form
           onSubmit={handleSaveForm}
-          className="rounded-xl border border-gold/40 bg-white dark:bg-[#14161A] p-5 space-y-4"
+          className="rounded-xl border border-[#D4AF37]/50 bg-white dark:bg-[#0F172A] p-5 space-y-4"
         >
           <div className="flex items-center justify-between gap-2">
-            <h4 className="text-sm font-semibold text-stone-900 dark:text-white">
+            <h4 className="text-sm font-semibold text-[#0F172A] dark:text-white">
               {editingId ? 'Edit Life Milestone' : 'Add New Life Milestone'}
             </h4>
             <button
               type="button"
               onClick={closeForm}
               aria-label="Close milestone form"
-              className="p-1 rounded-md text-muted-foreground hover:text-stone-900 dark:hover:text-white cursor-pointer"
+              className="p-1 rounded-md text-muted-foreground hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -496,7 +496,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
                 value={form.title}
                 onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                 placeholder="e.g., Daughter Undergraduate Degree"
-                className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-900/70 px-3 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/60 px-3 py-2 text-sm text-[#0F172A] dark:text-white focus:outline-none focus:border-emerald-500"
               />
             </div>
 
@@ -510,7 +510,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
                 onChange={(e) =>
                   setForm((f) => ({ ...f, category: e.target.value as MilestoneCategory }))
                 }
-                className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-900/70 px-3 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/60 px-3 py-2 text-sm text-[#0F172A] dark:text-white focus:outline-none focus:border-emerald-500"
               >
                 {Object.entries(MILESTONE_CATEGORY_LABELS).map(([val, label]) => (
                   <option key={val} value={val}>
@@ -532,7 +532,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
                 step={1}
                 value={form.targetYears}
                 onChange={(e) => setForm((f) => ({ ...f, targetYears: e.target.value }))}
-                className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-900/70 px-3 py-2 text-sm tabular-nums text-stone-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/60 px-3 py-2 text-sm tabular-nums text-[#0F172A] dark:text-white focus:outline-none focus:border-emerald-500"
               />
             </div>
 
@@ -548,7 +548,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
                 step={25000}
                 value={form.costToday}
                 onChange={(e) => setForm((f) => ({ ...f, costToday: e.target.value }))}
-                className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-900/70 px-3 py-2 text-sm tabular-nums text-stone-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/60 px-3 py-2 text-sm tabular-nums text-[#0F172A] dark:text-white focus:outline-none focus:border-emerald-500"
               />
             </div>
 
@@ -564,7 +564,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
                 step={10000}
                 value={form.existingSavings}
                 onChange={(e) => setForm((f) => ({ ...f, existingSavings: e.target.value }))}
-                className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-900/70 px-3 py-2 text-sm tabular-nums text-stone-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/60 px-3 py-2 text-sm tabular-nums text-[#0F172A] dark:text-white focus:outline-none focus:border-emerald-500"
               />
             </div>
 
@@ -580,7 +580,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
                 step={0.5}
                 value={form.expectedReturn}
                 onChange={(e) => setForm((f) => ({ ...f, expectedReturn: e.target.value }))}
-                className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-900/70 px-3 py-2 text-sm tabular-nums text-stone-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/60 px-3 py-2 text-sm tabular-nums text-[#0F172A] dark:text-white focus:outline-none focus:border-emerald-500"
               />
             </div>
 
@@ -596,7 +596,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
                 step={0.5}
                 value={form.inflationRate}
                 onChange={(e) => setForm((f) => ({ ...f, inflationRate: e.target.value }))}
-                className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-900/70 px-3 py-2 text-sm tabular-nums text-stone-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                className="w-full rounded-lg border border-[#CBD5E1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/60 px-3 py-2 text-sm tabular-nums text-[#0F172A] dark:text-white focus:outline-none focus:border-emerald-500"
               />
             </div>
           </div>
@@ -611,7 +611,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
             <button
               type="button"
               onClick={closeForm}
-              className="px-4 py-2 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-zinc-800 whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-4 py-2 rounded-lg border border-[#E2E8F0] dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0 cursor-pointer"
             >
               Cancel
             </button>
@@ -628,9 +628,9 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
 
       {/* Empty State or Visual Horizon Timeline + Chronological Roadmap */}
       {summary.milestones.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-stone-300 dark:border-zinc-700 bg-white dark:bg-[#14161A] p-8 text-center space-y-3">
-          <Briefcase className="w-8 h-8 mx-auto text-gold-dim dark:text-gold" aria-hidden="true" />
-          <h4 className="text-base font-semibold text-stone-900 dark:text-white">
+        <div className="rounded-xl border border-dashed border-[#CBD5E1] dark:border-slate-700 bg-white dark:bg-[#0F172A] p-8 text-center space-y-3">
+          <Briefcase className="w-8 h-8 mx-auto text-[#9A7418] dark:text-[#D4AF37]" aria-hidden="true" />
+          <h4 className="text-base font-semibold text-[#0F172A] dark:text-white">
             No life milestones in your roadmap yet
           </h4>
           <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto">
@@ -648,7 +648,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
             <button
               type="button"
               onClick={handleResetDefaults}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-stone-300 dark:border-zinc-700 text-xs font-semibold text-stone-800 dark:text-stone-200 hover:border-gold whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#CBD5E1] dark:border-slate-700 text-xs font-semibold text-[#0F172A] dark:text-slate-200 hover:border-[#D4AF37] whitespace-nowrap cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Load Sample Roadmap</span>
@@ -658,9 +658,9 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
       ) : (
         <div className="space-y-5">
           {/* Visual Horizontal Horizon Track (Desktop & Tablet) */}
-          <div className="rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-[#14161A] p-5">
+          <div className="rounded-xl border border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-[#0F172A] p-5">
             <div className="flex items-center justify-between gap-3 mb-4">
-              <span className="text-xs font-semibold text-stone-800 dark:text-stone-200">
+              <span className="text-xs font-semibold text-[#0F172A] dark:text-slate-200">
                 Visual Milestone Timeline (Year 0 – Year {summary.maxHorizonYears})
               </span>
               <span className="text-xs tabular-nums text-muted-foreground">
@@ -672,7 +672,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
               <div className="min-w-[560px] pt-2 pb-1">
                 <div className="relative px-4">
                   {/* Track Rail */}
-                  <div className="h-1.5 w-full rounded-full bg-stone-200 dark:bg-zinc-800 overflow-hidden">
+                  <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
                     <div
                       className="h-full rounded-full bg-emerald-600 dark:bg-emerald-500 transition-all duration-300"
                       style={{ width: `${summary.overallFundedPercent}%` }}
@@ -696,12 +696,12 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
                           }
                           className={`text-left rounded-lg border p-3 transition-colors cursor-pointer ${
                             isSelected
-                              ? 'border-gold bg-gold/5 dark:bg-gold/10'
-                              : 'border-stone-200 dark:border-zinc-800 bg-stone-50/70 dark:bg-zinc-900/50 hover:border-stone-300 dark:hover:border-zinc-700'
+                              ? 'border-[#D4AF37] bg-[#FEFCE8] dark:bg-[#D4AF37]/10'
+                              : 'border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-800/40 hover:border-[#CBD5E1] dark:hover:border-slate-600'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2 mb-1.5">
-                            <span className="text-[11px] font-bold tabular-nums text-gold-dim dark:text-gold">
+                            <span className="text-[11px] font-bold tabular-nums text-[#9A7418] dark:text-[#D4AF37]">
                               Year {m.targetYears}
                             </span>
                             <span
@@ -713,7 +713,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
                           </div>
                           <div className="flex items-center gap-1.5 mb-1">
                             <CategoryIcon className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
-                            <span className="text-xs font-semibold text-stone-900 dark:text-white truncate">
+                            <span className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">
                               {m.title}
                             </span>
                           </div>
@@ -732,7 +732,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
           {/* Chronological Detailed Milestone Cards */}
           <div className="relative pl-5 sm:pl-7 space-y-4">
             <div
-              className="absolute left-2 sm:left-3 top-3 bottom-3 w-px bg-stone-300 dark:bg-zinc-700"
+              className="absolute left-2 sm:left-3 top-3 bottom-3 w-px bg-[#E2E8F0] dark:bg-slate-700"
               aria-hidden="true"
             />
 
@@ -753,16 +753,16 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
                   </div>
 
                   <div
-                    className={`rounded-xl border bg-white dark:bg-[#14161A] p-4 sm:p-5 transition-colors ${
+                    className={`rounded-xl border bg-white dark:bg-[#0F172A] p-4 sm:p-5 transition-colors ${
                       isSelected
-                        ? 'border-gold'
-                        : 'border-stone-200 dark:border-zinc-800'
+                        ? 'border-[#D4AF37]'
+                        : 'border-[#E2E8F0] dark:border-slate-800'
                     }`}
                   >
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
                       <div>
                         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mb-1">
-                          <span className="font-semibold text-stone-800 dark:text-stone-200 tabular-nums">
+                          <span className="font-semibold text-[#0F172A] dark:text-slate-200 tabular-nums">
                             Year {m.targetYears}
                           </span>
                           <span aria-hidden="true">&middot;</span>
@@ -775,7 +775,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
                           <span aria-hidden="true">&middot;</span>
                           <span className="tabular-nums">{m.expectedReturn}% est. return</span>
                         </div>
-                        <h4 className="text-base font-semibold text-stone-900 dark:text-white">
+                        <h4 className="text-base font-semibold text-[#0F172A] dark:text-white">
                           {m.title}
                         </h4>
                       </div>
@@ -791,7 +791,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
                           type="button"
                           onClick={() => onLoadIntoCalculator(m)}
                           title="Load this milestone into the Goal SIP sliders above"
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-medium text-stone-700 dark:text-stone-300 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                         >
                           <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Load in Sliders</span>
@@ -800,7 +800,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
                           type="button"
                           onClick={() => openEditForm(m)}
                           aria-label={`Edit ${m.title}`}
-                          className="p-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-muted-foreground hover:text-stone-900 dark:hover:text-white cursor-pointer"
+                          className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-slate-700 text-muted-foreground hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
@@ -808,7 +808,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
                           type="button"
                           onClick={() => handleRemove(m.id)}
                           aria-label={`Remove ${m.title}`}
-                          className="p-1.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-muted-foreground hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+                          className="p-1.5 rounded-lg border border-[#E2E8F0] dark:border-slate-700 text-muted-foreground hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -816,10 +816,10 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
                     </div>
 
                     {/* Quantitative Metrics Grid */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pb-4 border-b border-stone-100 dark:border-zinc-800/80">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pb-4 border-b border-[#E2E8F0]/80 dark:border-slate-800/80">
                       <div>
                         <p className="text-[11px] text-muted-foreground">Monthly SIP Required</p>
-                        <p className="text-base font-bold tabular-nums text-stone-900 dark:text-white">
+                        <p className="text-base font-bold tabular-nums text-[#0F172A] dark:text-white">
                           {m.requiredMonthlySip === 0
                             ? '₹0 (Covered by Savings)'
                             : `${formatCurrency(m.requiredMonthlySip)}/mo`}
@@ -840,7 +840,7 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
                         <p className="text-[11px] text-muted-foreground">
                           Inflation-Adjusted Target
                         </p>
-                        <p className="text-base font-bold tabular-nums text-stone-900 dark:text-white">
+                        <p className="text-base font-bold tabular-nums text-[#0F172A] dark:text-white">
                           {formatCurrency(m.adjustedTargetAmount)}
                           <span className="text-xs font-normal text-muted-foreground ml-1.5">
                             (Today {formatCurrencyShort(m.costToday)})
@@ -852,18 +852,18 @@ export const GoalMilestoneRoadmap: React.FC<GoalMilestoneRoadmapProps> = ({
                     {/* Funding Progress Bar */}
                     <div className="pt-3.5 space-y-1.5">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
-                        <span className="font-medium text-stone-700 dark:text-stone-300">
+                        <span className="font-medium text-slate-700 dark:text-slate-300">
                           SIP Coverage: {m.fundedPercent.toFixed(0)}%
                         </span>
                         <span className="text-muted-foreground">
                           Projected at Yr {m.targetYears}:{' '}
-                          <strong className="text-stone-900 dark:text-white">
+                          <strong className="text-[#0F172A] dark:text-white">
                             {formatCurrency(m.projectedCorpusAtTarget)}
                           </strong>
                           {m.existingSavings > 0 && ` (incl. ${formatCurrencyShort(m.existingSavings)} saved)`}
                         </span>
                       </div>
-                      <div className="h-2 w-full rounded-full bg-stone-100 dark:bg-zinc-800 overflow-hidden">
+                      <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all duration-300 ${statusMeta.barClass}`}
                           style={{ width: `${m.fundedPercent}%` }}
