@@ -9,10 +9,6 @@ import {
 } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
-import { TrustStrip } from './components/TrustStrip';
-import { HowWeWork } from './components/HowWeWork';
-import { TestimonialsCarousel } from './components/TestimonialsCarousel';
-import { FAQ } from './components/FAQ';
 import { Services } from './components/Services';
 import { ServiceDetail } from './components/ServiceDetail';
 import { About } from './components/About';
@@ -286,7 +282,7 @@ export default function App() {
         <div className="min-h-screen selection:bg-gold selection:text-bg-dark bg-[rgb(var(--background))] text-foreground">
           <Navbar currentPage={currentPage} />
 
-          <main className="overflow-hidden">
+          <main className="overflow-x-clip">
             <AnimatePresence mode="wait">
               <motion.div
                 key={currentPage}
@@ -294,21 +290,10 @@ export default function App() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -15 }}
                 transition={{ duration: 0.25 }}
-                className={currentPage === 'home' ? undefined : 'pt-24 pb-8'}
+                className={currentPage === 'home' ? undefined : 'pt-20 pb-8'}
               >
                 <Routes location={location}>
-                  <Route
-                    path="/"
-                    element={
-                      <>
-                        <Hero />
-                        <TrustStrip />
-                        <HowWeWork />
-                        <TestimonialsCarousel />
-                        <FAQ />
-                      </>
-                    }
-                  />
+                  <Route path="/" element={<Hero />} />
                   <Route path="/services" element={<Services />} />
                   <Route path="/services/:slug" element={<ServicesVerticalRoute />} />
                   <Route

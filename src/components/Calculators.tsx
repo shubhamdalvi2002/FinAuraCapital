@@ -125,10 +125,13 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
     [searchQuery, selectedCategory]
   );
 
-  const activeEntry = getCalculatorEntry(activeTab);
+  const activeEntry = getCalculatorEntry(activeTab) ?? CALCULATOR_REGISTRY[0];
 
   const relatedCalculators = useMemo(
-    () => activeEntry.relatedCalculatorIds.map((id) => getCalculatorEntry(id)).filter(Boolean),
+    () =>
+      activeEntry.relatedCalculatorIds
+        .map((id) => getCalculatorEntry(id))
+        .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry)),
     [activeEntry]
   );
 

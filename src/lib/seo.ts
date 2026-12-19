@@ -128,37 +128,39 @@ export function getSeoForPathname(
     const matchedTab = VALID_CALC_TABS.find((t) => t === sub);
     if (matchedTab) {
       const entry = CALCULATOR_BY_ID[matchedTab];
-      const canonical = `${origin}/calculators/${entry.id}`;
-      return {
-        title: entry.seo.title,
-        description: entry.seo.description,
-        jsonLd: {
-          '@context': 'https://schema.org',
-          '@graph': [
-            {
-              '@type': 'BreadcrumbList',
-              itemListElement: [
-                { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
-                { '@type': 'ListItem', position: 2, name: 'Calculators', item: `${origin}/calculators` },
-                { '@type': 'ListItem', position: 3, name: entry.name, item: canonical },
-              ],
-            },
-            {
-              '@type': 'WebApplication',
-              name: entry.name,
-              applicationCategory: 'FinanceApplication',
-              operatingSystem: 'Web',
-              url: canonical,
-              description: entry.seo.description,
-              provider: {
-                '@type': 'FinancialService',
-                name: SITE_CONFIG.brandName,
-                url: `${origin}/`,
+      if (entry) {
+        const canonical = `${origin}/calculators/${entry.id}`;
+        return {
+          title: entry.seo.title,
+          description: entry.seo.description,
+          jsonLd: {
+            '@context': 'https://schema.org',
+            '@graph': [
+              {
+                '@type': 'BreadcrumbList',
+                itemListElement: [
+                  { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+                  { '@type': 'ListItem', position: 2, name: 'Calculators', item: `${origin}/calculators` },
+                  { '@type': 'ListItem', position: 3, name: entry.name, item: canonical },
+                ],
               },
-            },
-          ],
-        },
-      };
+              {
+                '@type': 'WebApplication',
+                name: entry.name,
+                applicationCategory: 'FinanceApplication',
+                operatingSystem: 'Web',
+                url: canonical,
+                description: entry.seo.description,
+                provider: {
+                  '@type': 'FinancialService',
+                  name: SITE_CONFIG.brandName,
+                  url: `${origin}/`,
+                },
+              },
+            ],
+          },
+        };
+      }
     }
     return {
       title: `19 Financial Calculators — SIP, FD, RD, PPF, GST, CAGR, HLV, Tax & EPF | ${SITE_CONFIG.brandName}`,

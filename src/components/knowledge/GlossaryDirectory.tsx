@@ -164,7 +164,7 @@ export const GlossaryDirectory: React.FC = () => {
               .filter(Boolean);
             const linkedCalcs = term.relatedCalculatorIds
               .map((id) => getCalculatorEntry(id))
-              .filter(Boolean);
+              .filter((calc): calc is NonNullable<typeof calc> => Boolean(calc));
 
             return (
               <article

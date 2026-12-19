@@ -234,6 +234,7 @@ export const GuidesChecklistPanel: React.FC = () => {
             })}
             {activeGuide.relatedCalculatorIds.map((id) => {
               const calc = getCalculatorEntry(id);
+              if (!calc) return null;
               return (
                 <Link
                   key={id}

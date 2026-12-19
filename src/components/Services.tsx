@@ -1,14 +1,17 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { motion } from 'motion/react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowRight,
   Calculator,
-  CheckCircle,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
   Info,
-  LayoutGrid,
   MessageCircle,
   PhoneCall,
   Search,
+  ShieldCheck,
   X,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -26,73 +29,22 @@ import {
   getVerticalBySlug,
   searchServices,
 } from '../data/servicesData';
-import { CALCULATOR_REGISTRY } from '../lib/calculatorRegistry';
-import {
-  ServiceIcon,
-  VerticalIcon,
-  getAvailabilityBadgeClasses,
-  getVerticalAccentClasses,
-} from './VerticalIcon';
-
-const VERTICAL_IMAGE_PATHS: Record<ServiceVerticalSlug, string> = {
-  investments: '/images/services/investments.webp',
-  insurance: '/images/services/insurance.webp',
-  banking: '/images/services/banking.webp',
-  loans: '/images/services/loans.webp',
-  'taxation-gst-accounting': '/images/services/taxation-gst-accounting.webp',
-  'pf-epfo': '/images/services/pf-epfo.webp',
-};
+import { VerticalIcon } from './VerticalIcon';
+import { CategoryTabs } from './services/CategoryTabs';
+import { FinancialToolsSection } from './services/FinancialToolsSection';
+import { PopularServicesSection } from './services/PopularServicesSection';
+import { QuickAccessGrid } from './services/QuickAccessGrid';
+import { ServiceCard, getVerticalIconSurface } from './services/ServiceCard';
 
 const STATUS_FILTER_OPTIONS: Array<{
   value: ServiceAvailabilityStatus | 'all';
   label: string;
 }> = [
   { value: 'all', label: 'All Scopes' },
-  { value: 'Partner Assistance — Verified', label: 'Verified Distribution' },
-  { value: 'Educational Information', label: 'Educational Guides' },
+  { value: 'Partner Assistance — Verified', label: 'Investment · Verified' },
+  { value: 'Educational Information', label: 'Learning · Guides' },
   { value: 'Coming Soon', label: 'Coming Soon' },
 ];
-
-interface CinematicServiceImageProps {
-  slug: ServiceVerticalSlug;
-  alt: string;
-  className?: string;
-}
-
-const CinematicServiceImage: React.FC<CinematicServiceImageProps> = ({
-  slug,
-  alt,
-  className = '',
-}) => {
-  const [failed, setFailed] = useState(false);
-
-  if (failed) {
-    return (
-      <div
-        className={`w-full h-full flex items-center justify-center bg-gradient-to-br from-navy-deep via-navy to-navy-light ${className}`}
-      >
-        <div
-          className={`w-14 h-14 rounded-2xl border flex items-center justify-center ${getVerticalAccentClasses(
-            slug
-          )}`}
-        >
-          <VerticalIcon slug={slug} className="w-7 h-7" />
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <img
-      src={VERTICAL_IMAGE_PATHS[slug]}
-      alt={alt}
-      loading="lazy"
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-      className={`w-full h-full object-cover ${className}`}
-    />
-  );
-};
 
 interface ServicesProps {
   activeVerticalSlug?: ServiceVerticalSlug;
@@ -105,14 +57,16 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<ServiceAvailabilityStatus | 'all'>('all');
+  const [checklistOpen, setChecklistOpen] = useState(false);
 
   useEffect(() => {
     setSelectedView(activeVerticalSlug ?? 'all');
+    setChecklistOpen(false);
   }, [activeVerticalSlug]);
 
   const handleSelectView = (view: 'all' | ServiceVerticalSlug) => {
     setSelectedView(view);
-    setSearchQuery('');
+    setChecklistOpen(false);
     navigate(view === 'all' ? '/services' : `/services/${view}`);
   };
 
@@ -139,699 +93,585 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
     [searchQuery, selectedView, statusFilter]
   );
 
-  const activeVerticalServices = useMemo(() => {
-    if (!activeVertical) return [];
-    return isFiltering
-      ? matchingServices
-      : getServicesByVertical(activeVertical.slug);
-  }, [activeVertical, isFiltering, matchingServices]);
+  const verifiedCount = useMemo(
+    () => SERVICE_CATALOG.filter((s) => s.authorization.verified).length,
+    []
+  );
+
+  const clearFilters = () => {
+    setSearchQuery('');
+    setStatusFilter('all');
+  };
 
   return (
-    <section id="services" className="py-20 px-6 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="text-center mb-10">
-        <div className="text-[0.72rem] tracking-[0.16em] uppercase text-emerald-brand dark:text-gold font-bold mb-2">
-          Complete Financial Service Catalogue ({SERVICE_CATALOG.length} Services)
-        </div>
-        <h1 className="font-serif text-3xl md:text-5xl font-bold mb-4 text-navy dark:text-white">
-          Six Specialized Financial Verticals
-        </h1>
-        <p className="text-muted-foreground max-w-2xl mx-auto text-sm md:text-base leading-relaxed">
-          Explore Regular Plan Mutual Fund Distribution via NJ Wealth (AMFI ARN-353581) alongside structured guides across Protection, Banking Liquidity, Credit Readiness, Tax/GST/Accounting, and PF/EPFO procedures.
-        </p>
-      </div>
-
-      {/* Vertical Filter Tabs */}
-      <div className="flex justify-center mb-6">
-        <div
-          role="tablist"
-          aria-label="Financial service verticals"
-          className="flex overflow-x-auto no-scrollbar max-w-full border border-navy/15 dark:border-gold/25 rounded-2xl lg:rounded-full bg-surface-card p-1.5 gap-1 shadow-xs"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={selectedView === 'all'}
-            onClick={() => handleSelectView('all')}
-            className={`px-4 py-2.5 rounded-xl lg:rounded-full text-[11px] font-bold uppercase tracking-wider flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-              selectedView === 'all'
-                ? 'bg-emerald-brand text-white shadow-sm'
-                : 'text-muted-foreground hover:bg-emerald-brand/10 hover:text-emerald-brand dark:hover:text-gold'
-            }`}
+    <section
+      id="services"
+      className="finaura-explore w-full bg-[#F7F8FA] dark:bg-[#0A0D14] text-[#0F2342] dark:text-[#F8FAFC] -mt-20 pt-24 sm:pt-28 pb-16 -mb-8 min-h-[calc(100vh-72px)] overflow-x-clip"
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        {/* Compact Explore Header */}
+        <header className="space-y-5">
+          {/* Breadcrumb */}
+          <nav
+            aria-label="Breadcrumb"
+            className="flex flex-wrap items-center gap-1.5 text-xs text-[#64748B] dark:text-[#94A3B8]"
           >
-            <LayoutGrid size={14} />
-            <span>All 6 Verticals ({SERVICE_CATALOG.length})</span>
-          </button>
-
-          {SERVICE_VERTICALS.map((vertical) => {
-            const isActive = selectedView === vertical.slug;
-            const verticalCount = getServicesByVertical(vertical.slug).length;
-            return (
-              <button
-                key={vertical.slug}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => handleSelectView(vertical.slug)}
-                className={`px-4 py-2.5 rounded-xl lg:rounded-full text-[11px] font-bold uppercase tracking-wider flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                  isActive
-                    ? 'bg-emerald-brand text-white shadow-sm'
-                    : 'text-muted-foreground hover:bg-emerald-brand/10 hover:text-emerald-brand dark:hover:text-gold'
-                }`}
-              >
-                <VerticalIcon slug={vertical.slug} className="w-3.5 h-3.5" />
-                <span>
-                  {vertical.shortName} ({verticalCount})
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Instant Service Search & Availability Filter Bar */}
-      <div className="mb-10 bg-surface-card border border-navy/15 dark:border-gold/20 rounded-2xl p-3.5 sm:p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 shadow-xs">
-        <div className="relative flex-1 flex items-center">
-          <Search className="w-4 h-4 text-emerald-brand dark:text-gold absolute left-3.5 pointer-events-none" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            aria-label="Search individual financial services"
-            placeholder="Search any service (e.g. Step-up SIP, Super Top-up, Home Loan, GSTR-2B, Date of Exit, UAN)..."
-            className="w-full bg-surface-elevated border border-navy/15 dark:border-gold/20 focus:border-emerald-brand rounded-xl pl-10 pr-9 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              aria-label="Clear search query"
-              className="absolute right-3 text-muted-foreground hover:text-foreground cursor-pointer"
+            <Link
+              to="/"
+              className="hover:text-[#008A68] dark:hover:text-[#00B386] transition-colors font-medium"
             >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
+              Home
+            </Link>
+            <ChevronRight className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
+            {activeVertical ? (
+              <>
+                <Link
+                  to="/services"
+                  className="hover:text-[#008A68] dark:hover:text-[#00B386] transition-colors font-medium"
+                >
+                  Services
+                </Link>
+                <ChevronRight className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
+                <span className="text-[#0F2342] dark:text-[#F8FAFC] font-semibold" aria-current="page">
+                  {activeVertical.name}
+                </span>
+              </>
+            ) : (
+              <span className="text-[#0F2342] dark:text-[#F8FAFC] font-semibold" aria-current="page">
+                Services
+              </span>
+            )}
+          </nav>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {STATUS_FILTER_OPTIONS.map((opt) => {
-            const active = statusFilter === opt.value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => setStatusFilter(opt.value)}
-                className={`px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-navy dark:bg-emerald-brand text-white border-navy dark:border-emerald-brand'
-                    : 'bg-surface-elevated border-navy/12 dark:border-gold/20 text-muted-foreground hover:border-emerald-brand/45 hover:text-foreground'
-                }`}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+          {/* Title & Short Intro */}
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div className="space-y-2 max-w-3xl">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
+                <span className="text-[#008A68] dark:text-[#00B386] font-semibold">
+                  FinAura Explore
+                </span>
+                <span aria-hidden="true">&middot;</span>
+                <span>{SERVICE_VERTICALS.length} Verticals</span>
+                <span aria-hidden="true">&middot;</span>
+                <span>{SERVICE_CATALOG.length} Services &amp; Guides</span>
+                <span aria-hidden="true">&middot;</span>
+                <span>AMFI {SITE_CONFIG.amfiArn}</span>
+              </div>
+              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0F2342] dark:text-[#F8FAFC]">
+                Explore Financial Services
+              </h1>
+              <p className="text-sm sm:text-[15px] text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                Regular Plan mutual fund distribution via NJ Wealth ({SITE_CONFIG.amfiArn}) alongside structured educational guides across Insurance, Banking, Loans, Tax/GST &amp; Accounts, and PF/EPFO.
+              </p>
+            </div>
 
-      {/* Mode 1: All 6 Verticals Overview OR Active Filtered Results */}
-      {!activeVertical ? (
-        <div className="space-y-14">
-          {isFiltering ? (
-            <div className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs sm:text-sm font-semibold text-navy dark:text-white">
-                  Showing <span className="text-gold-dim dark:text-gold font-bold">{matchingServices.length}</span>{' '}
-                  matching service{matchingServices.length === 1 ? '' : 's'}
-                </p>
+            <div className="flex flex-wrap items-center gap-2 text-xs shrink-0">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#008A68]/25 bg-[#008A68]/8 text-[#007356] dark:border-[#00B386]/35 dark:bg-[#00B386]/12 dark:text-[#34D399] font-semibold tabular-nums">
+                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{verifiedCount} Investment</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#C9A84C]/35 bg-[#C9A84C]/10 text-[#7A6124] dark:border-[#C9A84C]/35 dark:bg-[#C9A84C]/12 dark:text-[#E8C97A] font-semibold tabular-nums">
+                <span>{SERVICE_CATALOG.length - verifiedCount} Learning</span>
+              </span>
+            </div>
+          </div>
+
+          {/* Universal Search & Availability Filter Bar */}
+          <div className="bg-white dark:bg-[#111622] border border-[#E2E8F0] dark:border-white/10 rounded-2xl p-3 sm:p-3.5 flex flex-col lg:flex-row lg:items-center gap-3 shadow-[0_1px_2px_rgba(15,35,66,0.04)]">
+            <div className="relative flex-1 min-w-0">
+              <Search
+                className="w-4 h-4 text-[#64748B] dark:text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Search financial services"
+                placeholder="Search any service (e.g. Mutual Funds, SIP, Health Insurance, Home Loan, ITR, GST, UAN)..."
+                className="w-full bg-[#F7F8FA] dark:bg-[#0A0D14] border border-[#E2E8F0] dark:border-white/10 focus:border-[#008A68] dark:focus:border-[#00B386] rounded-xl pl-10 pr-9 py-2.5 text-sm text-[#0F2342] dark:text-[#F8FAFC] placeholder:text-[#64748B] dark:placeholder:text-[#64748B] outline-none transition-colors"
+              />
+              {searchQuery && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setStatusFilter('all');
-                  }}
-                  className="text-xs font-bold uppercase tracking-wider text-gold-dim dark:text-gold hover:underline cursor-pointer"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search query"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F2342] dark:hover:text-white p-1 cursor-pointer"
                 >
-                  Reset Filters
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+              {STATUS_FILTER_OPTIONS.map((opt) => {
+                const active = statusFilter === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setStatusFilter(opt.value)}
+                    className={`px-3 py-2 rounded-lg text-xs font-semibold border whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#008A68] ${
+                      active
+                        ? 'bg-[#0F2342] border-[#0F2342] text-white dark:bg-[#008A68] dark:border-[#008A68]'
+                        : 'bg-[#F7F8FA] dark:bg-[#0A0D14] border-[#E2E8F0] dark:border-white/10 text-[#475569] dark:text-[#94A3B8] hover:border-[#008A68]/50 hover:text-[#0F2342] dark:hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+
+              {isFiltering && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="px-2.5 py-2 text-xs font-semibold text-[#008A68] dark:text-[#00B386] hover:underline whitespace-nowrap cursor-pointer"
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Horizontally Scrollable Category Tabs */}
+          <CategoryTabs selectedView={selectedView} onSelect={handleSelectView} />
+        </header>
+
+        {/* Main Dynamic Content */}
+        <AnimatePresence mode="wait">
+          {isFiltering ? (
+            <motion.div
+              key="filtered-results"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18 }}
+              className="space-y-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm font-medium text-[#0F2342] dark:text-[#F8FAFC] tabular-nums">
+                  Showing{' '}
+                  <strong className="font-bold text-[#008A68] dark:text-[#00B386]">
+                    {matchingServices.length}
+                  </strong>{' '}
+                  of {activeVertical ? getServicesByVertical(activeVertical.slug).length : SERVICE_CATALOG.length}{' '}
+                  service{matchingServices.length === 1 ? '' : 's'}
+                  {searchQuery.trim() ? (
+                    <span className="text-[#64748B] dark:text-[#94A3B8]">
+                      {' '}
+                      for &ldquo;{searchQuery.trim()}&rdquo;
+                    </span>
+                  ) : null}
+                </p>
+
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="text-xs font-semibold text-[#008A68] dark:text-[#00B386] hover:underline cursor-pointer"
+                >
+                  Clear all filters
                 </button>
               </div>
 
               {matchingServices.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {matchingServices.map((item) => {
-                    const parentVertical = getVerticalBySlug(item.verticalSlug);
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {matchingServices.map((item, idx) => {
+                    const parent = getVerticalBySlug(item.verticalSlug);
                     return (
-                      <article
+                      <ServiceCard
                         key={item.id}
-                        className="bg-surface-card border border-navy/12 dark:border-gold/18 hover:border-gold/45 rounded-3xl p-6 flex flex-col justify-between gap-4 shadow-sm transition-colors"
-                      >
-                        <div className="space-y-3">
-                          <div className="flex items-start justify-between gap-2">
-                            <div
-                              className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${getVerticalAccentClasses(
-                                item.verticalSlug
-                              )}`}
-                            >
-                              <ServiceIcon name={item.iconName} className="w-5 h-5" />
-                            </div>
-                            <span
-                              className={`px-2.5 py-0.5 rounded-full border text-[9px] font-bold uppercase tracking-wider text-right ${getAvailabilityBadgeClasses(
-                                item.authorization.status
-                              )}`}
-                            >
-                              {item.authorization.status}
-                            </span>
-                          </div>
-                          <div>
-                            <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-gold-dim dark:text-gold font-bold mb-1">
-                              {parentVertical?.name}
-                            </p>
-                            <h2 className="font-serif text-xl font-bold text-navy dark:text-white leading-snug">
-                              <Link
-                                to={`/services/${item.verticalSlug}/${item.slug}`}
-                                className="hover:text-gold-dim dark:hover:text-gold transition-colors"
-                              >
-                                {item.name}
-                              </Link>
-                            </h2>
-                          </div>
-                          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                            {item.shortDescription}
-                          </p>
-                        </div>
-
-                        <div className="pt-4 border-t border-gold/10 flex items-center justify-between gap-2">
-                          <Link
-                            to={`/services/${item.verticalSlug}/${item.slug}`}
-                            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gold-dim dark:text-gold hover:underline"
-                          >
-                            <span>View Full Guide</span>
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          </Link>
-                          <Link
-                            to={`/contact?service=${encodeURIComponent(item.enquiryValue)}`}
-                            className="text-[11px] font-semibold text-muted-foreground hover:text-stone-900 dark:hover:text-white"
-                          >
-                            Enquire
-                          </Link>
-                        </div>
-                      </article>
+                        item={item}
+                        verticalLabel={parent?.name}
+                        index={idx}
+                      />
                     );
                   })}
                 </div>
               ) : (
-                <div className="bg-surface-card border border-navy/12 dark:border-gold/18 rounded-3xl p-10 text-center space-y-3">
-                  <p className="text-sm text-muted-foreground">
-                    No services matched your current search or scope filter.
+                <div className="bg-white dark:bg-[#111622] border border-[#E2E8F0] dark:border-white/10 rounded-2xl p-10 text-center space-y-3">
+                  <p className="text-base font-semibold text-[#0F2342] dark:text-[#F8FAFC]">
+                    No matching services found
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery('');
-                      setStatusFilter('all');
-                    }}
-                    className="inline-flex items-center gap-2 bg-gold text-stone-950 font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-full hover:bg-gold-light transition-colors cursor-pointer"
-                  >
-                    Show All {SERVICE_CATALOG.length} Services
-                  </button>
+                  <p className="text-sm text-[#475569] dark:text-[#94A3B8] max-w-md mx-auto">
+                    Try searching a broader term like SIP, Health, FD, Home Loan, ITR, GST, or UAN, or reset your filters to view all {SERVICE_CATALOG.length} entries.
+                  </p>
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      onClick={clearFilters}
+                      className="inline-flex items-center gap-2 bg-[#008A68] hover:bg-[#007356] text-white font-semibold text-xs sm:text-sm px-5 py-2.5 rounded-xl transition-colors cursor-pointer"
+                    >
+                      Show All {SERVICE_CATALOG.length} Services
+                    </button>
+                  </div>
                 </div>
               )}
-            </div>
-          ) : (
-            <>
-              {/* 6 Vertical Cards Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {SERVICE_VERTICALS.map((vertical, idx) => {
-                  const verticalServices = getServicesByVertical(vertical.slug);
+
+              <FinancialToolsSection />
+            </motion.div>
+          ) : !activeVertical ? (
+            <motion.div
+              key="all-overview"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.2 }}
+              className="space-y-12"
+            >
+              {/* Angel One-inspired Quick Service Access Grid */}
+              <QuickAccessGrid />
+
+              {/* Popular Services Section (no fake metrics) */}
+              <PopularServicesSection />
+
+              {/* Six Compact Premium Category Sections */}
+              <div className="space-y-10">
+                {SERVICE_VERTICALS.map((vertical) => {
+                  const items = getServicesByVertical(vertical.slug);
+                  const authKey =
+                    vertical.slug === 'taxation-gst-accounting'
+                      ? 'taxation'
+                      : vertical.slug;
+                  const authMeta = SITE_CONFIG.serviceAuthorizations[authKey];
+                  const isInvestments = vertical.slug === 'investments';
+
                   return (
-                    <motion.article
+                    <section
                       key={vertical.slug}
-                      initial={{ opacity: 0, y: 16 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.35, delay: idx * 0.05, ease: [0.22, 1, 0.36, 1] }}
-                      whileHover={{ y: -4 }}
-                      className="group bg-surface-card border border-navy/12 dark:border-gold/18 rounded-3xl overflow-hidden flex flex-col justify-between shadow-sm hover:border-gold/45 transition-colors"
+                      id={`vertical-${vertical.slug}`}
+                      aria-labelledby={`heading-${vertical.slug}`}
+                      className={`rounded-2xl border p-5 sm:p-6 space-y-5 ${
+                        isInvestments
+                          ? 'bg-white dark:bg-[#111622] border-[#008A68]/30 dark:border-[#00B386]/30'
+                          : 'bg-white/75 dark:bg-[#111622]/70 border-[#E2E8F0] dark:border-white/10'
+                      }`}
                     >
-                      <div>
-                        <button
-                          type="button"
-                          onClick={() => handleSelectView(vertical.slug)}
-                          aria-label={`Open ${vertical.name} details`}
-                          className="relative block w-full aspect-video overflow-hidden bg-stone-950 cursor-pointer text-left"
-                        >
-                          <CinematicServiceImage
-                            slug={vertical.slug}
-                            alt={`${vertical.name} — ${vertical.tagline}`}
-                            className="group-hover:scale-105 transition-transform duration-500 ease-out"
-                          />
+                      {/* Section Header */}
+                      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 border-b border-[#E2E8F0] dark:border-white/10 pb-4">
+                        <div className="flex items-start gap-3.5 max-w-3xl">
                           <div
-                            aria-hidden="true"
-                            className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent"
-                          />
-                          <div className="absolute inset-x-0 bottom-0 p-5 flex items-end justify-between gap-3">
-                            <div>
-                              <p className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-gold-light">
-                                {vertical.number} &middot; {verticalServices.length} Services
-                              </p>
-                              <h2 className="font-serif text-2xl font-bold text-white leading-tight mt-0.5">
+                            className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${getVerticalIconSurface(
+                              vertical.slug
+                            )}`}
+                          >
+                            <VerticalIcon slug={vertical.slug} className="w-5 h-5" />
+                          </div>
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h2
+                                id={`heading-${vertical.slug}`}
+                                className="text-xl font-bold text-[#0F2342] dark:text-[#F8FAFC] tracking-tight"
+                              >
                                 {vertical.name}
                               </h2>
+                              <span className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8] tabular-nums">
+                                {items.length} services
+                              </span>
                             </div>
+                            <p className="text-xs sm:text-[13px] text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                              {vertical.tagline}
+                            </p>
+                            <p
+                              className={`text-[11px] font-medium ${
+                                authMeta.verified
+                                  ? 'text-[#007356] dark:text-[#34D399]'
+                                  : 'text-[#7A6124] dark:text-[#E8C97A]'
+                              }`}
+                            >
+                              {authMeta.scopeLabel}
+                            </p>
                           </div>
-                        </button>
+                        </div>
 
-                        <div className="p-6 pb-4 space-y-3">
-                          <p className="text-xs font-semibold text-gold-dim dark:text-gold">
-                            {vertical.tagline}
-                          </p>
-                          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                            {vertical.summary}
-                          </p>
-                          <div className="flex flex-wrap gap-1.5 pt-1">
-                            {verticalServices.slice(0, 4).map((svc) => (
-                              <Link
-                                key={svc.id}
-                                to={`/services/${vertical.slug}/${svc.slug}`}
-                                className="text-[11px] px-2.5 py-1 rounded-full border border-gold/20 bg-surface-elevated text-stone-800 dark:text-stone-200 hover:border-gold hover:text-gold-dim dark:hover:text-gold transition-colors"
-                              >
-                                {svc.name}
-                              </Link>
-                            ))}
-                            {verticalServices.length > 4 && (
-                              <button
-                                type="button"
-                                onClick={() => handleSelectView(vertical.slug)}
-                                className="text-[11px] px-2.5 py-1 rounded-full bg-gold/10 text-gold-dim dark:text-gold font-semibold cursor-pointer hover:bg-gold/20"
-                              >
-                                +{verticalServices.length - 4} more
-                              </button>
-                            )}
-                          </div>
+                        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                          {vertical.hasNjWealthActions && (
+                            <a
+                              href={SITE_CONFIG.investNowUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={`Opens external NJ Wealth partner portal (Partner Code ${SITE_CONFIG.njPartnerCode} · Regular Plans)`}
+                              className="inline-flex items-center gap-1.5 bg-[#008A68] hover:bg-[#007356] text-white text-xs font-semibold px-4 py-2 rounded-xl transition-colors whitespace-nowrap"
+                            >
+                              <span>Start Investing</span>
+                              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleSelectView(vertical.slug)}
+                            className="inline-flex items-center gap-1.5 border border-[#E2E8F0] dark:border-white/15 bg-[#F7F8FA] dark:bg-[#0A0D14] hover:border-[#008A68]/50 text-[#0F2342] dark:text-[#F8FAFC] text-xs font-semibold px-4 py-2 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
+                          >
+                            <span>Explore Section</span>
+                            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
                         </div>
                       </div>
 
-                      <div className="px-6 py-4 border-t border-navy/10 dark:border-gold/12 flex flex-wrap items-center justify-between gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleSelectView(vertical.slug)}
-                          className="inline-flex items-center gap-1.5 bg-navy hover:bg-navy-light dark:bg-emerald-brand dark:hover:bg-emerald-bright text-white font-bold text-[11px] uppercase tracking-wider px-4 py-2.5 rounded-full transition-colors cursor-pointer"
-                        >
-                          <span>Explore {verticalServices.length} Services</span>
-                        </button>
-
-                        <Link
-                          to={`/contact?service=${encodeURIComponent(vertical.contactServiceValue)}`}
-                          className="text-[11px] font-bold uppercase tracking-wider text-gold-dim dark:text-gold hover:underline px-2 py-1"
-                        >
-                          Enquire Now
-                        </Link>
+                      {/* Services Grid */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                        {items.map((svc, idx) => (
+                          <ServiceCard key={svc.id} item={svc} index={idx} />
+                        ))}
                       </div>
-                    </motion.article>
+                    </section>
                   );
                 })}
               </div>
 
-              {/* Complete A–Z / Vertical Service Directory Index for Direct Discovery */}
-              <div className="bg-surface-card border border-gold/20 rounded-3xl p-7 md:p-9 space-y-6">
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 border-b border-navy/12 dark:border-gold/18 pb-4">
-                  <div>
-                    <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-gold-dim dark:text-gold font-bold mb-1">
-                      Complete Directory Index
-                    </div>
-                    <h2 className="font-serif text-2xl md:text-3xl font-bold text-navy dark:text-white">
-                      All {SERVICE_CATALOG.length} Financial Services &amp; Guides
-                    </h2>
-                  </div>
-                  <p className="text-xs text-muted-foreground max-w-md">
-                    Click any service below to view its overview, eligibility considerations, documents checklist, step-by-step process, FAQs, and regulatory scope.
-                  </p>
-                </div>
+              {/* Financial Tools Integration */}
+              <FinancialToolsSection />
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {SERVICE_VERTICALS.map((vertical) => {
-                    const items = getServicesByVertical(vertical.slug);
-                    return (
-                      <div
-                        key={vertical.slug}
-                        className="rounded-2xl border border-navy/12 dark:border-gold/18 bg-surface-elevated p-5 space-y-3"
-                      >
-                        <div className="flex items-center justify-between gap-2 border-b border-gold/10 pb-2.5">
-                          <Link
-                            to={`/services/${vertical.slug}`}
-                            className="flex items-center gap-2 font-serif text-lg font-bold text-navy dark:text-white hover:text-gold-dim dark:hover:text-gold transition-colors"
-                          >
-                            <VerticalIcon slug={vertical.slug} className="w-4 h-4 text-gold-dim dark:text-gold" />
-                            <span>{vertical.name}</span>
-                          </Link>
-                          <span className="text-[10px] font-mono font-bold text-muted-foreground">
-                            {items.length}
-                          </span>
-                        </div>
-                        <ul className="space-y-1.5">
-                          {items.map((svc) => (
-                            <li key={svc.id}>
-                              <Link
-                                to={`/services/${svc.verticalSlug}/${svc.slug}`}
-                                className="group flex items-center justify-between gap-2 py-1 text-xs text-stone-800 dark:text-stone-200 hover:text-gold-dim dark:hover:text-gold transition-colors"
-                              >
-                                <span className="truncate font-medium">{svc.name}</span>
-                                <span
-                                  className={`shrink-0 px-1.5 py-0.5 rounded border text-[9px] font-bold uppercase ${getAvailabilityBadgeClasses(
-                                    svc.authorization.status
-                                  )}`}
-                                >
-                                  {svc.authorization.verified
-                                    ? 'Verified'
-                                    : svc.authorization.status === 'Coming Soon'
-                                      ? 'Soon'
-                                      : 'Guide'}
-                                </span>
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-      ) : (
-        /* Mode 2: Detailed Vertical Spotlight */
-        <motion.div
-          key={activeVertical.slug}
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25 }}
-          className="space-y-8"
-        >
-          {/* Spotlight Hero Card with Cinematic Backdrop Split */}
-          <div className="bg-surface-card border border-gold/25 rounded-[32px] overflow-hidden shadow-xl">
-            <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-              <div className="lg:col-span-5 relative min-h-[220px] sm:min-h-[280px] lg:min-h-full overflow-hidden bg-stone-950">
-                <CinematicServiceImage
-                  slug={activeVertical.slug}
-                  alt={`${activeVertical.name} — ${activeVertical.tagline}`}
-                  className="lg:h-full"
-                />
-                <div
+              {/* Compact Regulatory Footer Note */}
+              <div className="rounded-2xl border border-[#E2E8F0] dark:border-white/10 bg-white dark:bg-[#111622] p-4 sm:p-5 flex items-start gap-3 text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                <Info
+                  className="w-4 h-4 text-[#C9A84C] shrink-0 mt-0.5"
                   aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent lg:bg-gradient-to-r lg:from-black/35 lg:via-black/25 lg:to-black/60"
                 />
-                <div className="absolute bottom-5 left-6 right-6 lg:bottom-7 lg:left-7">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.16em] font-bold text-gold-light">
-                    Vertical {activeVertical.number} &middot; {activeVertical.badge}
-                  </p>
-                </div>
+                <p>
+                  <strong className="text-[#0F2342] dark:text-[#F8FAFC]">
+                    Regulatory Disclosure:
+                  </strong>{' '}
+                  {SITE_CONFIG.regulatoryDisclosures.sebiAmfiMandatoryWarning}{' '}
+                  {SITE_CONFIG.regulatoryDisclosures.notSebiRia}
+                </p>
               </div>
+            </motion.div>
+          ) : (
+            /* Single Vertical Dedicated View */
+            <motion.div
+              key={activeVertical.slug}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.2 }}
+              className="space-y-8"
+            >
+              {/* Compact Vertical Overview Card */}
+              <div className="bg-white dark:bg-[#111622] border border-[#E2E8F0] dark:border-white/10 rounded-2xl p-6 sm:p-7 space-y-5">
+                <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+                  <div className="flex items-start gap-4 max-w-3xl">
+                    <div
+                      className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${getVerticalIconSurface(
+                        activeVertical.slug
+                      )}`}
+                    >
+                      <VerticalIcon slug={activeVertical.slug} className="w-6 h-6" />
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-semibold text-[#64748B] dark:text-[#94A3B8]">
+                          Vertical {activeVertical.number}
+                        </span>
+                        <span aria-hidden="true" className="text-[#CBD5E1] dark:text-white/20">
+                          &middot;
+                        </span>
+                        <span
+                          className={`font-semibold ${
+                            activeAuthMeta?.verified
+                              ? 'text-[#008A68] dark:text-[#34D399]'
+                              : 'text-[#7A6124] dark:text-[#E8C97A]'
+                          }`}
+                        >
+                          {activeVertical.badge}
+                        </span>
+                      </div>
+                      <h2 className="text-2xl sm:text-3xl font-bold text-[#0F2342] dark:text-[#F8FAFC] tracking-tight">
+                        {activeVertical.name}
+                      </h2>
+                      <p className="text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                        {activeVertical.summary}
+                      </p>
+                    </div>
+                  </div>
 
-              <div className="lg:col-span-7 p-7 md:p-10 flex flex-col justify-between gap-6">
-                <div className="space-y-3">
-                  <p className="text-xs font-semibold text-gold-dim dark:text-gold uppercase tracking-[0.14em]">
-                    {activeVertical.tagline}
-                  </p>
-                  <h2 className="font-serif text-2xl md:text-4xl font-bold text-navy dark:text-white">
-                    {activeVertical.name}
-                  </h2>
-                  <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
-                    {activeVertical.summary}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap gap-3">
-                  {activeVertical.hasNjWealthActions && (
+                  <div className="flex flex-wrap gap-2.5 shrink-0">
+                    {activeVertical.hasNjWealthActions && (
+                      <a
+                        href={SITE_CONFIG.investNowUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={`Opens external NJ Wealth partner portal (Partner Code ${SITE_CONFIG.njPartnerCode} · Regular Plans)`}
+                        className="inline-flex items-center gap-1.5 bg-[#008A68] hover:bg-[#007356] text-white text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors whitespace-nowrap"
+                      >
+                        <span>Start Investing</span>
+                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                      </a>
+                    )}
+                    <Link
+                      to={`/contact?service=${encodeURIComponent(activeVertical.contactServiceValue)}`}
+                      className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors whitespace-nowrap ${
+                        activeVertical.hasNjWealthActions
+                          ? 'border border-[#E2E8F0] dark:border-white/15 bg-[#F7F8FA] dark:bg-[#0A0D14] text-[#0F2342] dark:text-[#F8FAFC] hover:border-[#008A68]/50'
+                          : 'bg-[#008A68] hover:bg-[#007356] text-white'
+                      }`}
+                    >
+                      <span>Enquire</span>
+                    </Link>
                     <a
-                      href={SITE_CONFIG.investNowUrl}
+                      href={buildWhatsAppUrl(activeVertical.name)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      title={`Opens external NJ Wealth partner portal (Partner Code ${SITE_CONFIG.njPartnerCode} • Regular Plans)`}
-                      className="inline-flex items-center gap-2 bg-gold text-stone-950 font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full hover:bg-gold-light transition-colors"
+                      className="inline-flex items-center gap-1.5 border border-[#008A68]/30 bg-[#008A68]/8 hover:bg-[#008A68]/15 text-[#007356] dark:text-[#34D399] text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors whitespace-nowrap"
                     >
-                      <span>Start Investing (NJ Portal)</span>
+                      <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                      <span>WhatsApp</span>
                     </a>
-                  )}
-
-                  <Link
-                    to={`/contact?service=${encodeURIComponent(activeVertical.contactServiceValue)}`}
-                    className={`inline-flex items-center gap-2 font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full transition-colors ${
-                      activeVertical.hasNjWealthActions
-                        ? 'border border-gold/30 text-navy dark:text-white hover:border-gold'
-                        : 'bg-emerald-brand hover:bg-emerald-bright text-white'
-                    }`}
-                  >
-                    <span>Enquire on Form</span>
-                  </Link>
-
-                  <a
-                    href={buildWhatsAppUrl(activeVertical.name)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 border border-emerald-500/35 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-full transition-colors"
-                  >
-                    <MessageCircle size={14} />
-                    <span>WhatsApp Desk</span>
-                  </a>
+                  </div>
                 </div>
 
-                {activeVertical.relatedCalculators.length > 0 && (
-                  <div className="pt-5 border-t border-navy/12 dark:border-gold/18 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
-                    <span className="font-bold uppercase tracking-wider text-muted-foreground">
-                      Related Calculators:
+                {/* Scope Notice */}
+                {activeAuthMeta && (
+                  <div
+                    className={`rounded-xl border p-4 flex items-start gap-3 text-xs leading-relaxed ${
+                      activeAuthMeta.verified
+                        ? 'border-[#008A68]/25 bg-[#008A68]/5 text-[#0F2342] dark:text-[#E2E8F0]'
+                        : 'border-[#C9A84C]/35 bg-[#C9A84C]/8 text-[#0F2342] dark:text-[#E2E8F0]'
+                    }`}
+                  >
+                    <Info
+                      className={`w-4 h-4 shrink-0 mt-0.5 ${
+                        activeAuthMeta.verified
+                          ? 'text-[#008A68] dark:text-[#34D399]'
+                          : 'text-[#8A6F30] dark:text-[#E8C97A]'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <div className="space-y-0.5">
+                      <p className="font-semibold">
+                        {activeAuthMeta.scopeLabel}{' '}
+                        <span className="font-normal text-[#64748B] dark:text-[#94A3B8]">
+                          &middot; {activeAuthMeta.registrationLabel}
+                        </span>
+                      </p>
+                      <p className="text-[#475569] dark:text-[#94A3B8]">{activeAuthMeta.notice}</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Related Calculators + Collapsible Readiness Checklist */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[#E2E8F0] dark:border-white/10">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="font-semibold text-[#64748B] dark:text-[#94A3B8]">
+                      Calculators:
                     </span>
                     {activeVertical.relatedCalculators.map((calc) => (
                       <Link
                         key={calc.tab}
                         to={`/calculators/${calc.tab}`}
-                        className="inline-flex items-center gap-1.5 font-semibold text-gold-dim dark:text-gold hover:underline"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F7F8FA] dark:bg-[#0A0D14] border border-[#E2E8F0] dark:border-white/10 text-[#0F2342] dark:text-[#E2E8F0] hover:border-[#008A68]/50 hover:text-[#008A68] dark:hover:text-[#00B386] font-medium transition-colors whitespace-nowrap"
                       >
-                        <Calculator size={12} />
+                        <Calculator className="w-3 h-3" aria-hidden="true" />
                         <span>{calc.label}</span>
                       </Link>
                     ))}
                   </div>
-                )}
-              </div>
-            </div>
-          </div>
 
-          {/* Explicit Regulatory Scope & Authorization Banner */}
-          {activeAuthMeta && (
-            <div
-              className={`p-5 rounded-2xl border flex items-start gap-3.5 text-xs leading-relaxed ${
-                activeAuthMeta.verified
-                  ? 'bg-emerald-500/5 border-emerald-500/25 text-stone-800 dark:text-stone-200'
-                  : 'bg-amber-500/10 border-amber-500/30 text-stone-900 dark:text-stone-100'
-              }`}
-            >
-              <Info
-                className={`w-4 h-4 shrink-0 mt-0.5 ${
-                  activeAuthMeta.verified
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-amber-600 dark:text-amber-400'
-                }`}
-              />
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2 font-bold uppercase tracking-wider text-[11px]">
-                  <span>{activeAuthMeta.scopeLabel}</span>
-                  <span className="text-muted-foreground font-mono font-semibold">
-                    &bull; {activeAuthMeta.registrationLabel}
-                  </span>
-                </div>
-                <p className="text-muted-foreground">{activeAuthMeta.notice}</p>
-              </div>
-            </div>
-          )}
-
-          {/* Individual Discoverable Services Grid for Active Vertical */}
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-serif text-2xl font-bold text-navy dark:text-white">
-                {activeVertical.name} Directory ({activeVerticalServices.length} Service{activeVerticalServices.length === 1 ? '' : 's'})
-              </h3>
-              {isFiltering && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setStatusFilter('all');
-                  }}
-                  className="text-xs font-bold uppercase tracking-wider text-gold-dim dark:text-gold hover:underline cursor-pointer"
-                >
-                  Clear Filter
-                </button>
-              )}
-            </div>
-
-            {activeVerticalServices.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {activeVerticalServices.map((item) => (
-                  <article
-                    key={item.id}
-                    className="bg-surface-card border border-navy/12 dark:border-gold/18 rounded-3xl p-6 flex flex-col justify-between shadow-sm hover:border-gold/45 transition-colors gap-5"
+                  <button
+                    type="button"
+                    onClick={() => setChecklistOpen((prev) => !prev)}
+                    aria-expanded={checklistOpen}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#008A68] dark:text-[#00B386] hover:underline whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
                   >
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div
-                          className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${getVerticalAccentClasses(
-                            item.verticalSlug
-                          )}`}
-                        >
-                          <ServiceIcon name={item.iconName} className="w-5 h-5" />
-                        </div>
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full border text-[9px] font-bold uppercase tracking-wider text-right ${getAvailabilityBadgeClasses(
-                            item.authorization.status
-                          )}`}
-                        >
-                          {item.authorization.status}
-                        </span>
-                      </div>
-
-                      <h4 className="font-serif text-xl font-bold text-navy dark:text-white leading-snug">
-                        <Link
-                          to={`/services/${item.verticalSlug}/${item.slug}`}
-                          className="hover:text-gold-dim dark:hover:text-gold transition-colors"
-                        >
-                          {item.name}
-                        </Link>
-                      </h4>
-
-                      <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                        {item.shortDescription}
-                      </p>
-
-                      <ul className="space-y-1.5 pt-2 border-t border-gold/10 text-xs text-stone-700 dark:text-stone-300">
-                        {item.keyFeatures.slice(0, 2).map((pt) => (
-                          <li key={pt} className="flex items-start gap-2">
-                            <span className="text-gold-dim dark:text-gold font-bold" aria-hidden="true">
-                              &mdash;
-                            </span>
-                            <span>{pt}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div className="pt-3 border-t border-navy/10 dark:border-gold/12 flex flex-wrap items-center justify-between gap-2">
-                      <Link
-                        to={`/services/${item.verticalSlug}/${item.slug}`}
-                        className="inline-flex items-center gap-1.5 bg-navy hover:bg-navy-light dark:bg-emerald-brand dark:hover:bg-emerald-bright text-white font-bold text-[11px] uppercase tracking-wider px-4 py-2 rounded-full transition-colors"
-                      >
-                        <span>View Full Guide</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                      <Link
-                        to={`/contact?service=${encodeURIComponent(item.enquiryValue)}`}
-                        className="text-[11px] font-bold uppercase tracking-wider text-gold-dim dark:text-gold hover:underline px-2 py-1"
-                      >
-                        Enquire
-                      </Link>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <div className="bg-surface-card border border-navy/12 dark:border-gold/18 rounded-3xl p-8 text-center text-sm text-muted-foreground">
-                No {activeVertical.name} services matched &ldquo;{searchQuery}&rdquo;.
-              </div>
-            )}
-          </div>
-
-          {/* Readiness Checklist & Support Desk */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-7 bg-surface-card border border-navy/12 dark:border-gold/18 rounded-3xl p-7">
-              <div className="text-[10px] font-mono uppercase tracking-widest text-gold-dim dark:text-gold font-bold mb-1.5">
-                Preparation Guide
-              </div>
-              <h3 className="font-serif text-xl font-bold text-navy dark:text-white mb-4">
-                {activeVertical.checklistTitle}
-              </h3>
-              <ul className="grid sm:grid-cols-2 gap-3">
-                {activeVertical.checklist.map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-surface-elevated border border-gold/10 text-xs text-stone-800 dark:text-stone-200 leading-relaxed"
-                  >
-                    <CheckCircle className="w-4 h-4 text-gold-dim dark:text-gold shrink-0 mt-0.5" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="lg:col-span-5 bg-surface-card border border-gold/20 rounded-3xl p-7 flex flex-col justify-between gap-5">
-              <div>
-                <div className="text-[10px] font-mono uppercase tracking-widest text-gold-dim dark:text-gold font-bold mb-1.5">
-                  Questions on This Vertical?
+                    <span>{activeVertical.checklistTitle}</span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                        checklistOpen ? 'rotate-180' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
                 </div>
-                <h3 className="font-serif text-xl font-bold text-navy dark:text-white mb-2">
-                  Speak With Our Support Desk
-                </h3>
-                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                  Connect with{' '}
-                  <strong className="text-navy dark:text-white">{SITE_CONFIG.founderName}</strong>{' '}
-                  (AMFI {SITE_CONFIG.amfiArn}) for mutual fund distribution queries or general educational clarity—never share OTPs or passwords.
+
+                <AnimatePresence initial={false}>
+                  {checklistOpen && (
+                    <motion.ul
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.16 }}
+                      className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2"
+                    >
+                      {activeVertical.checklist.map((item) => (
+                        <li
+                          key={item}
+                          className="flex items-start gap-2.5 p-3 rounded-xl bg-[#F7F8FA] dark:bg-[#0A0D14] border border-[#E2E8F0] dark:border-white/8 text-xs text-[#334155] dark:text-[#CBD5E1] leading-relaxed"
+                        >
+                          <CheckCircle2
+                            className="w-4 h-4 text-[#008A68] dark:text-[#00B386] shrink-0 mt-0.5"
+                            aria-hidden="true"
+                          />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </motion.ul>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* Active Vertical Services Grid */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="text-lg font-bold text-[#0F2342] dark:text-[#F8FAFC]">
+                    All {activeVertical.name} ({getServicesByVertical(activeVertical.slug).length})
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectView('all')}
+                    className="text-xs font-semibold text-[#008A68] dark:text-[#00B386] hover:underline cursor-pointer"
+                  >
+                    View all 6 verticals
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {getServicesByVertical(activeVertical.slug).map((svc, idx) => (
+                    <ServiceCard key={svc.id} item={svc} index={idx} />
+                  ))}
+                </div>
+              </div>
+
+              {/* Support Desk Strip */}
+              <div className="bg-white dark:bg-[#111622] border border-[#E2E8F0] dark:border-white/10 rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="space-y-1 max-w-2xl">
+                  <h3 className="text-base font-bold text-[#0F2342] dark:text-[#F8FAFC]">
+                    Need clarity on {activeVertical.name}?
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                    Reach {SITE_CONFIG.founderName} (AMFI {SITE_CONFIG.amfiArn}) for mutual fund distribution queries or general educational literacy. Never share OTPs, PINs, or passwords.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2.5 shrink-0">
+                  <a
+                    href={SITE_CONFIG.phoneHref}
+                    className="inline-flex items-center gap-1.5 bg-[#0F2342] hover:bg-[#16315B] dark:bg-[#008A68] dark:hover:bg-[#00B386] text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition-colors whitespace-nowrap"
+                  >
+                    <PhoneCall className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Call {SITE_CONFIG.phoneDisplay}</span>
+                  </a>
+                  <Link
+                    to={`/contact?service=${encodeURIComponent(activeVertical.contactServiceValue)}`}
+                    className="inline-flex items-center gap-1.5 border border-[#E2E8F0] dark:border-white/15 text-[#0F2342] dark:text-[#F8FAFC] hover:border-[#008A68]/50 text-xs font-semibold px-4 py-2.5 rounded-xl transition-colors whitespace-nowrap"
+                  >
+                    <span>Send Enquiry</span>
+                  </Link>
+                </div>
+              </div>
+
+              <FinancialToolsSection />
+
+              <div className="rounded-2xl border border-[#E2E8F0] dark:border-white/10 bg-white dark:bg-[#111622] p-4 sm:p-5 flex items-start gap-3 text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                <Info className="w-4 h-4 text-[#C9A84C] shrink-0 mt-0.5" aria-hidden="true" />
+                <p>
+                  <strong className="text-[#0F2342] dark:text-[#F8FAFC]">
+                    Regulatory &amp; Scope Disclosure:
+                  </strong>{' '}
+                  {activeVertical.disclosure}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-3">
-                <a
-                  href={SITE_CONFIG.phoneHref}
-                  className="inline-flex items-center gap-2 bg-gold text-stone-950 font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-full hover:bg-gold-light transition-colors"
-                >
-                  <PhoneCall size={14} />
-                  <span>Call {SITE_CONFIG.phoneDisplay}</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={() => handleSelectView('all')}
-                  className="inline-flex items-center gap-2 border border-gold/30 text-navy dark:text-white font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-full hover:border-gold transition-colors cursor-pointer"
-                >
-                  <span>View All 6 Verticals</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Vertical-Specific Regulatory Disclosure */}
-          <div className="p-4 rounded-2xl bg-surface-elevated border border-gold/15 flex items-start gap-3 text-xs text-muted-foreground leading-relaxed">
-            <Info className="w-4 h-4 text-gold-dim dark:text-gold shrink-0 mt-0.5" />
-            <p>
-              <strong className="text-stone-900 dark:text-white">Regulatory &amp; Scope Disclosure:</strong>{' '}
-              {activeVertical.disclosure}
-            </p>
-          </div>
-        </motion.div>
-      )}
-
-      {/* Bottom Calculators & NJ Wealth Banner */}
-      <div className="mt-10 bg-surface-card border border-navy/15 dark:border-gold/20 rounded-3xl p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xs">
-        <div className="space-y-1 text-center md:text-left">
-          <h3 className="font-serif text-2xl font-bold text-navy dark:text-white">
-            Want to model SIP, PPF, GST, Loan EMI, EPF, or Income Tax?
-          </h3>
-          <p className="text-xs sm:text-sm text-muted-foreground">
-            Use our {CALCULATOR_REGISTRY.length} illustrative financial calculators or open a Regular Plan mutual fund account externally via NJ Wealth ({SITE_CONFIG.amfiArn}; not a SEBI RIA).
-          </p>
-        </div>
-        <div className="flex flex-wrap justify-center gap-3 shrink-0">
-          <Link
-            to="/calculators"
-            className="inline-flex items-center gap-2 border border-navy/25 dark:border-gold/40 text-navy dark:text-gold font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full hover:border-emerald-brand hover:text-emerald-brand dark:hover:bg-gold/10 transition-colors whitespace-nowrap"
-          >
-            <span>Open Calculators</span>
-          </Link>
-          <a
-            href={SITE_CONFIG.investNowUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={`Opens external NJ Wealth partner portal (Partner Code ${SITE_CONFIG.njPartnerCode} • Regular Plans)`}
-            className="inline-flex items-center gap-2 bg-emerald-brand hover:bg-emerald-bright text-white font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full transition-colors whitespace-nowrap"
-          >
-            <span>Start Investing (NJ Portal)</span>
-          </a>
-        </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </section>
   );

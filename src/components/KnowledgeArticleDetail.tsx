@@ -44,7 +44,10 @@ export const KnowledgeArticleDetail: React.FC<KnowledgeArticleDetailProps> = ({
   }, [article.id]);
 
   const relatedCalculators = useMemo(
-    () => article.relatedCalculatorIds.map((id) => getCalculatorEntry(id)).filter(Boolean),
+    () =>
+      article.relatedCalculatorIds
+        .map((id) => getCalculatorEntry(id))
+        .filter((calc): calc is NonNullable<typeof calc> => Boolean(calc)),
     [article.relatedCalculatorIds]
   );
 

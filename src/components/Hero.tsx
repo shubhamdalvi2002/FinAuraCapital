@@ -4,27 +4,12 @@ import { HeroBackground } from './HeroBackground';
 import { motion } from 'motion/react';
 import { FinauraLogo } from './FinauraLogo';
 import { SITE_CONFIG } from '../config/site';
-import { SERVICE_VERTICALS, ServiceVerticalSlug } from '../data/servicesData';
-import { VerticalIcon } from './VerticalIcon';
-
-const SUPPORTING_SERVICE_CUES: Record<ServiceVerticalSlug, string> = {
-  investments: 'Regular Plan Mutual Funds & SIP',
-  insurance: 'Protection Awareness Guide',
-  banking: 'Liquidity & Emergency Buffer',
-  loans: 'Credit Readiness & EMI Guide',
-  'taxation-gst-accounting': 'Tax Estimates & Doc Prep',
-  'pf-epfo': 'UAN & EPFO Literacy',
-};
 
 export const Hero: React.FC = () => {
-  const supportingVerticals = SERVICE_VERTICALS.filter(
-    (v) => v.slug !== 'investments'
-  );
-
   return (
     <section
       id="hero"
-      className="flex flex-col items-center justify-center text-center px-6 pt-32 md:pt-36 pb-16 md:pb-20 relative overflow-hidden"
+      className="flex flex-col items-center justify-center text-center px-6 pt-28 md:pt-32 pb-20 md:pb-24 min-h-[calc(100vh-180px)] relative overflow-hidden"
     >
       <HeroBackground />
 
@@ -117,78 +102,6 @@ export const Hero: React.FC = () => {
           </div>
         </motion.div>
       </div>
-
-      {/* Supporting Services Strip */}
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.55, delay: 0.44 }}
-        className="mt-14 pt-8 border-t border-gold/15 w-full max-w-5xl relative z-10"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4 text-left">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
-            Educational Financial Verticals &amp; Support
-          </p>
-          <Link
-            to="/services"
-            className="text-xs font-semibold text-gold-dim dark:text-gold hover:underline inline-flex items-center gap-1"
-          >
-            View all 6 verticals
-          </Link>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          {supportingVerticals.map((v, idx) => (
-            <SupportingServiceCard
-              key={v.slug}
-              slug={v.slug}
-              label={v.shortName}
-              cue={SUPPORTING_SERVICE_CUES[v.slug]}
-              index={idx}
-            />
-          ))}
-        </div>
-      </motion.div>
     </section>
   );
 };
-
-interface SupportingServiceCardProps {
-  slug: ServiceVerticalSlug;
-  label: string;
-  cue: string;
-  index: number;
-}
-
-const SupportingServiceCard: React.FC<SupportingServiceCardProps> = ({
-  slug,
-  label,
-  cue,
-  index,
-}) => (
-  <motion.div
-    initial={{ opacity: 0, y: 12 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{
-      duration: 0.4,
-      delay: 0.48 + index * 0.05,
-      ease: [0.22, 1, 0.36, 1],
-    }}
-    whileHover={{ y: -3 }}
-  >
-    <Link
-      to={`/services/${slug}`}
-      className="h-full flex flex-col items-start justify-between p-3.5 rounded-xl bg-surface-card border border-gold/15 hover:border-gold/50 hover:bg-gold/5 transition-colors group text-left"
-    >
-      <div className="flex items-center gap-2 text-gold-dim dark:text-gold mb-1.5">
-        <VerticalIcon slug={slug} className="w-4 h-4 group-hover:scale-110 transition-transform" />
-        <span className="text-xs font-bold text-stone-900 dark:text-white tracking-wide leading-tight">
-          {label}
-        </span>
-      </div>
-      <span className="text-[11px] text-muted-foreground leading-snug">
-        {cue}
-      </span>
-    </Link>
-  </motion.div>
-);
-
