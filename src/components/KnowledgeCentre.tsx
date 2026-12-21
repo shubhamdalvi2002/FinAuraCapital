@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -28,16 +28,27 @@ import {
   KnowledgeDifficulty,
   KnowledgeSubjectCategorySlug,
 } from '../data/knowledge/types';
+import { lazyWithRetry } from '../lib/lazyWithRetry';
 import { KnowledgeArticleCard } from './knowledge/KnowledgeArticleCard';
-import { GlossaryDirectory } from './knowledge/GlossaryDirectory';
-import { GuidesChecklistPanel } from './knowledge/GuidesChecklistPanel';
-import { FinancialQuizzesPanel } from './knowledge/FinancialQuizzesPanel';
 import {
+  AnimatedCounter,
   AnimatedSection,
+  HorizontalShowcase,
+  PremiumButton,
   PremiumCard,
   PremiumPageLayout,
   RevealText,
 } from './premium';
+
+const GlossaryDirectory = lazyWithRetry(() =>
+  import('./knowledge/GlossaryDirectory').then((m) => ({ default: m.GlossaryDirectory }))
+);
+const GuidesChecklistPanel = lazyWithRetry(() =>
+  import('./knowledge/GuidesChecklistPanel').then((m) => ({ default: m.GuidesChecklistPanel }))
+);
+const FinancialQuizzesPanel = lazyWithRetry(() =>
+  import('./knowledge/FinancialQuizzesPanel').then((m) => ({ default: m.FinancialQuizzesPanel }))
+);
 
 export type KnowledgeHubTab = 'articles' | 'glossary' | 'guides' | 'quizzes';
 
@@ -175,6 +186,7 @@ export const KnowledgeCentre: React.FC<KnowledgeCentreProps> = ({
               </p>
               <RevealText
                 as="h1"
+                masked
                 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.03em] text-[#1D1D1F] dark:text-[#F5F5F7] leading-[1.08] [text-wrap:balance]"
               >
                 {activeCategoryMeta
@@ -190,19 +202,19 @@ export const KnowledgeCentre: React.FC<KnowledgeCentreProps> = ({
 
             <div className="flex flex-wrap items-center gap-3 text-xs text-[#6E6E73] dark:text-[#A1A1A6] shrink-0 pb-1">
               <span className="tabular-nums font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                {KNOWLEDGE_ARTICLES.length} Articles
+                <AnimatedCounter value={KNOWLEDGE_ARTICLES.length} /> Articles
               </span>
               <span aria-hidden="true">&middot;</span>
               <span className="tabular-nums font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                {GLOSSARY_TERMS.length} Terms
+                <AnimatedCounter value={GLOSSARY_TERMS.length} /> Terms
               </span>
               <span aria-hidden="true">&middot;</span>
               <span className="tabular-nums font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                {GUIDE_CHECKLISTS.length} Checklists
+                <AnimatedCounter value={GUIDE_CHECKLISTS.length} /> Checklists
               </span>
               <span aria-hidden="true">&middot;</span>
               <span className="tabular-nums font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-                7 Quizzes
+                <AnimatedCounter value={7} /> Quizzes
               </span>
             </div>
           </div>
@@ -447,21 +459,17 @@ export const KnowledgeCentre: React.FC<KnowledgeCentreProps> = ({
 
             {/* Featured Reading Guides */}
             {selectedCategory === 'all' && searchQuery.trim() === '' && difficulty === 'all' && (
-              <AnimatedSection className="space-y-5">
-                <div className="space-y-1">
-                  <h2 className="text-2xl font-bold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    Featured Reading Guides
-                  </h2>
-                  <p className="text-sm text-[#6E6E73] dark:text-[#A1A1A6]">
-                    Foundational topics across mutual funds, health/term protection, and bank safety.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+              <AnimatedSection>
+                <HorizontalShowcase
+                  title="Featured Reading Guides"
+                  subtitle="Foundational topics across mutual funds, health/term protection, and bank safety."
+                  ariaLabel="Featured educational reading guides"
+                  itemClassName="md:w-[340px] lg:w-[376px] md:shrink-0"
+                >
                   {featuredArticles.map((article) => (
                     <KnowledgeArticleCard key={article.id} article={article} compact />
                   ))}
-                </div>
+                </HorizontalShowcase>
               </AnimatedSection>
             )}
 
@@ -502,18 +510,17 @@ export const KnowledgeCentre: React.FC<KnowledgeCentreProps> = ({
                   <p className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                     No articles matched your search or difficulty filter.
                   </p>
-                  <button
-                    type="button"
+                  <PremiumButton
+                    variant="primary"
                     onClick={() => {
                       setSelectedCategory('all');
                       setSearchQuery('');
                       setDifficulty('all');
                       navigate('/knowledge');
                     }}
-                    className="px-5 py-2.5 rounded-full bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold cursor-pointer transition-colors"
                   >
                     Reset Filters
-                  </button>
+                  </PremiumButton>
                 </PremiumCard>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
@@ -526,9 +533,39 @@ export const KnowledgeCentre: React.FC<KnowledgeCentreProps> = ({
           </div>
         )}
 
-        {activeTab === 'glossary' && <GlossaryDirectory />}
-        {activeTab === 'guides' && <GuidesChecklistPanel />}
-        {activeTab === 'quizzes' && <FinancialQuizzesPanel />}
+        {activeTab === 'glossary' && (
+          <Suspense
+            fallback={
+              <PremiumCard className="p-10 text-center text-sm text-[#6E6E73] dark:text-[#A1A1A6]">
+                Loading glossary...
+              </PremiumCard>
+            }
+          >
+            <GlossaryDirectory />
+          </Suspense>
+        )}
+        {activeTab === 'guides' && (
+          <Suspense
+            fallback={
+              <PremiumCard className="p-10 text-center text-sm text-[#6E6E73] dark:text-[#A1A1A6]">
+                Loading checklists...
+              </PremiumCard>
+            }
+          >
+            <GuidesChecklistPanel />
+          </Suspense>
+        )}
+        {activeTab === 'quizzes' && (
+          <Suspense
+            fallback={
+              <PremiumCard className="p-10 text-center text-sm text-[#6E6E73] dark:text-[#A1A1A6]">
+                Loading quizzes...
+              </PremiumCard>
+            }
+          >
+            <FinancialQuizzesPanel />
+          </Suspense>
+        )}
 
         {/* Educational & Regulatory Disclosure Footer */}
         <PremiumCard className="p-5 sm:p-6 flex items-start gap-3.5">

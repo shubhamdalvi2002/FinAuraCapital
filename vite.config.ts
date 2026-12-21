@@ -34,10 +34,48 @@ export default defineConfig({
     outDir: 'dist',
     rollupOptions: {
       output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-          'motion-vendor': ['motion'],
-          'charts-vendor': ['recharts'],
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (
+              id.includes('/react/') ||
+              id.includes('/react-dom/') ||
+              id.includes('/react-router/') ||
+              id.includes('/react-router-dom/') ||
+              id.includes('/scheduler/')
+            ) {
+              return 'react-vendor';
+            }
+            if (id.includes('/motion/') || id.includes('/framer-motion/')) {
+              return 'motion-vendor';
+            }
+            if (
+              id.includes('/recharts/') ||
+              id.includes('/d3-') ||
+              id.includes('/victory-vendor/')
+            ) {
+              return 'charts-vendor';
+            }
+            if (id.includes('/lucide-react/')) {
+              return 'icons-vendor';
+            }
+            return undefined;
+          }
+
+          const normalized = id.replace(/\\/g, '/');
+          if (
+            normalized.includes('/src/data/catalog/') ||
+            normalized.endsWith('/src/data/servicesData.ts') ||
+            normalized.endsWith('/src/data/catalogTypes.ts')
+          ) {
+            return 'services-data';
+          }
+          if (
+            normalized.includes('/src/data/knowledge/articles/') ||
+            normalized.endsWith('/src/data/knowledge/articles.ts')
+          ) {
+            return 'knowledge-articles-data';
+          }
+          return undefined;
         },
       },
     },

@@ -10,7 +10,7 @@ import {
 import { FinancialServiceItem } from '../../data/servicesData';
 import { SITE_CONFIG } from '../../config/site';
 import { CalculatorIconBadge } from './calculatorIcons';
-import { RevealText } from '../premium';
+import { PremiumButton, RevealText } from '../premium';
 
 interface CalculatorPageShellProps {
   activeEntry: CalculatorRegistryEntry;
@@ -71,14 +71,14 @@ export const CalculatorPageShell: React.FC<CalculatorPageShellProps> = ({
             <ArrowLeft size={13} aria-hidden="true" />
             <span>All Calculators</span>
           </Link>
-          <button
-            type="button"
+          <PremiumButton
+            variant="dark"
             onClick={onOpenBulkPdf}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#1D1D1F] hover:bg-[#0F172A] dark:bg-[#059669] dark:hover:bg-[#047857] text-xs font-semibold text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-3.5 py-2 text-xs sm:text-xs dark:bg-[#059669] dark:hover:bg-[#047857] dark:text-white"
           >
             <Download size={13} aria-hidden="true" />
             <span>Bulk PDF ({CALCULATOR_REGISTRY.length})</span>
-          </button>
+          </PremiumButton>
         </div>
       </div>
 
@@ -108,6 +108,7 @@ export const CalculatorPageShell: React.FC<CalculatorPageShellProps> = ({
             </div>
             <RevealText
               as="h1"
+              masked
               className="text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-[#1D1D1F] dark:text-[#F5F5F7] leading-tight [text-wrap:balance]"
             >
               {activeEntry.name}

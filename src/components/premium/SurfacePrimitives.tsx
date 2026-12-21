@@ -1,5 +1,5 @@
 import React from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ChevronDown } from 'lucide-react';
 import { APPLE_EASE, useDesktopSpotlight } from './MotionPrimitives';
 
@@ -88,44 +88,56 @@ export const PremiumAccordion: React.FC<{
   onToggle: () => void;
   children: React.ReactNode;
   className?: string;
-}> = ({ title, subtitle, isOpen, onToggle, children, className = '' }) => (
-  <div className={`border-b border-[#E5E7EB] dark:border-white/10 ${className}`}>
-    <button
-      type="button"
-      aria-expanded={isOpen}
-      onClick={onToggle}
-      className="w-full py-5 flex items-start justify-between gap-4 text-left cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#059669] rounded-lg"
-    >
-      <div className="min-w-0 space-y-0.5">
-        <span className="block text-sm sm:text-[15px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] group-hover:text-[#059669] dark:group-hover:text-[#34D399] transition-colors">
-          {title}
-        </span>
-        {subtitle && (
-          <span className="block text-xs text-[#6E6E73] dark:text-[#A1A1A6]">{subtitle}</span>
-        )}
-      </div>
-      <ChevronDown
-        className={`w-4 h-4 text-[#6E6E73] dark:text-[#A1A1A6] shrink-0 mt-1 transition-transform duration-200 ${
-          isOpen ? 'rotate-180 text-[#059669] dark:text-[#34D399]' : ''
-        }`}
-        aria-hidden="true"
-      />
-    </button>
-    <AnimatePresence initial={false}>
-      {isOpen && (
-        <motion.div
-          initial={{ opacity: 0, y: -4 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -4 }}
-          transition={{ duration: 0.18, ease: APPLE_EASE }}
-          className="pb-5 text-sm text-[#6E6E73] dark:text-[#A1A1A6] leading-relaxed"
-        >
-          {children}
-        </motion.div>
+}> = ({ title, subtitle, isOpen, onToggle, children, className = '' }) => {
+  const prefersReduced = useReducedMotion();
+
+  return (
+    <div className={`border-b border-[#E5E7EB] dark:border-white/10 ${className}`}>
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        onClick={onToggle}
+        className="w-full py-5 flex items-start justify-between gap-4 text-left cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#059669] rounded-lg"
+      >
+        <div className="min-w-0 space-y-0.5">
+          <span className="block text-sm sm:text-[15px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] group-hover:text-[#059669] dark:group-hover:text-[#34D399] transition-colors">
+            {title}
+          </span>
+          {subtitle && (
+            <span className="block text-xs text-[#6E6E73] dark:text-[#A1A1A6]">{subtitle}</span>
+          )}
+        </div>
+        <ChevronDown
+          className={`w-4 h-4 text-[#6E6E73] dark:text-[#A1A1A6] shrink-0 mt-1 transition-transform duration-200 ${
+            isOpen ? 'rotate-180 text-[#059669] dark:text-[#34D399]' : ''
+          }`}
+          aria-hidden="true"
+        />
+      </button>
+      {prefersReduced ? (
+        isOpen ? (
+          <div className="pb-5 text-sm text-[#6E6E73] dark:text-[#A1A1A6] leading-relaxed">
+            {children}
+          </div>
+        ) : null
+      ) : (
+        <AnimatePresence initial={false}>
+          {isOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18, ease: APPLE_EASE }}
+              className="pb-5 text-sm text-[#6E6E73] dark:text-[#A1A1A6] leading-relaxed"
+            >
+              {children}
+            </motion.div>
+          )}
+        </AnimatePresence>
       )}
-    </AnimatePresence>
-  </div>
-);
+    </div>
+  );
+};
 
 export const FinancialResultCard: React.FC<{
   label: string;

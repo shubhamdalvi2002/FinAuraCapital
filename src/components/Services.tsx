@@ -37,7 +37,9 @@ import { QuickAccessGrid } from './services/QuickAccessGrid';
 import { ServiceCard, getVerticalIconSurface } from './services/ServiceCard';
 import {
   APPLE_EASE,
+  AnimatedCounter,
   AnimatedSection,
+  PremiumButton,
   PremiumCard,
   PremiumPageLayout,
   RevealText,
@@ -155,14 +157,19 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
                   FinAura Explore
                 </span>
                 <span aria-hidden="true">&middot;</span>
-                <span>{SERVICE_VERTICALS.length} Verticals</span>
+                <span>
+                  <AnimatedCounter value={SERVICE_VERTICALS.length} /> Verticals
+                </span>
                 <span aria-hidden="true">&middot;</span>
-                <span>{SERVICE_CATALOG.length} Services &amp; Guides</span>
+                <span>
+                  <AnimatedCounter value={SERVICE_CATALOG.length} /> Services &amp; Guides
+                </span>
                 <span aria-hidden="true">&middot;</span>
                 <span>AMFI {SITE_CONFIG.amfiArn}</span>
               </div>
               <RevealText
                 as="h1"
+                masked
                 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.03em] leading-[1.08] text-[#1D1D1F] dark:text-[#F5F5F7]"
               >
                 Explore Financial Services
@@ -175,10 +182,14 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
             <div className="flex flex-wrap items-center gap-2 text-xs shrink-0 pb-1">
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#059669]/25 bg-[#059669]/8 text-[#047857] dark:border-[#34D399]/30 dark:bg-[#059669]/15 dark:text-[#34D399] font-semibold tabular-nums">
                 <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{verifiedCount} Investment</span>
+                <span>
+                  <AnimatedCounter value={verifiedCount} /> Investment
+                </span>
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#D4AF37]/35 bg-[#D4AF37]/10 text-[#8A6A16] dark:border-[#D4AF37]/35 dark:bg-[#D4AF37]/12 dark:text-[#E8C97A] font-semibold tabular-nums">
-                <span>{SERVICE_CATALOG.length - verifiedCount} Learning</span>
+                <span>
+                  <AnimatedCounter value={SERVICE_CATALOG.length - verifiedCount} /> Learning
+                </span>
               </span>
             </div>
           </div>
@@ -306,13 +317,9 @@ export const Services: React.FC<ServicesProps> = ({ activeVerticalSlug }) => {
                     Try searching a broader term like SIP, Health, FD, Home Loan, ITR, GST, or UAN, or reset your filters to view all {SERVICE_CATALOG.length} entries.
                   </p>
                   <div className="pt-2">
-                    <button
-                      type="button"
-                      onClick={clearFilters}
-                      className="inline-flex items-center gap-2 bg-[#059669] hover:bg-[#047857] text-white font-semibold text-xs sm:text-sm px-5 py-2.5 rounded-full transition-colors cursor-pointer"
-                    >
+                    <PremiumButton variant="primary" onClick={clearFilters}>
                       Show All {SERVICE_CATALOG.length} Services
-                    </button>
+                    </PremiumButton>
                   </div>
                 </PremiumCard>
               )}

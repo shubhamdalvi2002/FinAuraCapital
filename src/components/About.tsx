@@ -78,6 +78,7 @@ export const About: React.FC = () => {
           </RevealText>
           <RevealText
             as="h1"
+            masked
             delay={0.05}
             className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-[-0.03em] leading-[1.06] text-[#1D1D1F] dark:text-[#F5F5F7] [text-wrap:balance]"
           >

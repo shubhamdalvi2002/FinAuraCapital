@@ -37,6 +37,7 @@ import {
   PremiumCard,
   PremiumPageLayout,
   RevealText,
+  ScrollStorySection,
 } from './premium';
 
 interface ServiceDetailProps {
@@ -139,6 +140,7 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
 
               <RevealText
                 as="h1"
+                masked
                 className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] leading-[1.1] text-[#1D1D1F] dark:text-[#F5F5F7]"
               >
                 {service.name}
@@ -347,7 +349,7 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
             </AnimatedSection>
 
             {/* Process & Steps */}
-            <AnimatedSection id="process" className="scroll-mt-24">
+            <ScrollStorySection id="process" className="scroll-mt-24">
               <PremiumCard className="p-6 sm:p-8 space-y-5">
                 <h2 className="text-lg sm:text-xl font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-tight">
                   Process &amp; Steps
@@ -366,7 +368,7 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
                   ))}
                 </ol>
               </PremiumCard>
-            </AnimatedSection>
+            </ScrollStorySection>
 
             {/* Key Exclusions & Risks */}
             <AnimatedSection id="risks">

@@ -11,7 +11,7 @@ import {
 } from '../../lib/calculatorRegistry';
 import { SITE_CONFIG } from '../../config/site';
 import { CalculatorIconBadge } from './calculatorIcons';
-import { RevealText, useDesktopSpotlight } from '../premium';
+import { AnimatedCounter, PremiumButton, RevealText, useDesktopSpotlight } from '../premium';
 
 interface CalculatorDirectoryProps {
   searchQuery: string;
@@ -115,10 +115,12 @@ export const CalculatorDirectory: React.FC<CalculatorDirectoryProps> = ({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 pb-8 border-b border-[#E5E7EB] dark:border-white/10">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#059669] dark:text-[#34D399] mb-2 tabular-nums">
-            {CALCULATOR_REGISTRY.length} Financial Calculators · {CALCULATOR_CATEGORIES.length} Categories
+            <AnimatedCounter value={CALCULATOR_REGISTRY.length} /> Financial Calculators ·{' '}
+            <AnimatedCounter value={CALCULATOR_CATEGORIES.length} /> Categories
           </p>
           <RevealText
             as="h1"
+            masked
             className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.03em] text-[#1D1D1F] dark:text-[#F5F5F7] [text-wrap:balance]"
           >
             Plan every rupee with precision
@@ -128,14 +130,14 @@ export const CalculatorDirectory: React.FC<CalculatorDirectoryProps> = ({
           </p>
         </div>
 
-        <button
-          type="button"
+        <PremiumButton
+          variant="dark"
           onClick={onOpenBulkPdf}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#1D1D1F] hover:bg-[#0F172A] dark:bg-[#059669] dark:hover:bg-[#047857] text-xs sm:text-sm font-semibold text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start md:self-auto"
+          className="dark:bg-[#059669] dark:hover:bg-[#047857] dark:text-white self-start md:self-auto"
         >
           <Download size={15} aria-hidden="true" />
           <span>Bulk PDF Report ({CALCULATOR_REGISTRY.length})</span>
-        </button>
+        </PremiumButton>
       </div>
 
       {/* Search & Category Filter Controls */}

@@ -22,6 +22,7 @@ import {
   PremiumCard,
   PremiumPageLayout,
   RevealText,
+  smoothScrollToId,
 } from './premium';
 
 const NAV_ITEMS = [
@@ -40,7 +41,7 @@ const AUTH_KEYS = ['investments', 'insurance', 'banking', 'loans', 'taxation', '
 export const Legal: React.FC = () => {
   const { openModal } = useAmfiModal();
   const scrollToSection = (sectionId: string) => {
-    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    smoothScrollToId(sectionId, 'start');
   };
 
   return (

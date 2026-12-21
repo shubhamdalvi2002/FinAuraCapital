@@ -5,12 +5,16 @@ export {
   AnimatedCounter,
   AnimatedSection,
   EditorialSection,
+  HorizontalShowcase,
   ImageReveal,
   PageTransition,
   RevealText,
   ScrollStorySection,
   StickyShowcase,
+  prefersReducedMotionNow,
+  smoothScrollToId,
   useDesktopSpotlight,
+  useLightweightMotion,
 } from './MotionPrimitives';
 export {
   BentoGrid,

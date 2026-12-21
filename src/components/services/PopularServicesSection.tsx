@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { getServiceById } from '../../data/servicesData';
 import { ServiceIcon } from '../VerticalIcon';
 import { ServiceTypeBadge, getVerticalIconSurface } from './ServiceCard';
-import { PremiumCard } from '../premium';
+import { HorizontalShowcase, PremiumCard } from '../premium';
 
 const FEATURED_SERVICES: ReadonlyArray<{ id: string; displayName: string }> = [
   { id: 'inv-mutual-funds', displayName: 'Mutual Fund Investments' },
@@ -30,26 +30,19 @@ export const PopularServicesSection: React.FC = () => {
   );
 
   return (
-    <section aria-labelledby="popular-services-heading" className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
-        <h2
-          id="popular-services-heading"
-          className="text-xl font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-tight"
-        >
-          Popular Services
-        </h2>
-        <span className="text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
-          Frequently explored services and guides across verticals
-        </span>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+    <section aria-label="Popular Services">
+      <HorizontalShowcase
+        title="Popular Services"
+        subtitle="Frequently explored services and guides across verticals"
+        ariaLabel="Popular financial services showcase"
+        itemClassName="md:w-[320px] lg:w-[348px] md:shrink-0"
+      >
         {entries.map(({ id, displayName, item }) => (
           <PremiumCard
             key={id}
             interactive
             spotlight
-            className="group p-5 sm:p-6 flex flex-col justify-between gap-4 rounded-2xl"
+            className="group h-full p-5 sm:p-6 flex flex-col justify-between gap-4 rounded-2xl"
           >
             <div className="flex items-start gap-3.5">
               <div
@@ -88,7 +81,7 @@ export const PopularServicesSection: React.FC = () => {
             </div>
           </PremiumCard>
         ))}
-      </div>
+      </HorizontalShowcase>
     </section>
   );
 };
