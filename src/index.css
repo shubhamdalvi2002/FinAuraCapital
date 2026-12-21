@@ -161,6 +161,55 @@ input[type='number'] {
   border-color: #10b981;
 }
 
+/* Scoped Apple-inspired internal pages helpers (never affects homepage '/') */
+.premium-internal-theme {
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.premium-internal-theme .premium-spotlight {
+  position: relative;
+  overflow: hidden;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .premium-internal-theme .premium-spotlight::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 280ms ease;
+    background: radial-gradient(
+      420px circle at var(--spotlight-x, 50%) var(--spotlight-y, 50%),
+      rgba(5, 150, 105, 0.06),
+      transparent 60%
+    );
+  }
+
+  .dark .premium-internal-theme .premium-spotlight::before {
+    background: radial-gradient(
+      420px circle at var(--spotlight-x, 50%) var(--spotlight-y, 50%),
+      rgba(212, 175, 55, 0.08),
+      transparent 60%
+    );
+  }
+
+  .premium-internal-theme .premium-spotlight:hover::before {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .premium-internal-theme *,
+  .premium-internal-theme *::before,
+  .premium-internal-theme *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @media print {
   @page {
     size: A4 portrait;

@@ -6,6 +6,7 @@ import {
   ServiceVerticalSlug,
   getServicesByVertical,
 } from '../../data/servicesData';
+import { APPLE_EASE } from '../premium';
 
 interface CategoryTabsProps {
   selectedView: 'all' | ServiceVerticalSlug;
@@ -39,7 +40,7 @@ export const CategoryTabs: React.FC<CategoryTabsProps> = ({ selectedView, onSele
     <div
       role="tablist"
       aria-label="Service categories"
-      className="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar border-b border-[#E2E8F0] dark:border-white/10 -mx-4 px-4 sm:mx-0 sm:px-0"
+      className="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar border-b border-[#E5E7EB] dark:border-white/10 -mx-4 px-4 sm:mx-0 sm:px-0"
     >
       {tabs.map((tab) => {
         const isActive = selectedView === tab.id;
@@ -50,10 +51,10 @@ export const CategoryTabs: React.FC<CategoryTabsProps> = ({ selectedView, onSele
             role="tab"
             aria-selected={isActive}
             onClick={() => onSelect(tab.id)}
-            className={`relative px-3.5 py-3 text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#008A68] rounded-t-lg ${
+            className={`relative px-3.5 py-3 text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#059669] rounded-t-lg ${
               isActive
-                ? 'text-[#008A68] dark:text-[#00B386]'
-                : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F2342] dark:hover:text-[#F8FAFC]'
+                ? 'text-[#059669] dark:text-[#34D399]'
+                : 'text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]'
             }`}
           >
             <span className="inline-flex items-center gap-1.5">
@@ -61,8 +62,8 @@ export const CategoryTabs: React.FC<CategoryTabsProps> = ({ selectedView, onSele
               <span
                 className={`text-[11px] font-medium tabular-nums ${
                   isActive
-                    ? 'text-[#008A68] dark:text-[#00B386]'
-                    : 'text-[#64748B] dark:text-[#64748B]'
+                    ? 'text-[#059669] dark:text-[#34D399]'
+                    : 'text-[#6E6E73]/75 dark:text-[#A1A1A6]/70'
                 }`}
               >
                 {tab.count}
@@ -71,8 +72,8 @@ export const CategoryTabs: React.FC<CategoryTabsProps> = ({ selectedView, onSele
             {isActive && (
               <motion.span
                 layoutId="explore-category-underline"
-                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                className="absolute inset-x-2 bottom-0 h-[2.5px] rounded-full bg-[#008A68] dark:bg-[#00B386]"
+                transition={{ duration: 0.24, ease: APPLE_EASE }}
+                className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-[#059669] dark:bg-[#34D399]"
               />
             )}
           </button>

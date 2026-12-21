@@ -15,6 +15,7 @@ import { SUBJECT_CATEGORIES, getKnowledgeCategory } from '../../data/knowledge/c
 import { KnowledgeSubjectCategorySlug } from '../../data/knowledge/types';
 import { getArticleById } from '../../data/knowledge/articles';
 import { getCalculatorEntry } from '../../lib/calculatorRegistry';
+import { PremiumCard } from '../premium';
 
 export const GuidesChecklistPanel: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<
@@ -51,13 +52,13 @@ export const GuidesChecklistPanel: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-gold/20 bg-surface-card p-5 sm:p-6">
+      <PremiumCard className="p-5 sm:p-7">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h2 className="font-serif text-xl sm:text-2xl font-bold text-stone-900 dark:text-white">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
               Practical Guides &amp; Document Checklists ({GUIDE_CHECKLISTS.length})
             </h2>
-            <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
+            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1A6] mt-1 max-w-2xl">
               Interactive preparation checklists clearly distinguishing general baseline documentation from eligibility or provider-specific rules. Checked items remain locally on your browser session only.
             </p>
           </div>
@@ -70,7 +71,7 @@ export const GuidesChecklistPanel: React.FC = () => {
               const first = searchGuides('', cat)[0];
               if (first) setActiveGuideId(first.id);
             }}
-            className="rounded-xl border border-gold/25 bg-bg-dark dark:bg-zinc-900/70 px-3.5 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-gold shrink-0"
+            className="h-11 rounded-xl border border-[#E5E7EB] dark:border-white/10 bg-[#F5F5F7] dark:bg-[#161618] px-3.5 text-sm text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:border-[#059669] shrink-0"
           >
             <option value="all">All 7 Subject Categories</option>
             {SUBJECT_CATEGORIES.map((c) => (
@@ -80,7 +81,7 @@ export const GuidesChecklistPanel: React.FC = () => {
             ))}
           </select>
         </div>
-      </div>
+      </PremiumCard>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Guide Selector Rail */}
@@ -97,21 +98,21 @@ export const GuidesChecklistPanel: React.FC = () => {
                 key={guide.id}
                 type="button"
                 onClick={() => setActiveGuideId(guide.id)}
-                className={`w-full text-left rounded-xl border p-4 transition-colors cursor-pointer ${
+                className={`w-full text-left rounded-2xl border p-4 transition-colors cursor-pointer ${
                   isSelected
-                    ? 'border-gold bg-gold/10 dark:bg-gold/15'
-                    : 'border-gold/15 bg-surface-card hover:border-gold/40'
+                    ? 'border-[#059669] bg-[#059669]/6 dark:bg-[#059669]/12'
+                    : 'border-[#E5E7EB] dark:border-white/10 bg-[#FFFFFF] dark:bg-[#1C1C1E] hover:border-[#059669]/40'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground mb-1">
-                  <span className="font-semibold text-gold-dim dark:text-gold">
+                <div className="flex items-center justify-between gap-2 text-[11px] text-[#6E6E73] dark:text-[#A1A1A6] mb-1">
+                  <span className="font-semibold text-[#059669] dark:text-[#34D399]">
                     {cat?.shortName}
                   </span>
                   <span className="tabular-nums">
                     {doneCount}/{guide.generalDocuments.length} ready
                   </span>
                 </div>
-                <div className="text-sm font-semibold text-stone-900 dark:text-white leading-snug">
+                <div className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] leading-snug">
                   {guide.title}
                 </div>
               </button>
@@ -120,16 +121,16 @@ export const GuidesChecklistPanel: React.FC = () => {
         </div>
 
         {/* Active Checklist Detail */}
-        <div className="lg:col-span-8 rounded-2xl border border-gold/20 bg-surface-card p-6 sm:p-8 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-gold/15">
+        <PremiumCard className="lg:col-span-8 p-6 sm:p-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-5 border-b border-[#E5E7EB] dark:border-white/10">
             <div>
-              <div className="text-xs text-muted-foreground mb-1">
+              <div className="text-xs text-[#6E6E73] dark:text-[#A1A1A6] mb-1">
                 {getKnowledgeCategory(activeGuide.categorySlug)?.name} &middot; Verified {activeGuide.lastVerifiedDate}
               </div>
-              <h3 className="font-serif text-xl sm:text-2xl font-bold text-stone-900 dark:text-white">
+              <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
                 {activeGuide.title}
               </h3>
-              <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">
+              <p className="text-sm text-[#6E6E73] dark:text-[#A1A1A6] mt-1.5 leading-relaxed">
                 {activeGuide.summary}
               </p>
             </div>
@@ -137,9 +138,9 @@ export const GuidesChecklistPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={resetActiveGuide}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gold/25 text-xs font-semibold text-muted-foreground hover:text-stone-900 dark:hover:text-white shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E5E7EB] dark:border-white/15 text-xs font-semibold text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white shrink-0 cursor-pointer transition-colors"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Reset checks</span>
               </button>
             )}
@@ -148,10 +149,10 @@ export const GuidesChecklistPanel: React.FC = () => {
           {/* Section 1: General Document Checklist */}
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h4 className="text-sm font-bold uppercase tracking-wider text-stone-900 dark:text-white">
+              <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-[#1D1D1F] dark:text-[#F5F5F7]">
                 1. General Baseline Document Checklist
               </h4>
-              <span className="text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+              <span className="text-xs font-semibold tabular-nums text-[#059669] dark:text-[#34D399]">
                 {completedInActive} of {activeGuide.generalDocuments.length} checked
               </span>
             </div>
@@ -166,22 +167,22 @@ export const GuidesChecklistPanel: React.FC = () => {
                     type="button"
                     onClick={() => toggleItem(key)}
                     aria-pressed={checked}
-                    className={`w-full text-left flex items-start gap-3 rounded-xl border p-3.5 transition-colors cursor-pointer ${
+                    className={`w-full text-left flex items-start gap-3 rounded-2xl border p-4 transition-colors cursor-pointer ${
                       checked
-                        ? 'border-emerald-600/40 bg-emerald-50/70 dark:bg-emerald-950/25'
-                        : 'border-gold/15 bg-bg-dark dark:bg-zinc-900/50 hover:border-gold/40'
+                        ? 'border-[#059669]/40 bg-[#059669]/6 dark:bg-[#059669]/12'
+                        : 'border-[#E5E7EB] dark:border-white/8 bg-[#F5F5F7] dark:bg-[#161618] hover:border-[#059669]/40'
                     }`}
                   >
                     {checked ? (
-                      <CheckSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
+                      <CheckSquare className="w-4 h-4 text-[#059669] dark:text-[#34D399] mt-0.5 shrink-0" aria-hidden="true" />
                     ) : (
-                      <Square className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                      <Square className="w-4 h-4 text-[#6E6E73] dark:text-[#A1A1A6] mt-0.5 shrink-0" aria-hidden="true" />
                     )}
                     <span
                       className={`text-sm leading-relaxed ${
                         checked
-                          ? 'text-stone-700 dark:text-stone-300 line-through'
-                          : 'text-stone-900 dark:text-white'
+                          ? 'text-[#6E6E73] dark:text-[#A1A1A6] line-through'
+                          : 'text-[#1D1D1F] dark:text-[#F5F5F7]'
                       }`}
                     >
                       {doc}
@@ -193,12 +194,12 @@ export const GuidesChecklistPanel: React.FC = () => {
           </div>
 
           {/* Section 2: Provider / Eligibility Variations */}
-          <div className="rounded-xl border border-amber-500/30 bg-amber-50/60 dark:bg-amber-950/20 p-4 sm:p-5 space-y-2.5">
-            <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 text-xs font-bold uppercase tracking-wider">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
+          <div className="rounded-2xl border border-[#D4AF37]/35 bg-[#D4AF37]/6 p-5 space-y-2.5">
+            <div className="flex items-center gap-2 text-[#8A6A16] dark:text-[#E8C97A] text-xs font-bold uppercase tracking-[0.14em]">
+              <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>2. Eligibility &amp; Provider-Specific Variations</span>
             </div>
-            <ul className="space-y-1.5 text-sm text-stone-800 dark:text-stone-200 list-disc pl-5">
+            <ul className="space-y-1.5 text-sm text-[#1D1D1F] dark:text-[#F5F5F7] list-disc pl-5">
               {activeGuide.providerOrEligibilityNotes.map((note, idx) => (
                 <li key={idx} className="leading-relaxed">
                   {note}
@@ -208,16 +209,18 @@ export const GuidesChecklistPanel: React.FC = () => {
           </div>
 
           {/* Security / Safety Reminder */}
-          <div className="rounded-xl border border-gold/25 bg-bg-dark-2/70 dark:bg-zinc-900/60 p-4 flex items-start gap-3">
-            <ShieldAlert className="w-4 h-4 text-gold-dim dark:text-gold mt-0.5 shrink-0" />
-            <p className="text-xs text-stone-800 dark:text-stone-200 leading-relaxed">
-              <strong>Security &amp; Privacy Notice: </strong>
+          <div className="rounded-2xl border border-[#E5E7EB] dark:border-white/10 bg-[#F5F5F7] dark:bg-[#161618] p-4 flex items-start gap-3">
+            <ShieldAlert className="w-4 h-4 text-[#9A7418] dark:text-[#D4AF37] mt-0.5 shrink-0" aria-hidden="true" />
+            <p className="text-xs text-[#6E6E73] dark:text-[#A1A1A6] leading-relaxed">
+              <strong className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                Security &amp; Privacy Notice:{' '}
+              </strong>
               {activeGuide.safetyReminder}
             </p>
           </div>
 
           {/* Linked Articles, Calculators & Official Portals */}
-          <div className="pt-2 border-t border-gold/15 flex flex-wrap items-center gap-3 text-xs">
+          <div className="pt-3 border-t border-[#E5E7EB] dark:border-white/10 flex flex-wrap items-center gap-3 text-xs">
             {activeGuide.relatedArticleIds.map((id) => {
               const art = getArticleById(id);
               if (!art) return null;
@@ -225,10 +228,10 @@ export const GuidesChecklistPanel: React.FC = () => {
                 <Link
                   key={art.id}
                   to={`/knowledge/${art.categorySlug}/${art.slug}`}
-                  className="inline-flex items-center gap-1 font-semibold text-gold-dim dark:text-gold hover:underline"
+                  className="inline-flex items-center gap-1 font-semibold text-[#9A7418] dark:text-[#D4AF37] hover:underline"
                 >
                   <span>{art.title}</span>
-                  <ArrowRight className="w-3 h-3" />
+                  <ArrowRight className="w-3 h-3" aria-hidden="true" />
                 </Link>
               );
             })}
@@ -239,9 +242,9 @@ export const GuidesChecklistPanel: React.FC = () => {
                 <Link
                   key={id}
                   to={`/calculators/${id}`}
-                  className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
+                  className="inline-flex items-center gap-1 font-semibold text-[#059669] dark:text-[#34D399] hover:underline"
                 >
-                  <Calculator className="w-3 h-3" />
+                  <Calculator className="w-3 h-3" aria-hidden="true" />
                   <span>{calc.shortLabel} Calculator</span>
                 </Link>
               );
@@ -252,14 +255,14 @@ export const GuidesChecklistPanel: React.FC = () => {
                 href={ref.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-muted-foreground hover:text-stone-900 dark:hover:text-white underline"
+                className="inline-flex items-center gap-1 text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white underline"
               >
                 <span>{ref.label}</span>
-                <ExternalLink className="w-3 h-3" />
+                <ExternalLink className="w-3 h-3" aria-hidden="true" />
               </a>
             ))}
           </div>
-        </div>
+        </PremiumCard>
       </div>
     </div>
   );

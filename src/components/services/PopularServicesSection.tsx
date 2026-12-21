@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { getServiceById } from '../../data/servicesData';
 import { ServiceIcon } from '../VerticalIcon';
 import { ServiceTypeBadge, getVerticalIconSurface } from './ServiceCard';
+import { PremiumCard } from '../premium';
 
 const FEATURED_SERVICES: ReadonlyArray<{ id: string; displayName: string }> = [
   { id: 'inv-mutual-funds', displayName: 'Mutual Fund Investments' },
@@ -18,8 +19,14 @@ export const PopularServicesSection: React.FC = () => {
   const entries = FEATURED_SERVICES.map((cfg) => ({
     ...cfg,
     item: getServiceById(cfg.id),
-  })).filter((entry): entry is { id: string; displayName: string; item: NonNullable<ReturnType<typeof getServiceById>> } =>
-    Boolean(entry.item)
+  })).filter(
+    (
+      entry
+    ): entry is {
+      id: string;
+      displayName: string;
+      item: NonNullable<ReturnType<typeof getServiceById>>;
+    } => Boolean(entry.item)
   );
 
   return (
@@ -27,24 +34,26 @@ export const PopularServicesSection: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
         <h2
           id="popular-services-heading"
-          className="text-lg font-bold text-[#0F2342] dark:text-[#F8FAFC] tracking-tight"
+          className="text-xl font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-tight"
         >
           Popular Services
         </h2>
-        <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+        <span className="text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
           Frequently explored services and guides across verticals
         </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
         {entries.map(({ id, displayName, item }) => (
-          <div
+          <PremiumCard
             key={id}
-            className="group bg-white dark:bg-[#111622] border border-[#E2E8F0] dark:border-white/10 hover:border-[#008A68]/55 dark:hover:border-[#00B386]/50 rounded-2xl p-5 flex flex-col justify-between gap-4 transition-colors duration-150"
+            interactive
+            spotlight
+            className="group p-5 sm:p-6 flex flex-col justify-between gap-4 rounded-2xl"
           >
             <div className="flex items-start gap-3.5">
               <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${getVerticalIconSurface(
+                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 ${getVerticalIconSurface(
                   item.verticalSlug
                 )}`}
               >
@@ -52,22 +61,20 @@ export const PopularServicesSection: React.FC = () => {
               </div>
 
               <div className="space-y-1.5 min-w-0 flex-1">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-[15px] font-semibold text-[#0F2342] dark:text-[#F8FAFC] leading-snug">
-                    {displayName}
-                  </h3>
-                </div>
+                <h3 className="text-[15px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] leading-snug">
+                  {displayName}
+                </h3>
                 <ServiceTypeBadge item={item} compact />
-                <p className="text-[13px] text-[#475569] dark:text-[#94A3B8] leading-relaxed line-clamp-2 pt-0.5">
+                <p className="text-[13px] text-[#6E6E73] dark:text-[#A1A1A6] leading-relaxed line-clamp-2 pt-0.5">
                   {item.shortDescription}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-[#E2E8F0] dark:border-white/8">
+            <div className="flex items-center justify-between pt-3.5 border-t border-[#E5E7EB] dark:border-white/8">
               <Link
                 to={`/services/${item.verticalSlug}/${item.slug}`}
-                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#008A68] dark:text-[#00B386] hover:text-[#0F2342] dark:hover:text-white transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#059669] dark:text-[#34D399] hover:text-[#1D1D1F] dark:hover:text-white transition-colors whitespace-nowrap"
               >
                 <span>Explore</span>
                 <ArrowRight
@@ -75,11 +82,11 @@ export const PopularServicesSection: React.FC = () => {
                   aria-hidden="true"
                 />
               </Link>
-              <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate">
+              <span className="text-[11px] text-[#6E6E73] dark:text-[#A1A1A6] truncate">
                 {item.authorization.verified ? 'ARN-353581 · NJ Wealth' : 'Educational guide'}
               </span>
             </div>
-          </div>
+          </PremiumCard>
         ))}
       </div>
     </section>

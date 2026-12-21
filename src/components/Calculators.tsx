@@ -57,6 +57,7 @@ import {
   TaxComparisonChart,
   buildCalculatorWhatsAppHref,
 } from './calculators/CalculatorPrimitives';
+import { PremiumPageLayout } from './premium';
 import {
   CalcType,
   calculateSIP,
@@ -142,9 +143,11 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
   }, [activeEntry]);
 
   return (
-    <section
+    <PremiumPageLayout
       id="calculators"
-      className="calc-hub-theme -mb-8 min-h-[calc(100vh-5rem)] bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-slate-100 transition-colors"
+      as="section"
+      tone="secondary"
+      className="calc-hub-theme"
     >
       {!activeTab || !activeEntry ? (
         <CalculatorDirectory
@@ -290,7 +293,7 @@ export const Calculators: React.FC<CalculatorsProps> = ({ initialTab }) => {
         visitedTabs={visitedTabs}
         tabOrder={ALL_CALC_TABS}
       />
-    </section>
+    </PremiumPageLayout>
   );
 };
 

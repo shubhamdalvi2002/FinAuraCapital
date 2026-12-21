@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -7,7 +6,6 @@ import {
   BookOpen,
   Calculator,
   CheckCircle2,
-  ChevronDown,
   ChevronRight,
   ExternalLink,
   FileText,
@@ -33,6 +31,13 @@ import {
   ServiceTypeBadge,
   getVerticalIconSurface,
 } from './services/ServiceCard';
+import {
+  AnimatedSection,
+  PremiumAccordion,
+  PremiumCard,
+  PremiumPageLayout,
+  RevealText,
+} from './premium';
 
 interface ServiceDetailProps {
   vertical: ServiceVertical;
@@ -69,98 +74,95 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
   const isVerified = service.authorization.verified;
 
   return (
-    <article className="finaura-explore w-full bg-[#F7F8FA] dark:bg-[#0A0D14] text-[#0F2342] dark:text-[#F8FAFC] -mt-20 pt-24 sm:pt-28 pb-16 -mb-8 min-h-[calc(100vh-72px)] overflow-x-clip">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        {/* 1. Breadcrumb */}
-        <nav
-          aria-label="Breadcrumb"
-          className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#64748B] dark:text-[#94A3B8]"
-        >
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Link
-              to="/"
-              className="hover:text-[#008A68] dark:hover:text-[#00B386] transition-colors font-medium"
-            >
-              Home
-            </Link>
-            <ChevronRight className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
-            <Link
-              to="/services"
-              className="hover:text-[#008A68] dark:hover:text-[#00B386] transition-colors font-medium"
-            >
-              Services
-            </Link>
-            <ChevronRight className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
+    <PremiumPageLayout as="article" tone="secondary" showProgressBar>
+      {/* Editorial Header Band */}
+      <div className="w-full bg-[#FFFFFF] dark:bg-[#0B0B0D] border-b border-[#E5E7EB] dark:border-white/10 pt-8 sm:pt-12 pb-10 sm:pb-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          {/* Breadcrumb */}
+          <nav
+            aria-label="Breadcrumb"
+            className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#6E6E73] dark:text-[#A1A1A6]"
+          >
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Link
+                to="/"
+                className="hover:text-[#059669] dark:hover:text-[#34D399] transition-colors font-medium"
+              >
+                Home
+              </Link>
+              <ChevronRight className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
+              <Link
+                to="/services"
+                className="hover:text-[#059669] dark:hover:text-[#34D399] transition-colors font-medium"
+              >
+                Services
+              </Link>
+              <ChevronRight className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
+              <Link
+                to={`/services/${vertical.slug}`}
+                className="hover:text-[#059669] dark:hover:text-[#34D399] transition-colors font-medium"
+              >
+                {vertical.name}
+              </Link>
+              <ChevronRight className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
+              <span className="text-[#1D1D1F] dark:text-[#F5F5F7] font-semibold" aria-current="page">
+                {service.name}
+              </span>
+            </div>
+
             <Link
               to={`/services/${vertical.slug}`}
-              className="hover:text-[#008A68] dark:hover:text-[#00B386] transition-colors font-medium"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#059669] dark:text-[#34D399] hover:underline whitespace-nowrap shrink-0"
             >
-              {vertical.name}
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Back to {vertical.shortName}</span>
             </Link>
-            <ChevronRight className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
-            <span className="text-[#0F2342] dark:text-[#F8FAFC] font-semibold" aria-current="page">
-              {service.name}
-            </span>
-          </div>
+          </nav>
 
-          <Link
-            to={`/services/${vertical.slug}`}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#008A68] dark:text-[#00B386] hover:underline whitespace-nowrap shrink-0"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Back to {vertical.shortName}</span>
-          </Link>
-        </nav>
+          {/* Service Hero */}
+          <div className="flex items-start gap-4 sm:gap-5 max-w-4xl">
+            <div
+              className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 ${getVerticalIconSurface(
+                service.verticalSlug
+              )}`}
+            >
+              <ServiceIcon name={service.iconName} className="w-6 h-6 sm:w-7 sm:h-7" />
+            </div>
 
-        {/* 2. Header Card */}
-        <motion.header
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.22 }}
-          className="bg-white dark:bg-[#111622] border border-[#E2E8F0] dark:border-white/10 rounded-2xl p-6 sm:p-8 space-y-6"
-        >
-          <div className="flex flex-col md:flex-row md:items-start justify-between gap-5">
-            <div className="flex items-start gap-4 max-w-3xl">
-              <div
-                className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${getVerticalIconSurface(
-                  service.verticalSlug
-                )}`}
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="text-xs font-semibold text-[#6E6E73] dark:text-[#A1A1A6]">
+                  {vertical.name}
+                </span>
+                <ServiceTypeBadge item={service} />
+              </div>
+
+              <RevealText
+                as="h1"
+                className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] leading-[1.1] text-[#1D1D1F] dark:text-[#F5F5F7]"
               >
-                <ServiceIcon name={service.iconName} className="w-6 h-6" />
-              </div>
+                {service.name}
+              </RevealText>
 
-              <div className="space-y-2.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-semibold text-[#64748B] dark:text-[#94A3B8]">
-                    {vertical.name}
-                  </span>
-                  <ServiceTypeBadge item={service} />
-                </div>
-
-                <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-[#0F2342] dark:text-[#F8FAFC] leading-tight">
-                  {service.name}
-                </h1>
-
-                <p className="text-sm sm:text-base text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-                  {service.shortDescription}
-                </p>
-              </div>
+              <p className="text-sm sm:text-lg text-[#6E6E73] dark:text-[#A1A1A6] leading-relaxed">
+                {service.shortDescription}
+              </p>
             </div>
           </div>
 
           {/* Scope & Authorization Status Bar */}
           <div
-            className={`p-4 rounded-xl border flex items-start gap-3 text-xs leading-relaxed ${
+            className={`p-4 sm:p-5 rounded-2xl border flex items-start gap-3 text-xs leading-relaxed ${
               isVerified
-                ? 'border-[#008A68]/25 bg-[#008A68]/6 text-[#0F2342] dark:text-[#E2E8F0]'
-                : 'border-[#C9A84C]/35 bg-[#C9A84C]/8 text-[#0F2342] dark:text-[#E2E8F0]'
+                ? 'border-[#059669]/25 bg-[#059669]/6 text-[#1D1D1F] dark:text-[#F5F5F7]'
+                : 'border-[#D4AF37]/35 bg-[#D4AF37]/8 text-[#1D1D1F] dark:text-[#F5F5F7]'
             }`}
           >
             <Info
               className={`w-4 h-4 shrink-0 mt-0.5 ${
                 isVerified
-                  ? 'text-[#008A68] dark:text-[#34D399]'
-                  : 'text-[#8A6F30] dark:text-[#E8C97A]'
+                  ? 'text-[#059669] dark:text-[#34D399]'
+                  : 'text-[#9A7418] dark:text-[#D4AF37]'
               }`}
               aria-hidden="true"
             />
@@ -168,9 +170,9 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
               <p className="font-semibold">
                 {service.authorization.status} &mdash; {service.authorization.providerScope}
               </p>
-              <p className="text-[#475569] dark:text-[#94A3B8]">{service.disclosure}</p>
+              <p className="text-[#6E6E73] dark:text-[#A1A1A6]">{service.disclosure}</p>
               {service.authorization.pendingOwnerAction && (
-                <p className="text-[#7A6124] dark:text-[#E8C97A] font-medium">
+                <p className="text-[#8A6A16] dark:text-[#E8C97A] font-medium">
                   Verification Note: {service.authorization.pendingOwnerAction}
                 </p>
               )}
@@ -179,7 +181,7 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
 
           {/* Sensitive Credential Warning */}
           {service.requiresSensitiveCredentialWarning && (
-            <div className="p-4 rounded-xl border border-red-500/30 bg-red-500/6 flex items-start gap-3 text-xs leading-relaxed text-[#7F1D1D] dark:text-[#FECACA]">
+            <div className="p-4 rounded-2xl border border-red-500/30 bg-red-500/6 flex items-start gap-3 text-xs leading-relaxed text-[#7F1D1D] dark:text-[#FECACA]">
               <ShieldAlert
                 className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5"
                 aria-hidden="true"
@@ -192,14 +194,14 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
           )}
 
           {/* Action Buttons */}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 pt-1">
             {service.supportsNjPortal && (
               <a
                 href={SITE_CONFIG.investNowUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 title={`Opens external NJ Wealth partner portal (Partner Code ${SITE_CONFIG.njPartnerCode} · Regular Plans)`}
-                className="inline-flex items-center gap-2 bg-[#008A68] hover:bg-[#007356] text-white font-semibold text-sm px-5 py-2.5 rounded-xl transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-2 bg-[#059669] hover:bg-[#047857] text-white font-semibold text-sm px-5 py-2.5 rounded-full transition-colors whitespace-nowrap"
               >
                 <span>Start Investing (NJ Portal)</span>
                 <ExternalLink className="w-4 h-4" aria-hidden="true" />
@@ -208,10 +210,10 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
 
             <Link
               to={`/contact?service=${encodeURIComponent(service.enquiryValue)}`}
-              className={`inline-flex items-center gap-2 font-semibold text-sm px-5 py-2.5 rounded-xl transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-2 font-semibold text-sm px-5 py-2.5 rounded-full transition-colors whitespace-nowrap ${
                 service.supportsNjPortal
-                  ? 'border border-[#E2E8F0] dark:border-white/15 bg-[#F7F8FA] dark:bg-[#0A0D14] text-[#0F2342] dark:text-[#F8FAFC] hover:border-[#008A68]/50'
-                  : 'bg-[#008A68] hover:bg-[#007356] text-white'
+                  ? 'border border-[#E5E7EB] dark:border-white/15 bg-[#F5F5F7] dark:bg-[#161618] text-[#1D1D1F] dark:text-[#F5F5F7] hover:border-[#059669]/50'
+                  : 'bg-[#059669] hover:bg-[#047857] text-white'
               }`}
             >
               <span>Enquire About This Service</span>
@@ -222,7 +224,7 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 border border-[#008A68]/30 bg-[#008A68]/8 hover:bg-[#008A68]/15 text-[#007356] dark:text-[#34D399] font-semibold text-sm px-4 py-2.5 rounded-xl transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 border border-[#059669]/30 bg-[#059669]/8 hover:bg-[#059669]/15 text-[#047857] dark:text-[#34D399] font-semibold text-sm px-4 py-2.5 rounded-full transition-colors whitespace-nowrap"
             >
               <MessageCircle className="w-4 h-4" aria-hidden="true" />
               <span>WhatsApp</span>
@@ -230,241 +232,210 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
 
             <a
               href={SITE_CONFIG.phoneHref}
-              className="inline-flex items-center gap-2 border border-[#E2E8F0] dark:border-white/15 text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F2342] dark:hover:text-white font-semibold text-sm px-4 py-2.5 rounded-xl transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 border border-[#E5E7EB] dark:border-white/15 text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white font-semibold text-sm px-4 py-2.5 rounded-full transition-colors whitespace-nowrap"
             >
               <PhoneCall className="w-4 h-4" aria-hidden="true" />
               <span>Call Desk</span>
             </a>
           </div>
-        </motion.header>
+        </div>
+      </div>
 
-        {/* 3. Main Content + Sticky Sidebar */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* Main Content + Sticky Sidebar */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           {/* Primary Column */}
           <div className="lg:col-span-8 space-y-6 min-w-0">
             {/* Overview */}
-            <section
-              id="overview"
-              className="bg-white dark:bg-[#111622] border border-[#E2E8F0] dark:border-white/10 rounded-2xl p-6 space-y-3 scroll-mt-24"
-            >
-              <h2 className="text-lg font-bold text-[#0F2342] dark:text-[#F8FAFC]">
-                Service Overview
-              </h2>
-              <p className="text-sm sm:text-[15px] text-[#334155] dark:text-[#CBD5E1] leading-relaxed">
-                {service.overview}
-              </p>
-            </section>
+            <AnimatedSection id="overview" className="scroll-mt-24">
+              <PremiumCard className="p-6 sm:p-8 space-y-3">
+                <h2 className="text-lg sm:text-xl font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-tight">
+                  Service Overview
+                </h2>
+                <p className="text-sm sm:text-[15.5px] text-[#6E6E73] dark:text-[#A1A1A6] leading-[1.72]">
+                  {service.overview}
+                </p>
+              </PremiumCard>
+            </AnimatedSection>
 
             {/* Features & Benefits */}
-            <section
-              id="features"
-              className="bg-white dark:bg-[#111622] border border-[#E2E8F0] dark:border-white/10 rounded-2xl p-6 space-y-4 scroll-mt-24"
-            >
-              <h2 className="text-lg font-bold text-[#0F2342] dark:text-[#F8FAFC]">
-                Features &amp; Benefits
-              </h2>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {service.keyFeatures.map((feat) => (
-                  <li
-                    key={feat}
-                    className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#F7F8FA] dark:bg-[#0A0D14] border border-[#E2E8F0] dark:border-white/8 text-sm text-[#334155] dark:text-[#CBD5E1] leading-relaxed"
-                  >
-                    <CheckCircle2
-                      className="w-4 h-4 text-[#008A68] dark:text-[#00B386] shrink-0 mt-0.5"
-                      aria-hidden="true"
-                    />
-                    <span>{feat}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <AnimatedSection id="features" className="scroll-mt-24">
+              <PremiumCard className="p-6 sm:p-8 space-y-4">
+                <h2 className="text-lg sm:text-xl font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-tight">
+                  Features &amp; Benefits
+                </h2>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {service.keyFeatures.map((feat) => (
+                    <li
+                      key={feat}
+                      className="flex items-start gap-2.5 p-4 rounded-2xl bg-[#F5F5F7] dark:bg-[#161618] border border-[#E5E7EB] dark:border-white/8 text-sm text-[#1D1D1F] dark:text-[#F5F5F7] leading-relaxed"
+                    >
+                      <CheckCircle2
+                        className="w-4 h-4 text-[#059669] dark:text-[#34D399] shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </PremiumCard>
+            </AnimatedSection>
 
             {/* Who May Benefit & Eligibility */}
-            <section
-              id="eligibility"
-              className="grid grid-cols-1 md:grid-cols-2 gap-6 scroll-mt-24"
-            >
-              <div className="bg-white dark:bg-[#111622] border border-[#E2E8F0] dark:border-white/10 rounded-2xl p-6 space-y-3.5">
-                <div className="flex items-center gap-2 text-[#0F2342] dark:text-[#F8FAFC]">
-                  <Users className="w-4 h-4 text-[#008A68] dark:text-[#00B386]" aria-hidden="true" />
-                  <h2 className="text-base font-bold">Who May Benefit</h2>
-                </div>
-                <ul className="space-y-2.5 text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-                  {service.whoMayBenefit.map((item) => (
-                    <li key={item} className="flex items-start gap-2.5">
-                      <span className="text-[#008A68] dark:text-[#00B386] font-bold" aria-hidden="true">
-                        &bull;
-                      </span>
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            <AnimatedSection id="eligibility" className="scroll-mt-24">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <PremiumCard className="p-6 sm:p-7 space-y-4">
+                  <div className="flex items-center gap-2 text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    <Users className="w-4 h-4 text-[#059669] dark:text-[#34D399]" aria-hidden="true" />
+                    <h2 className="text-base font-bold">Who May Benefit</h2>
+                  </div>
+                  <ul className="space-y-2.5 text-sm text-[#6E6E73] dark:text-[#A1A1A6] leading-relaxed">
+                    {service.whoMayBenefit.map((item) => (
+                      <li key={item} className="flex items-start gap-2.5">
+                        <span className="text-[#059669] dark:text-[#34D399] font-bold" aria-hidden="true">
+                          &bull;
+                        </span>
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </PremiumCard>
 
-              <div className="bg-white dark:bg-[#111622] border border-[#E2E8F0] dark:border-white/10 rounded-2xl p-6 space-y-3.5">
-                <div className="flex items-center gap-2 text-[#0F2342] dark:text-[#F8FAFC]">
-                  <ListChecks className="w-4 h-4 text-[#008A68] dark:text-[#00B386]" aria-hidden="true" />
-                  <h2 className="text-base font-bold">Eligibility Considerations</h2>
-                </div>
-                <ul className="space-y-2.5 text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-                  {service.eligibilityConsiderations.map((item) => (
-                    <li key={item} className="flex items-start gap-2.5">
-                      <span className="text-[#008A68] dark:text-[#00B386] font-bold" aria-hidden="true">
-                        &bull;
-                      </span>
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
+                <PremiumCard className="p-6 sm:p-7 space-y-4">
+                  <div className="flex items-center gap-2 text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    <ListChecks className="w-4 h-4 text-[#059669] dark:text-[#34D399]" aria-hidden="true" />
+                    <h2 className="text-base font-bold">Eligibility Considerations</h2>
+                  </div>
+                  <ul className="space-y-2.5 text-sm text-[#6E6E73] dark:text-[#A1A1A6] leading-relaxed">
+                    {service.eligibilityConsiderations.map((item) => (
+                      <li key={item} className="flex items-start gap-2.5">
+                        <span className="text-[#059669] dark:text-[#34D399] font-bold" aria-hidden="true">
+                          &bull;
+                        </span>
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </PremiumCard>
               </div>
-            </section>
+            </AnimatedSection>
 
             {/* Required Documents */}
-            <section
-              id="documents"
-              className="bg-white dark:bg-[#111622] border border-[#E2E8F0] dark:border-white/10 rounded-2xl p-6 space-y-4 scroll-mt-24"
-            >
-              <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-[#008A68] dark:text-[#00B386]" aria-hidden="true" />
-                <h2 className="text-lg font-bold text-[#0F2342] dark:text-[#F8FAFC]">
-                  Required Documents &amp; Inputs
-                </h2>
-              </div>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {service.requiredDocuments.map((doc) => (
-                  <li
-                    key={doc}
-                    className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#F7F8FA] dark:bg-[#0A0D14] border border-[#E2E8F0] dark:border-white/8 text-sm text-[#334155] dark:text-[#CBD5E1] leading-relaxed"
-                  >
-                    <CheckCircle2
-                      className="w-4 h-4 text-[#008A68] dark:text-[#00B386] shrink-0 mt-0.5"
-                      aria-hidden="true"
-                    />
-                    <span>{doc}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <AnimatedSection id="documents" className="scroll-mt-24">
+              <PremiumCard className="p-6 sm:p-8 space-y-4">
+                <div className="flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-[#059669] dark:text-[#34D399]" aria-hidden="true" />
+                  <h2 className="text-lg sm:text-xl font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-tight">
+                    Required Documents &amp; Inputs
+                  </h2>
+                </div>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {service.requiredDocuments.map((doc) => (
+                    <li
+                      key={doc}
+                      className="flex items-start gap-2.5 p-4 rounded-2xl bg-[#F5F5F7] dark:bg-[#161618] border border-[#E5E7EB] dark:border-white/8 text-sm text-[#1D1D1F] dark:text-[#F5F5F7] leading-relaxed"
+                    >
+                      <CheckCircle2
+                        className="w-4 h-4 text-[#059669] dark:text-[#34D399] shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                      <span>{doc}</span>
+                    </li>
+                  ))}
+                </ul>
+              </PremiumCard>
+            </AnimatedSection>
 
             {/* Process & Steps */}
-            <section
-              id="process"
-              className="bg-white dark:bg-[#111622] border border-[#E2E8F0] dark:border-white/10 rounded-2xl p-6 space-y-4 scroll-mt-24"
-            >
-              <h2 className="text-lg font-bold text-[#0F2342] dark:text-[#F8FAFC]">
-                Process &amp; Steps
-              </h2>
-              <ol className="space-y-3">
-                {service.processSteps.map((step, index) => (
-                  <li
-                    key={step}
-                    className="flex items-start gap-3.5 p-3.5 rounded-xl bg-[#F7F8FA] dark:bg-[#0A0D14] border border-[#E2E8F0] dark:border-white/8 text-sm text-[#334155] dark:text-[#CBD5E1] leading-relaxed"
-                  >
-                    <span className="w-6 h-6 rounded-full bg-[#0F2342] dark:bg-[#008A68] text-white text-xs font-bold tabular-nums flex items-center justify-center shrink-0 mt-0.5">
-                      {index + 1}
-                    </span>
-                    <span>{step}</span>
-                  </li>
-                ))}
-              </ol>
-            </section>
+            <AnimatedSection id="process" className="scroll-mt-24">
+              <PremiumCard className="p-6 sm:p-8 space-y-5">
+                <h2 className="text-lg sm:text-xl font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-tight">
+                  Process &amp; Steps
+                </h2>
+                <ol className="divide-y divide-[#E5E7EB] dark:divide-white/10">
+                  {service.processSteps.map((step, index) => (
+                    <li
+                      key={step}
+                      className="py-4 first:pt-0 last:pb-0 flex items-start gap-4 text-sm text-[#6E6E73] dark:text-[#A1A1A6] leading-relaxed"
+                    >
+                      <span className="w-7 h-7 rounded-full bg-[#1D1D1F] dark:bg-[#059669] text-white text-xs font-bold tabular-nums flex items-center justify-center shrink-0 mt-0.5">
+                        {index + 1}
+                      </span>
+                      <span className="text-[#1D1D1F] dark:text-[#F5F5F7]">{step}</span>
+                    </li>
+                  ))}
+                </ol>
+              </PremiumCard>
+            </AnimatedSection>
 
             {/* Key Exclusions & Risks */}
-            <section
-              id="risks"
-              className="bg-white dark:bg-[#111622] border border-[#C9A84C]/35 rounded-2xl p-6 space-y-3.5"
-            >
-              <div className="flex items-center gap-2 text-[#7A6124] dark:text-[#E8C97A]">
-                <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <h2 className="text-base font-bold">
-                  Key Exclusions, Risks &amp; Scope Boundaries
-                </h2>
-              </div>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
-                {service.exclusionsOrRisks.map((risk) => (
-                  <li
-                    key={risk}
-                    className="p-3.5 rounded-xl bg-[#C9A84C]/6 border border-[#C9A84C]/20 flex items-start gap-2.5"
-                  >
-                    <span className="text-[#8A6F30] dark:text-[#E8C97A] font-bold" aria-hidden="true">
-                      !
-                    </span>
-                    <span>{risk}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <AnimatedSection id="risks">
+              <PremiumCard className="p-6 sm:p-8 space-y-4 border-[#D4AF37]/35 dark:border-[#D4AF37]/30">
+                <div className="flex items-center gap-2 text-[#8A6A16] dark:text-[#E8C97A]">
+                  <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <h2 className="text-base font-bold">
+                    Key Exclusions, Risks &amp; Scope Boundaries
+                  </h2>
+                </div>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-[#6E6E73] dark:text-[#A1A1A6] leading-relaxed">
+                  {service.exclusionsOrRisks.map((risk) => (
+                    <li
+                      key={risk}
+                      className="p-4 rounded-2xl bg-[#D4AF37]/6 border border-[#D4AF37]/20 flex items-start gap-2.5"
+                    >
+                      <span className="text-[#9A7418] dark:text-[#D4AF37] font-bold" aria-hidden="true">
+                        !
+                      </span>
+                      <span>{risk}</span>
+                    </li>
+                  ))}
+                </ul>
+              </PremiumCard>
+            </AnimatedSection>
 
             {/* FAQs */}
             {service.faqs.length > 0 && (
-              <section
-                id="faqs"
-                className="bg-white dark:bg-[#111622] border border-[#E2E8F0] dark:border-white/10 rounded-2xl p-6 space-y-4 scroll-mt-24"
-              >
-                <h2 className="text-lg font-bold text-[#0F2342] dark:text-[#F8FAFC]">
-                  Frequently Asked Questions
-                </h2>
-                <div className="divide-y divide-[#E2E8F0] dark:divide-white/10 border-t border-b border-[#E2E8F0] dark:border-white/10">
-                  {service.faqs.map((faq, idx) => {
-                    const isOpen = openFaqIndex === idx;
-                    return (
-                      <div key={faq.question}>
-                        <button
-                          type="button"
-                          aria-expanded={isOpen}
-                          onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                          className="w-full py-4 flex items-center justify-between gap-4 text-left cursor-pointer hover:text-[#008A68] dark:hover:text-[#00B386] transition-colors"
-                        >
-                          <span className="text-sm font-semibold text-[#0F2342] dark:text-[#F8FAFC]">
-                            {faq.question}
-                          </span>
-                          <ChevronDown
-                            className={`w-4 h-4 text-[#64748B] shrink-0 transition-transform duration-150 ${
-                              isOpen ? 'rotate-180' : ''
-                            }`}
-                            aria-hidden="true"
-                          />
-                        </button>
-                        <AnimatePresence initial={false}>
-                          {isOpen && (
-                            <motion.div
-                              initial={{ opacity: 0, y: -4 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, y: -4 }}
-                              transition={{ duration: 0.15 }}
-                              className="pb-4 text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed"
-                            >
-                              {faq.answer}
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
+              <AnimatedSection id="faqs" className="scroll-mt-24">
+                <PremiumCard className="p-6 sm:p-8 space-y-3">
+                  <h2 className="text-lg sm:text-xl font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-tight">
+                    Frequently Asked Questions
+                  </h2>
+                  <div className="border-t border-[#E5E7EB] dark:border-white/10">
+                    {service.faqs.map((faq, idx) => (
+                      <PremiumAccordion
+                        key={faq.question}
+                        title={faq.question}
+                        isOpen={openFaqIndex === idx}
+                        onToggle={() => setOpenFaqIndex(openFaqIndex === idx ? null : idx)}
+                      >
+                        {faq.answer}
+                      </PremiumAccordion>
+                    ))}
+                  </div>
+                </PremiumCard>
+              </AnimatedSection>
             )}
           </div>
 
           {/* Sticky Right Sidebar */}
           <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
             {/* Assistance Box */}
-            <div className="bg-white dark:bg-[#111622] border border-[#E2E8F0] dark:border-white/10 rounded-2xl p-5 space-y-4">
+            <PremiumCard className="p-6 space-y-4">
               <div className="space-y-1">
-                <p className="text-xs font-semibold text-[#008A68] dark:text-[#00B386]">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#059669] dark:text-[#34D399]">
                   Enquiry &amp; Assistance
                 </p>
-                <h2 className="text-base font-bold text-[#0F2342] dark:text-[#F8FAFC]">
+                <h2 className="text-base font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
                   Speak with FinAura Capital
                 </h2>
-                <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                <p className="text-xs text-[#6E6E73] dark:text-[#A1A1A6] leading-relaxed">
                   Reach {SITE_CONFIG.founderName} (AMFI {SITE_CONFIG.amfiArn}) for Regular Plan mutual fund distribution or general educational clarity.
                 </p>
               </div>
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <Link
                   to={`/contact?service=${encodeURIComponent(service.enquiryValue)}`}
-                  className="w-full inline-flex items-center justify-center gap-2 bg-[#0F2342] hover:bg-[#16315B] dark:bg-[#008A68] dark:hover:bg-[#00B386] text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-2 bg-[#1D1D1F] hover:bg-[#0F172A] dark:bg-[#059669] dark:hover:bg-[#047857] text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-full transition-colors"
                 >
                   <span>Request Assistance</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -473,20 +444,20 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
                   href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 border border-[#008A68]/30 bg-[#008A68]/8 hover:bg-[#008A68]/15 text-[#007356] dark:text-[#34D399] font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-2 border border-[#059669]/30 bg-[#059669]/8 hover:bg-[#059669]/15 text-[#047857] dark:text-[#34D399] font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-full transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" aria-hidden="true" />
                   <span>Chat on WhatsApp</span>
                 </a>
               </div>
-            </div>
+            </PremiumCard>
 
             {/* Related Calculators */}
             {service.relatedCalculators.length > 0 && (
-              <div className="bg-white dark:bg-[#111622] border border-[#E2E8F0] dark:border-white/10 rounded-2xl p-5 space-y-3">
+              <PremiumCard className="p-6 space-y-3">
                 <div className="flex items-center gap-2">
-                  <Calculator className="w-4 h-4 text-[#008A68] dark:text-[#00B386]" aria-hidden="true" />
-                  <h2 className="text-sm font-bold text-[#0F2342] dark:text-[#F8FAFC]">
+                  <Calculator className="w-4 h-4 text-[#059669] dark:text-[#34D399]" aria-hidden="true" />
+                  <h2 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
                     Related Calculators
                   </h2>
                 </div>
@@ -495,22 +466,22 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
                     <Link
                       key={`${calc.tab}-${calc.label}`}
                       to={`/calculators/${calc.tab}`}
-                      className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#F7F8FA] dark:bg-[#0A0D14] border border-[#E2E8F0] dark:border-white/8 hover:border-[#008A68]/50 text-xs font-semibold text-[#0F2342] dark:text-[#E2E8F0] hover:text-[#008A68] dark:hover:text-[#00B386] transition-colors"
+                      className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#F5F5F7] dark:bg-[#161618] border border-[#E5E7EB] dark:border-white/8 hover:border-[#059669]/50 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] hover:text-[#059669] dark:hover:text-[#34D399] transition-colors"
                     >
                       <span>{calc.label}</span>
                       <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     </Link>
                   ))}
                 </div>
-              </div>
+              </PremiumCard>
             )}
 
             {/* Related Educational Articles (Knowledge Centre) */}
             {relatedArticles.length > 0 && (
-              <div className="bg-white dark:bg-[#111622] border border-[#E2E8F0] dark:border-white/10 rounded-2xl p-5 space-y-3">
+              <PremiumCard className="p-6 space-y-3">
                 <div className="flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-[#C9A84C]" aria-hidden="true" />
-                  <h2 className="text-sm font-bold text-[#0F2342] dark:text-[#F8FAFC]">
+                  <BookOpen className="w-4 h-4 text-[#D4AF37]" aria-hidden="true" />
+                  <h2 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
                     Related Educational Articles
                   </h2>
                 </div>
@@ -519,24 +490,24 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
                     <Link
                       key={article.id}
                       to={`/knowledge/${article.categorySlug}/${article.slug}`}
-                      className="block p-3 rounded-xl bg-[#F7F8FA] dark:bg-[#0A0D14] border border-[#E2E8F0] dark:border-white/8 hover:border-[#C9A84C]/55 transition-colors space-y-1"
+                      className="block p-3.5 rounded-xl bg-[#F5F5F7] dark:bg-[#161618] border border-[#E5E7EB] dark:border-white/8 hover:border-[#D4AF37]/55 transition-colors space-y-1"
                     >
-                      <span className="block text-xs font-semibold text-[#0F2342] dark:text-[#F8FAFC] leading-snug">
+                      <span className="block text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] leading-snug">
                         {article.title}
                       </span>
-                      <span className="block text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                      <span className="block text-[11px] text-[#6E6E73] dark:text-[#A1A1A6]">
                         {article.readingTimeMinutes} min read &middot; {article.difficulty}
                       </span>
                     </Link>
                   ))}
                 </div>
-              </div>
+              </PremiumCard>
             )}
 
             {/* Official Portals */}
             {service.officialResources && service.officialResources.length > 0 && (
-              <div className="bg-white dark:bg-[#111622] border border-[#E2E8F0] dark:border-white/10 rounded-2xl p-5 space-y-3">
-                <h2 className="text-sm font-bold text-[#0F2342] dark:text-[#F8FAFC]">
+              <PremiumCard className="p-6 space-y-3">
+                <h2 className="text-sm font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
                   Official Portals
                 </h2>
                 <ul className="space-y-2">
@@ -546,7 +517,7 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
                         href={res.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#008A68] dark:text-[#00B386] hover:underline"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#059669] dark:text-[#34D399] hover:underline"
                       >
                         <span>{res.label}</span>
                         <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -554,26 +525,26 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
                     </li>
                   ))}
                 </ul>
-              </div>
+              </PremiumCard>
             )}
           </aside>
         </div>
 
-        {/* 4. Related Services */}
+        {/* Related Services */}
         {relatedServices.length > 0 && (
           <section className="space-y-4 pt-4">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-xl font-bold text-[#0F2342] dark:text-[#F8FAFC]">
+              <h2 className="text-xl sm:text-2xl font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-tight">
                 Related Services
               </h2>
               <Link
                 to="/services"
-                className="text-xs font-semibold text-[#008A68] dark:text-[#00B386] hover:underline"
+                className="text-xs font-semibold text-[#059669] dark:text-[#34D399] hover:underline"
               >
                 Explore all services
               </Link>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
               {relatedServices.map((rel, idx) => (
                 <ServiceCard
                   key={rel.id}
@@ -586,17 +557,17 @@ export const ServiceDetail: React.FC<ServiceDetailProps> = ({ vertical, service 
           </section>
         )}
 
-        {/* 5. Regulatory Disclosure Footer */}
-        <footer className="rounded-2xl border border-[#E2E8F0] dark:border-white/10 bg-white dark:bg-[#111622] p-5 flex items-start gap-3 text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
-          <Info className="w-4 h-4 text-[#C9A84C] shrink-0 mt-0.5" aria-hidden="true" />
+        {/* Regulatory Disclosure Footer */}
+        <PremiumCard as="aside" className="p-5 sm:p-6 flex items-start gap-3 text-xs text-[#6E6E73] dark:text-[#A1A1A6] leading-relaxed">
+          <Info className="w-4 h-4 text-[#D4AF37] shrink-0 mt-0.5" aria-hidden="true" />
           <p>
-            <strong className="text-[#0F2342] dark:text-[#F8FAFC]">
+            <strong className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
               Regulatory &amp; Scope Disclosure:
             </strong>{' '}
             {service.disclosure}
           </p>
-        </footer>
+        </PremiumCard>
       </div>
-    </article>
+    </PremiumPageLayout>
   );
 };

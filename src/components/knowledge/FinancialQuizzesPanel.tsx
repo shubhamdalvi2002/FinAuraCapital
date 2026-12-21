@@ -6,6 +6,7 @@ import {
   scoreQuizAnswers,
 } from '../../data/knowledge/quizzes';
 import { KnowledgeDifficulty, KnowledgeSubjectCategorySlug } from '../../data/knowledge/types';
+import { PremiumCard } from '../premium';
 
 export const FinancialQuizzesPanel: React.FC = () => {
   const [selectedCategory, setSelectedCategory] =
@@ -47,13 +48,13 @@ export const FinancialQuizzesPanel: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-gold/20 bg-surface-card p-5 sm:p-6 space-y-4">
+      <PremiumCard className="p-5 sm:p-7 space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <h2 className="font-serif text-xl sm:text-2xl font-bold text-stone-900 dark:text-white">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
               Financial Literacy Quizzes (7 Categories)
             </h2>
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1A6] mt-1">
               Test practical understanding across Beginner and Intermediate questions with instant explanations—no account or registration needed.
             </p>
           </div>
@@ -61,7 +62,7 @@ export const FinancialQuizzesPanel: React.FC = () => {
           <div
             role="group"
             aria-label="Quiz difficulty filter"
-            className="inline-flex items-center p-1 rounded-xl bg-bg-dark-2 dark:bg-zinc-900 border border-gold/15 self-start shrink-0"
+            className="inline-flex items-center p-1 rounded-full bg-[#F5F5F7] dark:bg-[#161618] border border-[#E5E7EB] dark:border-white/10 self-start shrink-0"
           >
             {(['All', 'Beginner', 'Intermediate'] as const).map((level) => (
               <button
@@ -69,10 +70,10 @@ export const FinancialQuizzesPanel: React.FC = () => {
                 type="button"
                 onClick={() => resetQuiz(selectedCategory, level)}
                 aria-pressed={difficulty === level}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                   difficulty === level
-                    ? 'bg-gold text-stone-950'
-                    : 'text-muted-foreground hover:text-stone-900 dark:hover:text-white'
+                    ? 'bg-[#1D1D1F] text-white dark:bg-[#059669]'
+                    : 'text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white'
                 }`}
               >
                 {level === 'All' ? 'All Levels' : level}
@@ -81,7 +82,7 @@ export const FinancialQuizzesPanel: React.FC = () => {
           </div>
         </div>
 
-        {/* Category Pills / Tabs */}
+        {/* Category Tabs */}
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="Quiz category selector">
           {SUBJECT_CATEGORIES.map((cat) => {
             const isSelected = cat.slug === selectedCategory;
@@ -92,10 +93,10 @@ export const FinancialQuizzesPanel: React.FC = () => {
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => resetQuiz(cat.slug as KnowledgeSubjectCategorySlug, difficulty)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                className={`px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
                   isSelected
-                    ? 'border-gold bg-gold/15 text-stone-900 dark:text-white'
-                    : 'border-gold/15 bg-bg-dark dark:bg-zinc-900/50 text-muted-foreground hover:border-gold/40'
+                    ? 'border-[#059669] bg-[#059669]/10 text-[#047857] dark:text-[#34D399]'
+                    : 'border-[#E5E7EB] dark:border-white/10 bg-[#F5F5F7] dark:bg-[#161618] text-[#6E6E73] dark:text-[#A1A1A6] hover:border-[#059669]/40'
                 }`}
               >
                 {cat.number}. {cat.shortName}
@@ -103,20 +104,20 @@ export const FinancialQuizzesPanel: React.FC = () => {
             );
           })}
         </div>
-      </div>
+      </PremiumCard>
 
       {/* Quiz Runner or Final Scorecard */}
       {showScoreSummary ? (
-        <div className="rounded-2xl border border-gold/25 bg-surface-card p-6 sm:p-8 text-center space-y-5 max-w-2xl mx-auto">
-          <Award className="w-10 h-10 mx-auto text-gold-dim dark:text-gold" />
+        <PremiumCard className="p-7 sm:p-10 text-center space-y-5 max-w-2xl mx-auto">
+          <Award className="w-10 h-10 mx-auto text-[#D4AF37]" aria-hidden="true" />
           <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-gold-dim dark:text-gold mb-1">
+            <div className="text-xs font-semibold uppercase tracking-[0.16em] text-[#059669] dark:text-[#34D399] mb-1.5">
               {activeCategoryMeta?.name} &middot; {difficulty}
             </div>
-            <h3 className="font-serif text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white">
+            <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7] tabular-nums">
               Score: {score.correctCount} / {score.totalQuestions} ({score.percentage}%)
             </h3>
-            <p className="text-sm text-muted-foreground mt-2">
+            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1A6] mt-2 leading-relaxed">
               {score.percentage >= 80
                 ? 'Strong grasp of core concepts across this subject.'
                 : score.percentage >= 50
@@ -129,9 +130,9 @@ export const FinancialQuizzesPanel: React.FC = () => {
             <button
               type="button"
               onClick={() => resetQuiz(selectedCategory, difficulty)}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gold text-stone-950 text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold cursor-pointer transition-colors"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Restart Quiz</span>
             </button>
             <button
@@ -140,36 +141,36 @@ export const FinancialQuizzesPanel: React.FC = () => {
                 setShowScoreSummary(false);
                 setCurrentIndex(0);
               }}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl border border-gold/30 text-xs font-semibold text-stone-900 dark:text-white hover:border-gold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-[#E5E7EB] dark:border-white/15 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] hover:border-[#059669]/50 cursor-pointer transition-colors"
             >
               <span>Review Answers</span>
             </button>
           </div>
-        </div>
+        </PremiumCard>
       ) : currentQuestion ? (
-        <div className="rounded-2xl border border-gold/20 bg-surface-card p-6 sm:p-8 space-y-6">
+        <PremiumCard className="p-6 sm:p-8 lg:p-9 space-y-6">
           {/* Progress Indicator */}
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
               <span>
-                <strong className="text-stone-900 dark:text-white">
+                <strong className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                   {activeCategoryMeta?.shortName}
                 </strong>{' '}
                 &middot; Question {safeIndex + 1} of {questions.length} &middot; {currentQuestion.difficulty}
               </span>
-              <span className="tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">
+              <span className="tabular-nums font-semibold text-[#059669] dark:text-[#34D399]">
                 Score so far: {score.correctCount}/{score.answeredCount}
               </span>
             </div>
-            <div className="h-2 w-full rounded-full bg-bg-dark-2 dark:bg-zinc-800 overflow-hidden">
+            <div className="h-1.5 w-full rounded-full bg-[#F5F5F7] dark:bg-[#161618] overflow-hidden">
               <div
-                className="h-full rounded-full bg-emerald-600 dark:bg-emerald-500 transition-all duration-300"
+                className="h-full rounded-full bg-[#059669] transition-all duration-300"
                 style={{ width: `${((safeIndex + 1) / questions.length) * 100}%` }}
               />
             </div>
           </div>
 
-          <h3 className="font-serif text-lg sm:text-xl font-bold text-stone-900 dark:text-white leading-snug">
+          <h3 className="text-lg sm:text-xl font-bold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7] leading-snug">
             {currentQuestion.question}
           </h3>
 
@@ -182,17 +183,17 @@ export const FinancialQuizzesPanel: React.FC = () => {
               const isCorrectOption = currentQuestion.correctIndex === idx;
 
               let styleClass =
-                'border-gold/20 bg-bg-dark dark:bg-zinc-900/60 hover:border-gold text-stone-800 dark:text-stone-200';
+                'border-[#E5E7EB] dark:border-white/10 bg-[#F5F5F7] dark:bg-[#161618] hover:border-[#059669]/55 text-[#1D1D1F] dark:text-[#F5F5F7]';
               if (isAnswered) {
                 if (isCorrectOption) {
                   styleClass =
-                    'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/35 text-emerald-900 dark:text-emerald-200';
+                    'border-[#059669] bg-[#059669]/8 dark:bg-[#059669]/18 text-[#047857] dark:text-[#A7F3D0]';
                 } else if (isUserPick) {
                   styleClass =
-                    'border-rose-500 bg-rose-50 dark:bg-rose-950/35 text-rose-900 dark:text-rose-200';
+                    'border-rose-500 bg-rose-500/8 text-rose-800 dark:text-rose-200';
                 } else {
                   styleClass =
-                    'border-gold/10 bg-bg-dark/60 dark:bg-zinc-900/30 text-muted-foreground opacity-80';
+                    'border-[#E5E7EB] dark:border-white/8 bg-[#F5F5F7]/60 dark:bg-[#161618]/50 text-[#6E6E73] dark:text-[#A1A1A6] opacity-75';
                 }
               }
 
@@ -202,7 +203,7 @@ export const FinancialQuizzesPanel: React.FC = () => {
                   type="button"
                   disabled={isAnswered}
                   onClick={() => handleSelectOption(currentQuestion.id, idx)}
-                  className={`w-full text-left flex items-start gap-3 rounded-xl border p-4 text-sm transition-colors ${
+                  className={`w-full text-left flex items-start gap-3 rounded-2xl border p-4 text-sm transition-colors ${
                     isAnswered ? 'cursor-default' : 'cursor-pointer'
                   } ${styleClass}`}
                 >
@@ -211,10 +212,10 @@ export const FinancialQuizzesPanel: React.FC = () => {
                   </span>
                   <span className="flex-1 leading-relaxed">{opt}</span>
                   {isAnswered && isCorrectOption && (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-4 h-4 text-[#059669] dark:text-[#34D399] shrink-0 mt-0.5" aria-hidden="true" />
                   )}
                   {isAnswered && isUserPick && !isCorrectOption && (
-                    <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                    <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
                   )}
                 </button>
               );
@@ -223,34 +224,34 @@ export const FinancialQuizzesPanel: React.FC = () => {
 
           {/* Instant Explanation */}
           {typeof selectedAnswers[currentQuestion.id] === 'number' && (
-            <div className="rounded-xl border border-gold/25 bg-bg-dark-2/75 dark:bg-zinc-900/70 p-4 space-y-1.5">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gold-dim dark:text-gold">
-                <HelpCircle className="w-3.5 h-3.5" />
+            <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#F5F5F7] dark:bg-[#161618] p-4 sm:p-5 space-y-1.5">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#9A7418] dark:text-[#D4AF37]">
+                <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Explanation</span>
               </div>
-              <p className="text-sm text-stone-800 dark:text-stone-200 leading-relaxed">
+              <p className="text-sm text-[#1D1D1F] dark:text-[#F5F5F7] leading-relaxed">
                 {currentQuestion.explanation}
               </p>
             </div>
           )}
 
           {/* Navigation Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-gold/10">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E5E7EB] dark:border-white/10">
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 disabled={safeIndex === 0}
                 onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
-                className="px-3.5 py-2 rounded-lg border border-gold/25 text-xs font-semibold text-stone-800 dark:text-stone-200 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                className="px-4 py-2 rounded-full border border-[#E5E7EB] dark:border-white/15 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
               >
                 Previous
               </button>
               <button
                 type="button"
                 onClick={() => resetQuiz(selectedCategory, difficulty)}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-medium text-muted-foreground hover:text-stone-900 dark:hover:text-white cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-full text-xs font-medium text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white cursor-pointer"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Restart</span>
               </button>
             </div>
@@ -259,7 +260,7 @@ export const FinancialQuizzesPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCurrentIndex((i) => Math.min(questions.length - 1, i + 1))}
-                className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer"
+                className="px-5 py-2 rounded-full bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold cursor-pointer transition-colors"
               >
                 Next Question
               </button>
@@ -267,13 +268,13 @@ export const FinancialQuizzesPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowScoreSummary(true)}
-                className="px-4 py-2 rounded-lg bg-gold text-stone-950 text-xs font-bold cursor-pointer"
+                className="px-5 py-2 rounded-full bg-[#1D1D1F] hover:bg-[#0F172A] dark:bg-[#D4AF37] dark:text-[#1D1D1F] text-white text-xs font-semibold cursor-pointer transition-colors"
               >
                 View Final Score
               </button>
             )}
           </div>
-        </div>
+        </PremiumCard>
       ) : null}
     </div>
   );

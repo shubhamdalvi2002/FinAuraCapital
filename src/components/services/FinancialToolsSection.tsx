@@ -14,6 +14,7 @@ import {
 import { Link } from 'react-router-dom';
 import { CalcType } from '../../lib/calculatorMath';
 import { CALCULATOR_REGISTRY } from '../../lib/calculatorRegistry';
+import { PremiumCard } from '../premium';
 
 const FEATURED_TOOLS: ReadonlyArray<{
   tab: CalcType;
@@ -33,30 +34,30 @@ const FEATURED_TOOLS: ReadonlyArray<{
 
 export const FinancialToolsSection: React.FC = () => {
   return (
-    <section
-      aria-labelledby="financial-tools-heading"
-      className="bg-white dark:bg-[#111622] border border-[#E2E8F0] dark:border-white/10 rounded-2xl p-6 sm:p-7 space-y-5"
+    <PremiumCard
+      as="div"
+      className="p-6 sm:p-8 space-y-6"
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#008A68] dark:text-[#00B386]">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#059669] dark:text-[#34D399]">
             <Calculator className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Financial Tools</span>
           </div>
           <h2
             id="financial-tools-heading"
-            className="text-xl font-bold text-[#0F2342] dark:text-[#F8FAFC] tracking-tight"
+            className="text-2xl font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-tight"
           >
             Interactive Financial Calculators
           </h2>
-          <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8]">
+          <p className="text-xs sm:text-sm text-[#6E6E73] dark:text-[#A1A1A6]">
             Model illustrative projections with charts and PDF reports before making decisions.
           </p>
         </div>
 
         <Link
           to="/calculators"
-          className="inline-flex items-center justify-center gap-2 bg-[#0F2342] hover:bg-[#16315B] dark:bg-[#008A68] dark:hover:bg-[#00B386] text-white text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors whitespace-nowrap shrink-0"
+          className="inline-flex items-center justify-center gap-2 bg-[#1D1D1F] hover:bg-[#0F172A] dark:bg-[#059669] dark:hover:bg-[#047857] text-white text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-full transition-colors whitespace-nowrap shrink-0"
         >
           <span>View All {CALCULATOR_REGISTRY.length} Calculators</span>
           <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -70,27 +71,27 @@ export const FinancialToolsSection: React.FC = () => {
             <Link
               key={tool.tab}
               to={`/calculators/${tool.tab}`}
-              className="group p-3.5 rounded-xl border border-[#E2E8F0] dark:border-white/10 bg-[#F7F8FA] dark:bg-[#0A0D14] hover:border-[#008A68]/55 dark:hover:border-[#00B386]/50 flex items-center gap-3 transition-colors"
+              className="group p-3.5 rounded-2xl border border-[#E5E7EB] dark:border-white/10 bg-[#F5F5F7] dark:bg-[#161618] hover:border-[#059669]/50 dark:hover:border-[#059669]/55 flex items-center gap-3 transition-colors"
             >
-              <div className="w-9 h-9 rounded-lg bg-white dark:bg-[#111622] border border-[#E2E8F0] dark:border-white/10 text-[#008A68] dark:text-[#00B386] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-[#FFFFFF] dark:bg-[#1C1C1E] border border-[#E5E7EB] dark:border-white/10 text-[#059669] dark:text-[#34D399] flex items-center justify-center shrink-0">
                 <Icon className="w-4 h-4" aria-hidden="true" />
               </div>
               <div className="min-w-0 flex-1">
-                <span className="block text-[13px] font-semibold text-[#0F2342] dark:text-[#F8FAFC] group-hover:text-[#008A68] dark:group-hover:text-[#00B386] transition-colors truncate">
+                <span className="block text-[13px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] group-hover:text-[#059669] dark:group-hover:text-[#34D399] transition-colors truncate">
                   {tool.label}
                 </span>
-                <span className="block text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate">
+                <span className="block text-[11px] text-[#6E6E73] dark:text-[#A1A1A6] truncate">
                   {tool.subtitle}
                 </span>
               </div>
               <ArrowRight
-                className="w-3.5 h-3.5 text-[#94A3B8] group-hover:text-[#008A68] dark:group-hover:text-[#00B386] transition-transform group-hover:translate-x-0.5 shrink-0"
+                className="w-3.5 h-3.5 text-[#6E6E73] dark:text-[#A1A1A6] group-hover:text-[#059669] dark:group-hover:text-[#34D399] transition-transform group-hover:translate-x-0.5 shrink-0"
                 aria-hidden="true"
               />
             </Link>
           );
         })}
       </div>
-    </section>
+    </PremiumCard>
   );
 };
