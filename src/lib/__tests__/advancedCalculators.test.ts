@@ -58,6 +58,7 @@ function assertCorporateBrandingAndExclusions(rawContent: string, mode: 'pdf' | 
     'nj wealth',
     '103924',
     'njw.bz',
+    'finauracapital.vercel.app',
     'finncap-in.vercel.app',
     'whatsapp',
     'instagram',

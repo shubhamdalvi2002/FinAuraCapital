@@ -297,3 +297,74 @@ describe('Approved PDF branding regression', () => {
     }
   });
 });
+
+describe('Final SEO, domain, chart & count audit closure (FA-R01 to FA-R05)', () => {
+  it('FA-R01: uses https://finauracapital.vercel.app across all 147 unique sitemap URLs with zero deprecated URLs', () => {
+    const sitemap = readRepoFile('public/sitemap.xml');
+    expect(sitemap).toContain('<?xml version="1.0" encoding="UTF-8"?>');
+    expect(sitemap).toContain('<urlset');
+    expect(sitemap).toContain('</urlset>');
+    expect(sitemap).not.toContain('finncap-in.vercel.app');
+
+    const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    expect(locs).toHaveLength(147);
+    expect(new Set(locs).size).toBe(147);
+    for (const url of locs) {
+      expect(url.startsWith('https://finauracapital.vercel.app/')).toBe(true);
+    }
+  });
+
+  it('FA-R02: points SITE_CONFIG.siteUrl and calculator share link builder to https://finauracapital.vercel.app', () => {
+    const siteConfig = readRepoFile('src/config/site.ts');
+    const calcPrimitives = readRepoFile('src/components/calculators/CalculatorPrimitives.tsx');
+
+    expect(siteConfig).toContain("siteUrl: 'https://finauracapital.vercel.app'");
+    expect(siteConfig).not.toContain('finncap-in.vercel.app');
+    expect(calcPrimitives).toContain('${SITE_CONFIG.siteUrl}/calculators');
+    expect(calcPrimitives).not.toContain('finncap-in.vercel.app');
+  });
+
+  it('FA-R03: updates robots.txt, index.html, .env.example, and canonical origin in App.tsx with zero deprecated URLs', () => {
+    const robots = readRepoFile('public/robots.txt');
+    const html = readRepoFile('index.html');
+    const envExample = readRepoFile('.env.example');
+    const app = readRepoFile('src/App.tsx');
+
+    expect(robots).toContain('Sitemap: https://finauracapital.vercel.app/sitemap.xml');
+    expect(robots).not.toContain('finncap-in.vercel.app');
+
+    expect(envExample).toContain('# VITE_SITE_URL=https://finauracapital.vercel.app');
+    expect(envExample).not.toContain('finncap-in.vercel.app');
+
+    expect(html).not.toContain('finncap-in.vercel.app');
+    expect(html).toContain('<link rel="canonical" href="https://finauracapital.vercel.app/" />');
+    expect(html).toContain('<meta property="og:url" content="https://finauracapital.vercel.app/" />');
+    expect(html).toContain('<meta property="og:image" content="https://finauracapital.vercel.app/og-image.png" />');
+    expect(html).toContain('<meta name="twitter:image" content="https://finauracapital.vercel.app/og-image.png" />');
+    expect(html).toContain('"url": "https://finauracapital.vercel.app/calculators"');
+
+    expect(app).toContain('const origin = SITE_CONFIG.siteUrl;');
+    expect(app).not.toContain('window.location.origin');
+  });
+
+  it('FA-R04: gates all Recharts ResponsiveContainer instances behind MeasuredChartFrame with ResizeObserver cleanup and no console.warn suppression', () => {
+    const charts = readRepoFile('src/components/CalculatorCharts.tsx');
+    expect(charts).toContain('const MeasuredChartFrame');
+    expect(charts).toContain('ResizeObserver');
+    expect(charts).toContain('observer.disconnect()');
+    expect(charts).toContain('size.width > 0 && size.height > 0');
+    expect(charts).not.toContain('console.warn =');
+    expect(charts).not.toContain('width="100%" height="100%"');
+    const frameUsages = charts.match(/<MeasuredChartFrame /g) ?? [];
+    expect(frameUsages).toHaveLength(3);
+    const responsiveContainers = charts.match(/<ResponsiveContainer width=\{width\} height=\{height\}>/g) ?? [];
+    expect(responsiveContainers).toHaveLength(3);
+  });
+
+  it('FA-R05: displays 19 Financial Calculators on Hero.tsx instead of 10 Financial Calculators', () => {
+    const hero = readRepoFile('src/components/Hero.tsx');
+    expect(hero).toContain('19 Financial Calculators');
+    expect(hero).not.toContain('10 Financial Calculators');
+  });
+});
+

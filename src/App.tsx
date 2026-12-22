@@ -256,7 +256,7 @@ export default function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
 
-    const origin = window.location.origin || SITE_CONFIG.siteUrl;
+    const origin = SITE_CONFIG.siteUrl;
     const { title, description, jsonLd } = getSeoForPathname(location.pathname, origin);
     const normalizedPath =
       location.pathname === '/' ? '/' : location.pathname.replace(/\/+$/, '');

@@ -38,6 +38,75 @@ function legendBgClass(hex?: string): string {
   return 'bg-[#059669]';
 }
 
+interface MeasuredChartFrameProps {
+  className: string;
+  children: (size: { width: number; height: number }) => React.ReactNode;
+}
+
+const MeasuredChartFrame: React.FC<MeasuredChartFrameProps> = ({ className, children }) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [size, setSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    let rafId = 0;
+    const updateSize = (rawWidth: number, rawHeight: number) => {
+      const nextWidth = Math.floor(rawWidth);
+      const nextHeight = Math.floor(rawHeight);
+      setSize((prev) => {
+        if (nextWidth > 0 && nextHeight > 0) {
+          return prev.width === nextWidth && prev.height === nextHeight
+            ? prev
+            : { width: nextWidth, height: nextHeight };
+        }
+        return prev.width === 0 && prev.height === 0 ? prev : { width: 0, height: 0 };
+      });
+    };
+
+    const measure = () => {
+      const w = el.clientWidth || el.getBoundingClientRect().width;
+      const h = el.clientHeight || el.getBoundingClientRect().height;
+      updateSize(w, h);
+    };
+
+    measure();
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      rafId = window.requestAnimationFrame(measure);
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver((entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        updateSize(entry.contentRect.width, entry.contentRect.height);
+      });
+      observer.observe(el);
+      return () => {
+        if (rafId && typeof window !== 'undefined') window.cancelAnimationFrame(rafId);
+        observer.disconnect();
+      };
+    }
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => {
+        if (rafId) window.cancelAnimationFrame(rafId);
+        window.removeEventListener('resize', measure);
+      };
+    }
+
+    return undefined;
+  }, []);
+
+  return (
+    <div ref={containerRef} className={className}>
+      {size.width > 0 && size.height > 0 ? children(size) : null}
+    </div>
+  );
+};
+
 const CustomTooltip = ({
   active,
   payload,
@@ -140,8 +209,9 @@ export const GrowthChart: React.FC<GrowthChartProps> = ({
         </div>
       </div>
 
-      <div className="h-64 w-full select-none">
-        <ResponsiveContainer width="100%" height="100%">
+      <MeasuredChartFrame className="h-64 w-full min-w-0 select-none">
+        {({ width, height }) => (
+        <ResponsiveContainer width={width} height={height}>
           {chartType === 'area' ? (
             <AreaChart data={data} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
               <defs>
@@ -227,7 +297,8 @@ export const GrowthChart: React.FC<GrowthChartProps> = ({
             </LineChart>
           )}
         </ResponsiveContainer>
-      </div>
+        )}
+      </MeasuredChartFrame>
 
       <div className="flex flex-wrap gap-2.5 justify-center mt-4">
         {keys.map((key, i) => {
@@ -556,7 +627,9 @@ export const DonutSummary: React.FC<DonutSummaryProps> = ({
         className="w-full h-[215px] relative select-none"
       >
         {total > 0 ? (
-          <ResponsiveContainer width="100%" height="100%">
+          <MeasuredChartFrame className="w-full h-full min-w-0">
+            {({ width, height }) => (
+            <ResponsiveContainer width={width} height={height}>
             <PieChart>
               <Pie
                 data={pieData}
@@ -615,7 +688,9 @@ export const DonutSummary: React.FC<DonutSummaryProps> = ({
               </Pie>
               <RechartsTooltip content={<PieBreakdownTooltip total={total} />} />
             </PieChart>
-          </ResponsiveContainer>
+            </ResponsiveContainer>
+            )}
+          </MeasuredChartFrame>
         ) : (
           <div className="w-full h-full flex items-center justify-center">
             <div className="w-36 h-36 rounded-full border-[14px] border-[#E2E8F0] dark:border-slate-800 flex items-center justify-center">
@@ -815,8 +890,9 @@ export const TaxComparisonChart: React.FC<TaxComparisonChartProps> = ({
         </div>
       </div>
 
-      <div className="h-64 w-full select-none">
-        <ResponsiveContainer width="100%" height="100%">
+      <MeasuredChartFrame className="h-64 w-full min-w-0 select-none">
+        {({ width, height }) => (
+        <ResponsiveContainer width={width} height={height}>
           {viewMode === 'brackets' ? (
             <BarChart data={bracketData} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.2)" vertical={false} />
@@ -873,7 +949,8 @@ export const TaxComparisonChart: React.FC<TaxComparisonChartProps> = ({
             </BarChart>
           )}
         </ResponsiveContainer>
-      </div>
+        )}
+      </MeasuredChartFrame>
 
       <div className="flex flex-wrap gap-2.5 justify-center mt-4">
         {(

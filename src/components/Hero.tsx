@@ -97,7 +97,7 @@ export const Hero: React.FC = () => {
               to="/calculators"
               className="text-muted-foreground hover:text-stone-900 dark:hover:text-white transition-colors"
             >
-              10 Financial Calculators
+              19 Financial Calculators
             </Link>
           </div>
         </motion.div>

@@ -31,7 +31,7 @@ export const SITE_CONFIG = {
   certification: 'NISM Series V-A Certified',
   amfiArn: 'ARN-353581',
   njPartnerCode: '103924',
-  siteUrl: 'https://finncap-in.vercel.app',
+  siteUrl: 'https://finauracapital.vercel.app',
   phoneDisplay: '+91 72189 18236',
   phoneDial: '+917218918236',
   phoneHref: 'tel:+917218918236',

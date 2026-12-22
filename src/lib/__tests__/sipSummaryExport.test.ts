@@ -60,6 +60,7 @@ const EXCLUDED_REPORT_STRINGS = [
   'nj wealth',
   '103924',
   'njw.bz',
+  'finauracapital.vercel.app',
   'finncap-in.vercel.app',
   'whatsapp',
   'instagram',
