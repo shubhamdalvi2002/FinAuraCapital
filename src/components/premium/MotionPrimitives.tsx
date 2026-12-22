@@ -18,6 +18,10 @@ export function prefersReducedMotionNow(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+export function getPreferredScrollBehavior(): ScrollBehavior {
+  return prefersReducedMotionNow() ? ('instant' as ScrollBehavior) : 'smooth';
+}
+
 export function smoothScrollToId(
   sectionId: string,
   block: ScrollLogicalPosition = 'start'
@@ -26,7 +30,7 @@ export function smoothScrollToId(
   const target = document.getElementById(sectionId);
   if (!target) return;
   target.scrollIntoView({
-    behavior: prefersReducedMotionNow() ? 'auto' : 'smooth',
+    behavior: getPreferredScrollBehavior(),
     block,
   });
 }
@@ -357,7 +361,7 @@ export const HorizontalShowcase: React.FC<{
     const distance = Math.max(280, Math.round(el.clientWidth * 0.72));
     el.scrollBy({
       left: direction * distance,
-      behavior: prefersReducedMotionNow() ? 'auto' : 'smooth',
+      behavior: getPreferredScrollBehavior(),
     });
   };
 

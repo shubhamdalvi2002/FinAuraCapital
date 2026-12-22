@@ -13,6 +13,8 @@ import {
   PremiumChartWrapper,
   ReadingProgressBar,
   ScrollStorySection,
+  getPreferredScrollBehavior,
+  smoothScrollToId,
 } from '../../components/premium';
 
 const ROOT = path.resolve(__dirname, '../../..');
@@ -76,6 +78,75 @@ describe('Reduced-motion & motion primitive safety', () => {
     const legal = readRepoFile('src/components/Legal.tsx');
     expect(legal).toContain('smoothScrollToId(');
     expect(legal).not.toContain("scrollIntoView({ behavior: 'smooth'");
+  });
+
+  it('uses explicit instant scroll behavior under prefers-reduced-motion and smooth otherwise', () => {
+    const originalWindow = globalThis.window;
+    const originalDocument = globalThis.document;
+    const calls: Array<{ behavior?: ScrollBehavior; block?: ScrollLogicalPosition }> = [];
+
+    const mockTarget = {
+      scrollIntoView: (opts: { behavior?: ScrollBehavior; block?: ScrollLogicalPosition }) => {
+        calls.push(opts);
+      },
+    };
+
+    try {
+      Object.defineProperty(globalThis, 'document', {
+        configurable: true,
+        value: { getElementById: (id: string) => (id === 'legal-privacy' ? mockTarget : null) },
+      });
+
+      // Reduced motion enabled
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: {
+          matchMedia: (query: string) => ({
+            matches: query === '(prefers-reduced-motion: reduce)',
+          }),
+        },
+      });
+      expect(getPreferredScrollBehavior()).toBe('instant');
+      smoothScrollToId('legal-privacy', 'start');
+
+      // Reduced motion disabled
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: {
+          matchMedia: () => ({ matches: false }),
+        },
+      });
+      expect(getPreferredScrollBehavior()).toBe('smooth');
+      smoothScrollToId('legal-privacy', 'start');
+
+      // Missing target safely no-ops
+      smoothScrollToId('non-existent-section', 'start');
+    } finally {
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: originalWindow,
+      });
+      Object.defineProperty(globalThis, 'document', {
+        configurable: true,
+        value: originalDocument,
+      });
+    }
+
+    expect(calls).toEqual([
+      { behavior: 'instant', block: 'start' },
+      { behavior: 'smooth', block: 'start' },
+    ]);
+  });
+
+  it('wires HorizontalShowcase with instant reduced-motion scrolling, keyboard arrows, and listener cleanup', () => {
+    const source = readRepoFile('src/components/premium/MotionPrimitives.tsx');
+    expect(source).not.toContain("behavior: prefersReducedMotionNow() ? 'auto' : 'smooth'");
+    expect(source).toContain('behavior: getPreferredScrollBehavior()');
+    expect(source).toContain("event.key === 'ArrowRight'");
+    expect(source).toContain("event.key === 'ArrowLeft'");
+    expect(source).toContain("el.removeEventListener('scroll', updateScrollState)");
+    expect(source).toContain("window.removeEventListener('resize', updateScrollState)");
+    expect(source).toContain('return () => cancelAnimationFrame(rafId)');
   });
 
   it('renders premium components cleanly in SSR without throwing', () => {

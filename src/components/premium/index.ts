@@ -11,6 +11,7 @@ export {
   RevealText,
   ScrollStorySection,
   StickyShowcase,
+  getPreferredScrollBehavior,
   prefersReducedMotionNow,
   smoothScrollToId,
   useDesktopSpotlight,
